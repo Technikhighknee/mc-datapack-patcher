@@ -57,12 +57,25 @@ export function asIntegerList(value: DataValue | undefined): number[] | undefine
 
 /** Assigns a property without triggering setters such as `__proto__`. */
 export function setProperty(target: DataObject, key: string, value: DataValue): void {
+  if (key !== '__proto__') {
+    target[key] = value;
+    return;
+  }
   Object.defineProperty(target, key, {
     value,
     writable: true,
     enumerable: true,
     configurable: true,
   });
+}
+
+/** Copies a value so that it can be modified independently. Literals are immutable and shared. */
+export function cloneData(value: DataValue): DataValue {
+  if (Array.isArray(value)) return value.map(cloneData);
+  if (!isObject(value)) return value;
+  const copy: DataObject = {};
+  for (const key of Object.keys(value)) setProperty(copy, key, cloneData(value[key]!));
+  return copy;
 }
 
 /** Renames a property in place while keeping its position. Returns false if it does not exist. */

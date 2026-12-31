@@ -1,5 +1,5 @@
 import { findClosingQuote, splitTopLevel } from '../formats/command.ts';
-import type { DataValue } from '../formats/data.ts';
+import { cloneData, type DataValue } from '../formats/data.ts';
 import { parseJson, stringifyJson } from '../formats/json.ts';
 import { parseSnbt, stringifySnbt } from '../formats/snbt.ts';
 
@@ -9,8 +9,24 @@ export interface EmbeddedData {
   stringify(value: DataValue): string;
 }
 
+/**
+ * Every operation looks at every command, so the same text is parsed many times. The cache is
+ * emptied when it is full, which keeps the memory of large migrations limited.
+ */
+const parsedTexts = new Map<string, EmbeddedData | undefined>();
+const MAX_PARSED_TEXTS = 20_000;
+
 /** Parses a compound or list written as JSON or SNBT. Returns undefined for anything else. */
 export function parseEmbeddedData(text: string): EmbeddedData | undefined {
+  if (!parsedTexts.has(text)) {
+    if (parsedTexts.size >= MAX_PARSED_TEXTS) parsedTexts.clear();
+    parsedTexts.set(text, parseUncached(text));
+  }
+  const data = parsedTexts.get(text);
+  return data && { ...data, value: cloneData(data.value) };
+}
+
+function parseUncached(text: string): EmbeddedData | undefined {
   if (!/^[{[]/.test(text)) return undefined;
   try {
     const { value } = parseJson(text, { preserveNumberText: true });

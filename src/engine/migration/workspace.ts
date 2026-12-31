@@ -1,5 +1,5 @@
-import type { DataValue } from '../../formats/data.ts';
-import { detectIndent, parseJson, stringifyJson } from '../../formats/json.ts';
+import { cloneData, type DataValue } from '../../formats/data.ts';
+import { detectIndent, type JsonDocument, parseJson, stringifyJson } from '../../formats/json.ts';
 import { DataSyntaxError } from '../../formats/text-scanner.ts';
 import type { PatchContext, Reporter, ResourceFile } from '../../patch-api/patch-context.ts';
 import type { PackFormat } from '../../patch-api/patch-definition.ts';
@@ -14,6 +14,25 @@ interface WorkingFile {
 }
 
 const encoder = new TextEncoder();
+const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+interface ParsedJson extends JsonDocument {
+  /** The value in a uniform notation, to detect modifications. */
+  normalized: string;
+}
+
+/** Contents are never modified in place, so they are only parsed once, even by several patches. */
+const parsedContents = new WeakMap<Uint8Array, ParsedJson>();
+
+function parseContent(content: Uint8Array, text: string): ParsedJson {
+  let parsed = parsedContents.get(content);
+  if (!parsed) {
+    const document = parseJson(text);
+    parsed = { ...document, normalized: stringifyJson(document.value) };
+    parsedContents.set(content, parsed);
+  }
+  return parsed;
+}
 
 interface WorkspaceOptions {
   files: DatapackFiles;
@@ -62,7 +81,7 @@ export class Workspace implements PatchContext {
   readText(path: string): string {
     const { content } = this.get(path);
     try {
-      return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(content);
+      return decoder.decode(content);
     } catch {
       this.reportAt(path).unsupported('The file is not valid UTF-8 text and was not migrated.');
       return '';
@@ -78,7 +97,7 @@ export class Workspace implements PatchContext {
     const text = this.readText(path);
     if (text === '') return undefined;
     try {
-      return parseJson(text).value;
+      return cloneData(parseContent(this.get(path).content, text).value);
     } catch (error) {
       if (!(error instanceof DataSyntaxError)) throw error;
       this.reportAt(path).unsupported(`Invalid JSON was not migrated: ${error.message}.`);
@@ -92,8 +111,8 @@ export class Workspace implements PatchContext {
       return;
     }
     const text = this.readText(path);
-    const original = text === '' ? undefined : parseJson(text);
-    if (original && stringifyJson(original.value) === stringifyJson(value)) return;
+    const original = text === '' ? undefined : parseContent(this.get(path).content, text);
+    if (original?.normalized === stringifyJson(value)) return;
     if (original?.hasComments) {
       this.reportAt(path).warning('Comments in this JSON file were removed.');
     }
