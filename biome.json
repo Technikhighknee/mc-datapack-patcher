@@ -1,6 +1,6 @@
 {
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!patches/*/fixtures", "!tests/chains"] },
+  "files": { "includes": ["**", "!patches/*/fixtures", "!tests/chains", "!**/*.md"] },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
   "javascript": { "formatter": { "quoteStyle": "single" } },
   "linter": { "rules": { "style": { "noNonNullAssertion": "off" } } }
