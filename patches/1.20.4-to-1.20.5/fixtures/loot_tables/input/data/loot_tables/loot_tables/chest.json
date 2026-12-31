@@ -1,0 +1,71 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:loot_table", "name": "minecraft:chests/igloo_chest" },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:scute",
+          "functions": [
+            { "function": "minecraft:set_nbt", "tag": "{magic:1b,level:3}" }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "diamond_sword",
+          "functions": [
+            {
+              "function": "set_nbt",
+              "tag": "{Damage:10,display:{Name:'{\"text\":\"Blade\"}'},quest:{id:\"a\"}}",
+              "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.5 }]
+            },
+            {
+              "function": "minecraft:set_enchantments",
+              "enchantments": { "minecraft:sweeping": 2, "sharpness": 1 }
+            },
+            {
+              "function": "minecraft:set_attributes",
+              "modifiers": [
+                { "name": "a", "attribute": "generic.armor", "operation": "addition", "amount": 1, "slot": "head", "id": "00000000-0000-0000-0000-000000000001" },
+                { "name": "b", "attribute": "generic.armor", "operation": "multiply_base", "amount": 1, "slot": "head", "id": "00000000-0000-0000-0000-000000000002" },
+                { "name": "c", "attribute": "generic.armor", "operation": "multiply_total", "amount": 1, "slot": "head", "id": "00000000-0000-0000-0000-000000000003" }
+              ]
+            },
+            {
+              "function": "minecraft:enchant_randomly",
+              "enchantments": ["minecraft:sweeping", "minecraft:mending"]
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:potion",
+          "functions": [
+            { "function": "minecraft:set_nbt", "tag": "{CustomPotionColor:255,Potion:\"minecraft:luck\"}" }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:chest",
+          "functions": [
+            {
+              "function": "minecraft:set_contents",
+              "type": "minecraft:chest",
+              "entries": [
+                {
+                  "type": "minecraft:item",
+                  "name": "minecraft:stick",
+                  "functions": [{ "function": "minecraft:set_nbt", "tag": "{a:1b}" }]
+                }
+              ]
+            },
+            { "function": "minecraft:set_lore", "lore": ["One"], "replace": true },
+            { "function": "minecraft:set_lore", "lore": ["Two"] }
+          ]
+        }
+      ]
+    }
+  ]
+}

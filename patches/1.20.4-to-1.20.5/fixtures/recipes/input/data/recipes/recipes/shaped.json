@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "result",
+  "pattern": ["SS", "TK"],
+  "key": {
+    "S": { "item": "minecraft:scute" },
+    "T": { "tag": "minecraft:tools" },
+    "K": [{ "item": "minecraft:kelp" }, { "tag": "minecraft:axolotl_tempt_items" }]
+  },
+  "result": { "item": "minecraft:scute", "count": 2 }
+}

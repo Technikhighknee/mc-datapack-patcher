@@ -1,0 +1,105 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/minecraft/tags/items/tools.json",
+    "message": "The vanilla tag `tools` was renamed to `breaks_decorated_pots`, which this datapack also defines"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/predicates/item.json",
+    "message": "This predicate requires both a tag and a list of identifiers, which is no longer possible"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/loot_tables/copy.json",
+    "message": "Banners now store `patterns` with a `pattern` such as `minecraft:rhombus` and a `color` such as `light_blue`."
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/loot_tables/copy.json",
+    "message": "This `copy_nbt` function copies `CustomName` to `display.Lore`, which is no longer custom data"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/loot_tables/copy.json",
+    "message": "The potion `minecraft:empty` was removed"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/commands.mcfunction",
+    "line": 2,
+    "message": "The data of the item `stick` cannot be read"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/commands.mcfunction",
+    "line": 3,
+    "message": "Effect levels above 127 no longer count as negative"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/commands.mcfunction",
+    "line": 5,
+    "message": "The particle `gust_emitter` was removed"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/commands.mcfunction",
+    "line": 6,
+    "message": "The particle `entity_effect` now needs a color, and `ambient_entity_effect` was removed"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/commands.mcfunction",
+    "line": 7,
+    "message": "`HideFlags` was replaced by `show_in_tooltip` in the components `enchantments`, `attribute_modifiers`, `unbrea"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/commands.mcfunction",
+    "line": 8,
+    "message": "Enchantments are now a map without an order"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/commands.mcfunction",
+    "line": 9,
+    "message": "The game no longer stores `damage` with its default value, so this check cannot match"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/commands.mcfunction",
+    "line": 10,
+    "message": "Enchantments are now stored as a map of levels, so data checks need the level"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/commands.mcfunction",
+    "line": 11,
+    "message": "The potion fields of entities were removed"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/commands.mcfunction",
+    "line": 12,
+    "message": "Banners now store `patterns` with a `pattern` such as `minecraft:rhombus` and a `color` such as `light_blue`."
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/commands.mcfunction",
+    "line": 13,
+    "message": "The copied item data has another structure now"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/commands.mcfunction",
+    "line": 14,
+    "message": "`HideFlags` was split into `show_in_tooltip` settings of the components, which a macro number cannot select."
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/commands.mcfunction",
+    "line": 15,
+    "message": "Armor with an empty list of attribute modifiers now has its default attributes"
+  }
+]

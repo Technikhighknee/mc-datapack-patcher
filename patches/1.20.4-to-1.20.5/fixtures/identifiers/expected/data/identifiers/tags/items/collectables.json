@@ -1,0 +1,11 @@
+{
+  "values": [
+    "minecraft:turtle_scute",
+    "turtle_scute",
+    "#minecraft:breaks_decorated_pots",
+    { "id": "minecraft:turtle_scute", "required": false },
+    { "id": "#axolotl_food", "required": true },
+    "minecraft:stick",
+    { "id": "other:scute", "required": false }
+  ]
+}

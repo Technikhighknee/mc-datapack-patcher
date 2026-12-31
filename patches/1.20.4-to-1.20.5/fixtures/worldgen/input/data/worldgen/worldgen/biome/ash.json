@@ -1,0 +1,11 @@
+{
+  "has_precipitation": false, "temperature": 1, "downfall": 0,
+  "effects": {
+    "fog_color": 1, "sky_color": 2, "water_color": 3, "water_fog_color": 4,
+    "particle": {
+      "probability": 0.01,
+      "options": { "type": "minecraft:block", "value": { "Name": "minecraft:sand" } }
+    }
+  },
+  "spawners": {}, "spawn_costs": {}, "carvers": {}, "features": []
+}

@@ -1,0 +1,5 @@
+{
+  "type": "crafting_shapeless",
+  "ingredients": [{ "item": "minecraft:turtle_scute" }, { "item": "minecraft:stick" }],
+  "result": { "id": "minecraft:stick" }
+}

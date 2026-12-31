@@ -1,0 +1,5 @@
+{
+  "function": "minecraft:set_name",
+  "entity": "this",
+  "name": { "nbt": "SelectedItem.components.\"minecraft:custom_data\".owner", "entity": "@s" }
+}

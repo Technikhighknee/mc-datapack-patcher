@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:shulker_box",
+          "functions": [
+            { "function": "minecraft:apply_bonus", "enchantment": "minecraft:sweeping_edge", "formula": "minecraft:ore_drops" },
+            { "function": "minecraft:copy_name", "source": "block_entity" },
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": ["minecraft:container", "minecraft:container_loot"]
+            },
+            {
+              "function": "minecraft:copy_custom_data",
+              "source": "block_entity",
+              "ops": [
+                { "source": "Items[0].components.\"minecraft:custom_data\".owner", "target": "owner", "op": "replace" }
+              ]
+            },
+            {
+              "function": "minecraft:copy_custom_data",
+              "source": { "type": "minecraft:storage", "source": "loot_tables:main" },
+              "ops": [{ "source": "mana", "target": "wand.mana", "op": "merge" }]
+            },
+            {
+              "function": "minecraft:copy_custom_data",
+              "source": "this",
+              "ops": [{ "source": "SelectedItem.components.\"minecraft:custom_data\".level", "target": "level", "op": "replace" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": { "item": "minecraft:scute" },
+  "base": { "item": "minecraft:diamond_sword" },
+  "addition": { "item": "minecraft:stick" },
+  "result": { "item": "minecraft:netherite_sword" }
+}

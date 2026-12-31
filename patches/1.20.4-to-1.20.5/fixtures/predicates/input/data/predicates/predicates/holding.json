@@ -1,0 +1,33 @@
+{
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": {
+    "type_specific": { "type": "any" },
+    "nbt": "{SelectedItem:{id:\"minecraft:stick\",Count:1b,tag:{wand:1b}}}",
+    "equipment": {
+      "mainhand": {
+        "items": ["minecraft:scute", "minecraft:stick"],
+        "nbt": "{wand:1b,quest:{level:2}}"
+      },
+      "head": { "tag": "minecraft:axolotl_tempt_items" },
+      "feet": {
+        "items": ["minecraft:diamond_boots"],
+        "durability": { "min": 10 },
+        "enchantments": [
+          { "enchantment": "minecraft:sweeping", "levels": { "min": 1 } },
+          { "enchantment": "protection" }
+        ]
+      }
+    },
+    "location": {
+      "biome": "minecraft:plains",
+      "structure": "minecraft:mansion",
+      "block": { "tag": "minecraft:beds", "nbt": "{x:1}" },
+      "fluid": { "fluid": "minecraft:water" }
+    },
+    "stepping_on": {
+      "block": { "blocks": ["minecraft:chest"], "nbt": "{Items:[{id:\"minecraft:stick\",Count:1b}]}" },
+      "fluid": { "tag": "minecraft:lava" }
+    }
+  }
+}

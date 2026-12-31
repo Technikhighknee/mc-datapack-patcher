@@ -1,0 +1,20 @@
+[
+  {
+    "condition": "minecraft:match_tool",
+    "predicate": {
+      "items": ["minecraft:diamond_pickaxe"],
+      "nbt": "{CustomModelData:3,display:{Name:'{\"text\":\"Drill\"}'},Enchantments:[{id:\"minecraft:efficiency\"}],drill:1b}"
+    }
+  },
+  { "condition": "minecraft:match_tool", "predicate": { "potion": "minecraft:water" } },
+  {
+    "condition": "minecraft:table_bonus",
+    "enchantment": "minecraft:sweeping",
+    "chances": [0.1, 0.2]
+  },
+  {
+    "condition": "minecraft:block_state_property",
+    "block": "minecraft:furnace",
+    "properties": { "lit": "true" }
+  }
+]

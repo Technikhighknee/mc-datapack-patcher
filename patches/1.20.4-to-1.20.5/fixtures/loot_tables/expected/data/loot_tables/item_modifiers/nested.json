@@ -1,0 +1,8 @@
+[
+  { "function": "minecraft:set_count", "count": 2 },
+  {
+    "function": "minecraft:set_components",
+    "components": { "minecraft:custom_model_data": 5 }
+  },
+  { "function": "minecraft:furnace_smelt" }
+]

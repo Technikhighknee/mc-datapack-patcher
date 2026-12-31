@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "result",
+  "pattern": ["SS", "TK"],
+  "key": {
+    "S": { "item": "minecraft:turtle_scute" },
+    "T": { "tag": "minecraft:breaks_decorated_pots" },
+    "K": [{ "item": "minecraft:kelp" }, { "tag": "minecraft:axolotl_food" }]
+  },
+  "result": { "id": "minecraft:turtle_scute", "count": 2 }
+}

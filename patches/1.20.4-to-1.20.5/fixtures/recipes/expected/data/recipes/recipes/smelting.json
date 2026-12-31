@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": { "item": "minecraft:turtle_scute" },
+  "result": { "id": "minecraft:diamond" },
+  "experience": 0.5,
+  "cookingtime": 200
+}

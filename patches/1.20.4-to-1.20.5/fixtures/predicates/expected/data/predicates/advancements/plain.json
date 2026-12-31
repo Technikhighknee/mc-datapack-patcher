@@ -1,0 +1,4 @@
+{
+  "display": { "title": "Plain", "description": "tag", "icon": { "id": "minecraft:stick" }, "background": "minecraft:textures/block/stone.png" },
+  "criteria": { "tick": { "trigger": "minecraft:tick" } }
+}

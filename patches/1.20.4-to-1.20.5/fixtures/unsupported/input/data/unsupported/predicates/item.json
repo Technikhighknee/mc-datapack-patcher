@@ -1,0 +1,4 @@
+{
+  "condition": "minecraft:match_tool",
+  "predicate": { "tag": "minecraft:planks", "items": ["minecraft:oak_planks"] }
+}

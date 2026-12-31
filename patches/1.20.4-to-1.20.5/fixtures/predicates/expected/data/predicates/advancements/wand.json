@@ -1,0 +1,41 @@
+{
+  "display": {
+    "title": { "text": "Wand" },
+    "description": "Get a scute",
+    "icon": {
+      "id": "minecraft:turtle_scute",
+      "components": {
+        "minecraft:custom_model_data": 1,
+        "minecraft:enchantments": { "levels": { "minecraft:sharpness": 1 } }
+      }
+    }
+  },
+  "criteria": {
+    "inventory": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": ["minecraft:stick"], "predicates": { "minecraft:custom_data": "{wand:1b}" } },
+          { "items": "#minecraft:planks", "count": { "min": 3 } }
+        ]
+      }
+    },
+    "consumed": {
+      "trigger": "minecraft:consume_item",
+      "conditions": { "item": { "items": ["minecraft:potion"], "predicates": { "minecraft:potion_contents": "minecraft:swiftness" } } }
+    },
+    "fished": {
+      "trigger": "minecraft:fishing_rod_hooked",
+      "conditions": { "rod": { "items": ["minecraft:fishing_rod"], "predicates": { "minecraft:custom_data": "{magic:1b}" } }, "item": { "items": "#minecraft:fishes" } }
+    },
+    "placed": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          { "condition": "minecraft:location_check", "predicate": { "block": { "blocks": "#minecraft:logs" } } }
+        ]
+      }
+    }
+  },
+  "rewards": { "function": "predicates:reward" }
+}

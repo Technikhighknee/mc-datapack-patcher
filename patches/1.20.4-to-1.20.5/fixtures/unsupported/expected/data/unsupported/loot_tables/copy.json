@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:block",
+  "functions": [
+    {
+      "function": "minecraft:copy_nbt",
+      "source": "block_entity",
+      "ops": [{ "source": "Patterns[0].Color", "target": "color", "op": "replace" }]
+    },
+    {
+      "function": "minecraft:copy_nbt",
+      "source": "block_entity",
+      "ops": [{ "source": "CustomName", "target": "display.Lore", "op": "append" }]
+    },
+    { "function": "minecraft:set_potion", "id": "minecraft:empty" }
+  ]
+}

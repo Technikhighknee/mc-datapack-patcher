@@ -1,0 +1,27 @@
+[
+  {
+    "condition": "minecraft:match_tool",
+    "predicate": {
+      "items": ["minecraft:diamond_pickaxe"],
+      "components": {
+        "minecraft:custom_name": "{\"text\":\"Drill\"}",
+        "minecraft:custom_model_data": 3
+      },
+      "predicates": {
+        "minecraft:enchantments": [{ "enchantment": "minecraft:efficiency" }],
+        "minecraft:custom_data": "{drill:1b}"
+      }
+    }
+  },
+  { "condition": "minecraft:match_tool", "predicate": { "predicates": { "minecraft:potion_contents": "minecraft:water" } } },
+  {
+    "condition": "minecraft:table_bonus",
+    "enchantment": "minecraft:sweeping_edge",
+    "chances": [0.1, 0.2]
+  },
+  {
+    "condition": "minecraft:block_state_property",
+    "block": "minecraft:furnace",
+    "properties": { "lit": "true" }
+  }
+]

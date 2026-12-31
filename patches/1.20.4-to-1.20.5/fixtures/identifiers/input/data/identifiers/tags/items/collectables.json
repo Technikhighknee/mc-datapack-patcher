@@ -1,0 +1,11 @@
+{
+  "values": [
+    "minecraft:scute",
+    "scute",
+    "#minecraft:tools",
+    { "id": "minecraft:scute", "required": false },
+    { "id": "#axolotl_tempt_items", "required": true },
+    "minecraft:stick",
+    { "id": "other:scute", "required": false }
+  ]
+}
