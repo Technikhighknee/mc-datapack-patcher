@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:spring_feature",
+  "state": {
+    "id": "minecraft:lava",
+    "properties": {
+      "falling": "true"
+    }
+  },
+  "valid_blocks": "minecraft:stone"
+}

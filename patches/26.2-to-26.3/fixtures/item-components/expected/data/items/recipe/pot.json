@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:brick"
+  ],
+  "result": {
+    "id": "minecraft:decorated_pot",
+    "components": {
+      "minecraft:pot_decorations": {
+        "back": {
+          "id": "minecraft:heart_pottery_sherd"
+        }
+      },
+      "minecraft:attack_animation": {
+        "type": "none"
+      },
+      "minecraft:interact_animation": {
+        "type": "none"
+      }
+    }
+  }
+}

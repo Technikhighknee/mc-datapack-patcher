@@ -1,0 +1,9 @@
+{
+  "feature": "ponds:spring",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 0
+    }
+  ]
+}

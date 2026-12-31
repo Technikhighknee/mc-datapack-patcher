@@ -1,0 +1,17 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/cells/worldgen/density_function/shared.json",
+    "message": "different cell sizes"
+  },
+  {
+    "severity": "warning",
+    "file": "data/cells/worldgen/density_function/unused.json",
+    "message": "no noise settings"
+  },
+  {
+    "severity": "warning",
+    "file": "data/cells/worldgen/noise_settings/b.json",
+    "message": "`depth` and `offset`"
+  }
+]

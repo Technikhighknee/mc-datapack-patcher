@@ -1,0 +1,33 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": {
+      "min": 1,
+      "max": 3
+    }
+  },
+  "additional_wants": {
+    "id": "minecraft:stick",
+    "count": 2
+  },
+  "gives": {
+    "id": "minecraft:iron_sword"
+  },
+  "max_uses": 12,
+  "xp": 5,
+  "reputation_discount": 0.2,
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:enchant_with_levels",
+      "levels": {
+        "min": 5,
+        "max": 19
+      },
+      "options": "#minecraft:on_traded_equipment"
+    }
+  ],
+  "merchant_predicate": {
+    "condition": "minecraft:random_chance",
+    "chance": 0.5
+  }
+}

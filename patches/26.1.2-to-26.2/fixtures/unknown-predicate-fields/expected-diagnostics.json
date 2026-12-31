@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/unknown/predicate/typo.json",
+    "message": "unknown field `is_baby`"
+  }
+]

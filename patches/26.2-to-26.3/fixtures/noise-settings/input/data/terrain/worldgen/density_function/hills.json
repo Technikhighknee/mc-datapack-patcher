@@ -1,0 +1,47 @@
+{
+  "type": "add",
+  "argument1": {
+    "type": "minecraft:max",
+    "argument1": {
+      "type": "minecraft:invert",
+      "argument": {
+        "type": "minecraft:abs",
+        "argument": 3
+      }
+    },
+    "argument2": {
+      "type": "minecraft:interpolated",
+      "argument": {
+        "type": "minecraft:noise",
+        "noise": "terrain:bumps",
+        "xz_scale": 1,
+        "y_scale": 1
+      }
+    }
+  },
+  "argument2": {
+    "type": "minecraft:spline",
+    "spline": {
+      "coordinate": "terrain:continents",
+      "points": [
+        {
+          "location": 0,
+          "derivative": 0,
+          "value": {
+            "coordinate": {
+              "type": "minecraft:cache_once",
+              "argument": "terrain:continents"
+            },
+            "points": [
+              {
+                "location": 0,
+                "derivative": 0,
+                "value": 1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

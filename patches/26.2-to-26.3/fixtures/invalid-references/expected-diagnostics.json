@@ -1,0 +1,17 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/broken/loot_table/loop.json",
+    "message": "refers to itself"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/broken/loot_table/other.json",
+    "message": "refers to itself"
+  },
+  {
+    "severity": "warning",
+    "file": "data/broken/predicate/missing.json",
+    "message": "`elsewhere:night`"
+  }
+]

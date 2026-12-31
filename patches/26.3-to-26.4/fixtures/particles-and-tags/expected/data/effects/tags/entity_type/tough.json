@@ -1,0 +1,10 @@
+{
+  "values": [
+    "#minecraft:immune_to_freezing",
+    {
+      "id": "#minecraft:immune_to_regeneration",
+      "required": false
+    },
+    "#effects:freeze_immune_entity_types"
+  ]
+}

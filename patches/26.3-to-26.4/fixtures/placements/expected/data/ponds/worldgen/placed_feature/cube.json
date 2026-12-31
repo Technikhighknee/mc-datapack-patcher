@@ -1,0 +1,20 @@
+{
+  "feature": "ponds:spring",
+  "placement": [
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:cuboid",
+      "xz_size": 3,
+      "y_size": {
+        "type": "minecraft:uniform",
+        "min_inclusive": 4,
+        "max_inclusive": 6
+      }
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

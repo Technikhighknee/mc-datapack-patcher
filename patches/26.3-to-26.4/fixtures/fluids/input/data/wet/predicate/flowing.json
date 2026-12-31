@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:location_check",
+  "predicate": {
+    "fluid": {
+      "fluids": [
+        "minecraft:flowing_water"
+      ],
+      "state": {
+        "level": {
+          "min": "2"
+        },
+        "falling": "false"
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "temperature": 0.5,
+  "downfall": 0.5,
+  "has_precipitation": true,
+  "effects": {
+    "water_color": "#3f76e4"
+  },
+  "carvers": [
+    "wild:tunnels",
+    "minecraft:canyon"
+  ],
+  "features": [],
+  "attributes": {
+    "minecraft:gameplay/bed_rule": {
+      "can_sleep": "never",
+      "can_set_spawn": "never",
+      "destroy_on_use": true
+    },
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawns_by_category": {
+          "monster": [
+            {
+              "type": "minecraft:slime",
+              "weight": 1,
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 3
+              }
+            }
+          ],
+          "creature": [
+            {
+              "type": "minecraft:frog",
+              "weight": 2,
+              "count": 4
+            }
+          ],
+          "ambient": []
+        },
+        "spawn_costs": {
+          "minecraft:slime": {
+            "energy_budget": 0.1,
+            "charge": 0.7
+          }
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:gameplay/creature_world_gen_spawn_probability": 0.2
+  }
+}

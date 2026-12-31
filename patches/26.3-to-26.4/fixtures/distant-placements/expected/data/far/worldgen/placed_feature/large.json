@@ -1,0 +1,10 @@
+{
+  "feature": "far:rock",
+  "placement": [
+    {
+      "type": "minecraft:cuboid",
+      "xz_size": 16,
+      "y_size": 2
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "feature": "caves:desert_well",
+  "placement": [
+    {
+      "type": "minecraft:in_square"
+    }
+  ]
+}

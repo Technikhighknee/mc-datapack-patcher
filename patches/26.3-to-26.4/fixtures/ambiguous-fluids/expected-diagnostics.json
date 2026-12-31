@@ -1,0 +1,22 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/mixed/predicate/mixed.json",
+    "message": "Split it into several predicates"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/mixed/predicate/not_falling.json",
+    "message": "property `falling` was removed"
+  },
+  {
+    "severity": "warning",
+    "file": "data/mixed/tags/fluid/flowing_only.json",
+    "message": "no longer distinguish"
+  },
+  {
+    "severity": "warning",
+    "file": "data/mixed/tags/fluid/source_only.json",
+    "message": "no longer distinguish"
+  }
+]

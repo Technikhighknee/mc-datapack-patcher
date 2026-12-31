@@ -1,0 +1,27 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/far/worldgen/density_function/coarse.json",
+    "message": "limited to 64 blocks"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/far/dimension/overlap.json",
+    "message": "overlapping climate parameters"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/far/worldgen/placed_feature/large.json",
+    "message": "limited to 16"
+  },
+  {
+    "severity": "warning",
+    "file": "data/far/worldgen/placed_feature/unused.json",
+    "message": "outside of the neighboring chunks"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/far/worldgen/placed_feature/used.json",
+    "message": "outside of the neighboring chunks"
+  }
+]

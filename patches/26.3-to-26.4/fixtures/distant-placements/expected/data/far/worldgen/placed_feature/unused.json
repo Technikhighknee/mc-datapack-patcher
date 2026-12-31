@@ -1,0 +1,28 @@
+{
+  "feature": "far:rock",
+  "placement": [
+    {
+      "type": "minecraft:randomly_selected",
+      "placements": [
+        {
+          "type": "minecraft:offset",
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "type": "minecraft:offset",
+          "x": -16,
+          "y": 0,
+          "z": 0
+        }
+      ]
+    },
+    {
+      "type": "minecraft:offset",
+      "x": -1,
+      "y": 0,
+      "z": 0
+    }
+  ]
+}

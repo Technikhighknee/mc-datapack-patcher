@@ -1,0 +1,50 @@
+{
+  "type": "minecraft:add",
+  "left": {
+    "type": "minecraft:upscale",
+    "input": "hills:base",
+    "x": {
+      "mode": "interpolate_linear",
+      "cell_size": 4
+    },
+    "y": {
+      "mode": "interpolate_linear",
+      "cell_size": 8
+    },
+    "z": {
+      "mode": "interpolate_linear",
+      "cell_size": 4
+    }
+  },
+  "right": {
+    "type": "minecraft:upscale",
+    "input": {
+      "type": "minecraft:upscale",
+      "input": 0.5,
+      "x": {
+        "mode": "interpolate_linear",
+        "cell_size": 2
+      },
+      "y": {
+        "mode": "interpolate_linear",
+        "cell_size": 2
+      },
+      "z": {
+        "mode": "interpolate_linear",
+        "cell_size": 2
+      }
+    },
+    "x": {
+      "mode": "interpolate_linear",
+      "cell_size": 16
+    },
+    "y": {
+      "mode": "interpolate_linear",
+      "cell_size": 1
+    },
+    "z": {
+      "mode": "interpolate_linear",
+      "cell_size": 16
+    }
+  }
+}

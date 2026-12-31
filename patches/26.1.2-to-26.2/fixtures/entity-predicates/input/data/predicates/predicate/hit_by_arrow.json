@@ -1,0 +1,23 @@
+{
+  "condition": "minecraft:damage_source_properties",
+  "predicate": {
+    "tags": [
+      {
+        "id": "minecraft:is_projectile",
+        "expected": true
+      }
+    ],
+    "direct_entity": {
+      "type": "#minecraft:arrows"
+    },
+    "source_entity": {
+      "type": "minecraft:slime",
+      "type_specific": {
+        "type": "minecraft:slime",
+        "size": {
+          "min": 2
+        }
+      }
+    }
+  }
+}

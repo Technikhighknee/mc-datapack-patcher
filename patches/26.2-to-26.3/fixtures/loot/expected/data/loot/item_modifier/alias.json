@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:sequence",
+  "functions": "loot:named",
+  "condition": {
+    "type": "minecraft:random_chance",
+    "chance": 0.1
+  }
+}

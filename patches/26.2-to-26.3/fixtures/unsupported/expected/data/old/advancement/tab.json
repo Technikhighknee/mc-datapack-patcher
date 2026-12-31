@@ -1,0 +1,14 @@
+{
+  "display": {
+    "title": "A",
+    "description": "B",
+    "icon": {
+      "id": "minecraft:stone"
+    }
+  },
+  "criteria": {
+    "never": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

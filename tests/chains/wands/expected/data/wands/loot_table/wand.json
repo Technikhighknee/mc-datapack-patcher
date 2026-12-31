@@ -1,0 +1,35 @@
+{
+  "type": "generic",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "stick",
+          "modifier": [
+            {
+              "type": "minecraft:set_components",
+              "components": {
+                "minecraft:custom_model_data": {
+                  "floats": [
+                    3
+                  ]
+                }
+              }
+            },
+            {
+              "type": "minecraft:set_custom_data",
+              "tag": "{wand:1b}"
+            },
+            {
+              "type": "minecraft:enchanted_count_increase",
+              "count": 1,
+              "enchantment": "minecraft:looting"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

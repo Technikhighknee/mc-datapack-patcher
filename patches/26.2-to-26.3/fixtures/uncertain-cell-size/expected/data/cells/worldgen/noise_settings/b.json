@@ -1,0 +1,50 @@
+{
+  "sea_level": 32,
+  "disable_mob_generation": false,
+  "legacy_random_source": false,
+  "default_block": {
+    "id": "minecraft:stone"
+  },
+  "default_fluid": {
+    "id": "minecraft:water",
+    "properties": {
+      "level": "0"
+    }
+  },
+  "noise": {
+    "min_y": 0,
+    "height": 128
+  },
+  "noise_router": {
+    "chunk_surface_level": 0,
+    "continents": 0,
+    "depth": {
+      "type": "minecraft:gradient",
+      "axis": "y",
+      "from_coordinate": 0,
+      "to_coordinate": 1,
+      "from_value": 0,
+      "to_value": 1
+    },
+    "erosion": 0,
+    "ridges": 0,
+    "temperature": 0,
+    "vegetation": 0,
+    "final_density": {
+      "type": "minecraft:add",
+      "left": "cells:shared",
+      "right": {
+        "type": "minecraft:beardifier"
+      }
+    }
+  },
+  "spawn_target": [
+    {}
+  ],
+  "material_rule": {
+    "type": "minecraft:block",
+    "result_state": {
+      "id": "minecraft:stone"
+    }
+  }
+}

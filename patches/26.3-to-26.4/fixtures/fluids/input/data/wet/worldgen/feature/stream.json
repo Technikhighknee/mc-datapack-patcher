@@ -1,0 +1,11 @@
+{
+  "type": "spring_feature",
+  "state": {
+    "id": "minecraft:flowing_water",
+    "properties": {
+      "falling": "false",
+      "level": "3"
+    }
+  },
+  "valid_blocks": "minecraft:stone"
+}

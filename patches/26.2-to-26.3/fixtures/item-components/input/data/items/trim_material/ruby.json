@@ -1,0 +1,10 @@
+{
+  "asset_name": "ruby",
+  "description": {
+    "text": "Ruby",
+    "color": "#aa0022"
+  },
+  "override_armor_assets": {
+    "minecraft:iron": "ruby_darker"
+  }
+}

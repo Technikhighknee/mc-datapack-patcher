@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smoking",
+  "ingredient": "minecraft:stick",
+  "result": {
+    "id": "minecraft:coal"
+  }
+}

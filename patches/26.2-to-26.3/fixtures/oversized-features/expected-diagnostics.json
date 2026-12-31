@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/wide/worldgen/configured_feature/roots.json",
+    "message": "larger than 16 blocks"
+  }
+]

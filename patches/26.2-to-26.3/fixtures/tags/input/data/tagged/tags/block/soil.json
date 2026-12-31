@@ -1,0 +1,11 @@
+{
+  "values": [
+    "#minecraft:convertable_to_mud",
+    {
+      "id": "#convertable_to_mud",
+      "required": false
+    },
+    "#tagged:convertable_to_mud",
+    "minecraft:sand"
+  ]
+}

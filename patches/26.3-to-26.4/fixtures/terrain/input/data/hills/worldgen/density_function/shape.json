@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:add",
+  "left": {
+    "type": "minecraft:interpolated",
+    "cell_size_xz": 4,
+    "cell_size_y": 8,
+    "input": "hills:base"
+  },
+  "right": {
+    "type": "interpolated",
+    "cell_size_xz": 16,
+    "cell_size_y": 1,
+    "input": {
+      "type": "minecraft:interpolated",
+      "cell_size_xz": 2,
+      "cell_size_y": 2,
+      "input": 0.5
+    }
+  }
+}

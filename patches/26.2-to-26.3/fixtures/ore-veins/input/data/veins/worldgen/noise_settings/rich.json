@@ -1,0 +1,46 @@
+{
+  "sea_level": 32,
+  "disable_mob_generation": false,
+  "aquifers_enabled": false,
+  "ore_veins_enabled": true,
+  "legacy_random_source": false,
+  "default_block": {
+    "Name": "minecraft:stone"
+  },
+  "default_fluid": {
+    "Name": "minecraft:water",
+    "Properties": {
+      "level": "0"
+    }
+  },
+  "noise": {
+    "min_y": 0,
+    "height": 128,
+    "size_horizontal": 1,
+    "size_vertical": 2
+  },
+  "noise_router": {
+    "barrier": 0,
+    "continents": 0,
+    "depth": 0,
+    "erosion": 0,
+    "fluid_level_floodedness": 0,
+    "fluid_level_spread": 0,
+    "lava": 0,
+    "preliminary_surface_level": 0,
+    "ridges": 0,
+    "temperature": 0,
+    "vegetation": 0,
+    "vein_gap": "veins:gap",
+    "vein_ridged": "veins:ridged",
+    "vein_toggle": "veins:toggle",
+    "final_density": 1
+  },
+  "spawn_target": [],
+  "surface_rule": {
+    "type": "minecraft:block",
+    "result_state": {
+      "Name": "minecraft:stone"
+    }
+  }
+}

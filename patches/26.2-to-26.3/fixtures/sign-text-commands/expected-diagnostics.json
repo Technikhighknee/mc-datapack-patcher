@@ -1,0 +1,8 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/signs/function/main.mcfunction",
+    "line": 1,
+    "message": "allow_op_features:true"
+  }
+]

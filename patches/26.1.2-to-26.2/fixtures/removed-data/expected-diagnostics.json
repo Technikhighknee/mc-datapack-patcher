@@ -1,0 +1,25 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/removed/function/main.mcfunction",
+    "line": 1,
+    "message": "ticks_since_last_hurt_by_mob"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/removed/function/main.mcfunction",
+    "line": 2,
+    "message": "ticks_since_last_hurt_by_mob"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/removed/predicate/hurt.json",
+    "message": "ticks_since_last_hurt_by_mob"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/removed/function/main.mcfunction",
+    "line": 3,
+    "message": "block entity `minecraft:bed` was removed"
+  }
+]

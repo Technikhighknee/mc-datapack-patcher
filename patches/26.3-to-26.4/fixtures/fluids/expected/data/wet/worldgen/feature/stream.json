@@ -1,0 +1,11 @@
+{
+  "type": "spring_feature",
+  "state": {
+    "id": "minecraft:water",
+    "properties": {
+      "level": "3",
+      "source": "false"
+    }
+  },
+  "valid_blocks": "minecraft:stone"
+}

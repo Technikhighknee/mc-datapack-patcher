@@ -1,0 +1,17 @@
+{
+  "feature": "nature:rock",
+  "placement": [
+    {
+      "type": "minecraft:random_offset",
+      "xz_spread": {
+        "type": "minecraft:uniform",
+        "min_inclusive": -3,
+        "max_inclusive": 3
+      },
+      "y_spread": 2
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

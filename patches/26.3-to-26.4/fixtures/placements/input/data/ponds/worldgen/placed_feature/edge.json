@@ -1,0 +1,18 @@
+{
+  "feature": "ponds:spring",
+  "placement": [
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:offset",
+      "x": {
+        "type": "minecraft:uniform",
+        "min_inclusive": -16,
+        "max_inclusive": 16
+      },
+      "y": 0,
+      "z": 0
+    }
+  ]
+}

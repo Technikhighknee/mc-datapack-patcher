@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/wild/worldgen/configured_carver/ravine.json",
+    "message": "`replaceable` and `lava_level`"
+  }
+]

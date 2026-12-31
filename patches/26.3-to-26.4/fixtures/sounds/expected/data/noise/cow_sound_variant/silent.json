@@ -1,0 +1,5 @@
+{
+  "ambient_sound": "minecraft:entity.cow.ambient",
+  "death_sound": "minecraft:entity.cow.death",
+  "step_sound": "minecraft:entity.cow.step"
+}

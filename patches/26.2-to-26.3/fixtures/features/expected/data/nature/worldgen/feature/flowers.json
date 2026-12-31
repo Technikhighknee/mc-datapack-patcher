@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:simple_block",
+  "to_place": {
+    "type": "minecraft:noise",
+    "seed": 1,
+    "scale": 0.1,
+    "noise": {
+      "base_octave": -3,
+      "octave_count": 2,
+      "amplitude_modifiers": [
+        1,
+        1
+      ],
+      "normalize": "legacy"
+    },
+    "states": [
+      {
+        "id": "minecraft:poppy"
+      },
+      {
+        "id": "minecraft:dandelion"
+      }
+    ]
+  }
+}

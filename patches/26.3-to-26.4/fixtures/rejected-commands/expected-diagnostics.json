@@ -1,0 +1,30 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/bad/function/main.mcfunction",
+    "line": 1,
+    "message": "Commands do not provide"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/bad/function/main.mcfunction",
+    "line": 2,
+    "message": "Commands do not provide"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/bad/predicate/level.json",
+    "message": "Commands do not provide"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/bad/item_modifier/bonus.json",
+    "message": "Commands do not provide"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/bad/function/main.mcfunction",
+    "line": 5,
+    "message": "limited to 2147483647 ticks"
+  }
+]

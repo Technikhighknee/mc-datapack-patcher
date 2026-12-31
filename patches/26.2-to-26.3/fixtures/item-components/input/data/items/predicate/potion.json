@@ -1,0 +1,11 @@
+{
+  "condition": "minecraft:match_tool",
+  "predicate": {
+    "predicates": {
+      "minecraft:potion_contents": [
+        "minecraft:healing",
+        "minecraft:strong_healing"
+      ]
+    }
+  }
+}

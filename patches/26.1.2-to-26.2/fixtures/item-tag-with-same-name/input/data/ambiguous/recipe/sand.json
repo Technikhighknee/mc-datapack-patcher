@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#minecraft:concrete_powder"
+  ],
+  "result": {
+    "id": "minecraft:sand"
+  }
+}

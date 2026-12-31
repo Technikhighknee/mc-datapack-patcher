@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "x": {
+      "trigger": "inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "bow"
+            ],
+            "nbt": "{wand:1b}",
+            "enchantments": [
+              {
+                "enchantment": "power",
+                "levels": {
+                  "min": 2
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "function": "wands:kit"
+  }
+}

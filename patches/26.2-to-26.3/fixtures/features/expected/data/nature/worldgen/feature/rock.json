@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:simple_block",
+  "to_place": {
+    "type": "minecraft:weighted",
+    "entries": [
+      {
+        "data": {
+          "id": "minecraft:stone"
+        },
+        "weight": 2
+      },
+      {
+        "data": {
+          "id": "minecraft:oak_log",
+          "properties": {
+            "axis": "x"
+          }
+        },
+        "weight": 1
+      }
+    ]
+  }
+}

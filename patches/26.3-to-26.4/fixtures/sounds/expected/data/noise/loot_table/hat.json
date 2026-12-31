@@ -1,0 +1,26 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "modifier": [
+            {
+              "type": "minecraft:set_components",
+              "components": {
+                "minecraft:equippable": {
+                  "equip_sound": "minecraft:item.armor.equip_generic",
+                  "shearing_sound": "minecraft:item.shears.snip",
+                  "slot": "head",
+                  "can_be_sheared": true
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

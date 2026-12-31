@@ -1,0 +1,22 @@
+[
+  {
+    "condition": "minecraft:random_chance",
+    "chance": 0.5
+  },
+  {
+    "condition": "minecraft:inverted",
+    "term": {
+      "condition": "any_of",
+      "terms": [
+        {
+          "condition": "minecraft:weather_check",
+          "raining": true
+        },
+        {
+          "condition": "minecraft:reference",
+          "name": "loot:score"
+        }
+      ]
+    }
+  }
+]

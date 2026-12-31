@@ -1,0 +1,155 @@
+{
+  "parent": "goals:root",
+  "display": {
+    "title": "A",
+    "description": "B",
+    "icon": {
+      "id": "minecraft:stone"
+    },
+    "background": "minecraft:block/dirt"
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "minecraft:entity_type": "minecraft:pig"
+        },
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "flags": {
+                "is_sneaking": true
+              }
+            }
+          },
+          {
+            "condition": "minecraft:random_chance",
+            "chance": 0.5
+          }
+        ],
+        "killing_blow": {
+          "tags": [
+            {
+              "id": "minecraft:is_projectile",
+              "expected": true
+            }
+          ]
+        }
+      }
+    },
+    "breed": {
+      "trigger": "minecraft:bred_animals",
+      "conditions": {
+        "child": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:entity_type": "minecraft:pig"
+            }
+          }
+        ],
+        "parent": {
+          "minecraft:entity_type": "minecraft:pig"
+        }
+      }
+    },
+    "bolt": {
+      "trigger": "minecraft:channeled_lightning",
+      "conditions": {
+        "victims": [
+          {
+            "minecraft:entity_type": "minecraft:pig"
+          },
+          [
+            {
+              "condition": "minecraft:reference",
+              "name": "goals:pig"
+            }
+          ]
+        ]
+      }
+    },
+    "place": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:block_state_property",
+            "block": "minecraft:stone"
+          }
+        ]
+      }
+    },
+    "web": {
+      "trigger": "minecraft:enter_block",
+      "conditions": {
+        "block": "minecraft:cobweb"
+      }
+    },
+    "slide": {
+      "trigger": "slide_down_block",
+      "conditions": {
+        "block": "minecraft:honey_block"
+      }
+    },
+    "nest": {
+      "trigger": "minecraft:bee_nest_destroyed",
+      "conditions": {
+        "block": "minecraft:bee_nest",
+        "num_bees_inside": {
+          "min": 1
+        }
+      }
+    },
+    "chest": {
+      "trigger": "minecraft:player_generates_container_loot",
+      "conditions": {
+        "loot_table": "minecraft:chests/simple_dungeon"
+      }
+    },
+    "craft": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "minecraft:stick",
+        "ingredients": []
+      }
+    },
+    "unlock": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "minecraft:stick"
+      }
+    },
+    "brew": {
+      "trigger": "minecraft:brewed_potion",
+      "conditions": {
+        "potion": "minecraft:healing"
+      }
+    },
+    "use": {
+      "trigger": "minecraft:item_used_on_block",
+      "conditions": {
+        "location": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "block": {
+                "blocks": "minecraft:campfire"
+              }
+            }
+          },
+          {
+            "condition": "minecraft:match_tool",
+            "predicate": {
+              "items": "minecraft:stick"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

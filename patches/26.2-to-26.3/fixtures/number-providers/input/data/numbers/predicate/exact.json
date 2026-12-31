@@ -1,0 +1,11 @@
+{
+  "condition": "value_check",
+  "value": {
+    "type": "minecraft:sum",
+    "summands": [
+      0,
+      1
+    ]
+  },
+  "range": 1
+}

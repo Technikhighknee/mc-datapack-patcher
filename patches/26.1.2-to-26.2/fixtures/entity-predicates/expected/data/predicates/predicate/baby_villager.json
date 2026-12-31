@@ -1,0 +1,16 @@
+{
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": {
+    "minecraft:entity_type": "minecraft:villager",
+    "flags": {
+      "is_baby": true
+    },
+    "vehicle": {
+      "minecraft:entity_type": "#minecraft:boat",
+      "passenger": {
+        "minecraft:entity_type": "minecraft:goat"
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:stick"
+  ],
+  "result": {
+    "id": "minecraft:stick",
+    "components": {
+      "minecraft:consumable": {
+        "sound": "minecraft:entity.generic.eat"
+      },
+      "minecraft:food": {
+        "nutrition": 1,
+        "saturation": 1
+      }
+    }
+  }
+}

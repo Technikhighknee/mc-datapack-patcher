@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:simple_block",
+  "config": {
+    "to_place": {
+      "type": "minecraft:noise_provider",
+      "seed": 1,
+      "scale": 0.1,
+      "noise": {
+        "firstOctave": -3,
+        "amplitudes": [
+          1,
+          1
+        ]
+      },
+      "states": [
+        {
+          "Name": "minecraft:poppy"
+        },
+        {
+          "Name": "minecraft:dandelion"
+        }
+      ]
+    }
+  }
+}

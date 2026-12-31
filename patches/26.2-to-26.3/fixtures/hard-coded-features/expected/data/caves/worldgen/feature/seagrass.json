@@ -1,0 +1,81 @@
+{
+  "type": "minecraft:sequence",
+  "features": [
+    {
+      "feature": {
+        "type": "minecraft:weighted_random_selector",
+        "features": [
+          {
+            "data": {
+              "feature": {
+                "type": "minecraft:simple_block",
+                "to_place": {
+                  "id": "minecraft:tall_seagrass",
+                  "properties": {
+                    "half": "lower"
+                  }
+                }
+              },
+              "placement": [
+                {
+                  "type": "minecraft:block_predicate_filter",
+                  "predicate": {
+                    "type": "minecraft:matching_blocks",
+                    "blocks": "minecraft:water",
+                    "offset": [
+                      0,
+                      1,
+                      0
+                    ]
+                  }
+                }
+              ]
+            },
+            "weight": 60
+          },
+          {
+            "data": {
+              "feature": {
+                "type": "minecraft:simple_block",
+                "to_place": {
+                  "id": "minecraft:seagrass"
+                }
+              },
+              "placement": []
+            },
+            "weight": 40
+          }
+        ]
+      },
+      "placement": [
+        {
+          "type": "minecraft:offset",
+          "x": {
+            "type": "minecraft:trapezoid",
+            "max": 7,
+            "min": -7,
+            "plateau": 0
+          },
+          "y": 0,
+          "z": {
+            "type": "minecraft:trapezoid",
+            "max": 7,
+            "min": -7,
+            "plateau": 0
+          }
+        },
+        {
+          "type": "minecraft:heightmap",
+          "heightmap": "OCEAN_FLOOR"
+        },
+        {
+          "type": "minecraft:block_predicate_filter",
+          "predicate": {
+            "type": "minecraft:matching_blocks",
+            "blocks": "minecraft:water"
+          }
+        }
+      ]
+    }
+  ]
+}

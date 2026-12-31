@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:set_name",
+  "entity": "this",
+  "name": "tool"
+}

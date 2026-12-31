@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:add",
+  "argument1": 0.1,
+  "argument2": {
+    "type": "minecraft:weird_scaled_sampler",
+    "rarity_value_mapper": "type_1",
+    "noise": "minecraft:spaghetti_3d_1",
+    "input": "density:rarity"
+  }
+}

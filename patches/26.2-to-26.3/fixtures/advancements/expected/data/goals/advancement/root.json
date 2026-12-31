@@ -1,0 +1,16 @@
+{
+  "display": {
+    "title": "A",
+    "description": "B",
+    "icon": {
+      "id": "minecraft:stone"
+    },
+    "background": "minecraft:block/stone"
+  },
+  "criteria": {
+    "tick": {
+      "trigger": "minecraft:tick",
+      "conditions": {}
+    }
+  }
+}

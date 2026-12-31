@@ -1,0 +1,10 @@
+{
+  "values": [
+    "#minecraft:freeze_immune_entity_types",
+    {
+      "id": "#minecraft:ignores_poison_and_regen",
+      "required": false
+    },
+    "#effects:freeze_immune_entity_types"
+  ]
+}

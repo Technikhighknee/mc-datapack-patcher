@@ -1,0 +1,82 @@
+{
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "minecraft:entity_type": "minecraft:pillager",
+          "minecraft:type_specific/raider": {
+            "is_captain": true
+          }
+        },
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "dimension": "minecraft:overworld"
+              }
+            }
+          }
+        ],
+        "killing_blow": {
+          "direct_entity": {
+            "minecraft:entity_type": "minecraft:arrow"
+          }
+        }
+      }
+    },
+    "hurt": {
+      "trigger": "minecraft:entity_hurt_player",
+      "conditions": {
+        "damage": {
+          "source_entity": {
+            "minecraft:entity_type": "minecraft:zombie"
+          },
+          "type": {
+            "direct_entity": {
+              "minecraft:entity_type": "minecraft:zombie"
+            }
+          }
+        }
+      }
+    },
+    "lightning": {
+      "trigger": "minecraft:channeled_lightning",
+      "conditions": {
+        "victims": [
+          {
+            "minecraft:entity_type": "minecraft:creeper"
+          },
+          {
+            "minecraft:entity_type": "minecraft:pig"
+          }
+        ]
+      }
+    },
+    "strike": {
+      "trigger": "minecraft:lightning_strike",
+      "conditions": {
+        "lightning": {
+          "minecraft:type_specific/lightning": {
+            "blocks_set_on_fire": 0,
+            "entity_struck": {
+              "minecraft:entity_type": "minecraft:villager"
+            }
+          }
+        }
+      }
+    },
+    "item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:bow"
+          }
+        ]
+      }
+    }
+  }
+}

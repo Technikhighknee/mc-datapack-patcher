@@ -1,0 +1,19 @@
+[
+  {
+    "function": "minecraft:set_name",
+    "name": {
+      "text": "function",
+      "color": "red"
+    }
+  },
+  {
+    "function": "minecraft:filtered",
+    "item_filter": {
+      "items": "minecraft:stone"
+    },
+    "on_pass": {
+      "function": "minecraft:set_count",
+      "count": 2
+    }
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:sequence",
+  "functions": [
+    {
+      "type": "minecraft:set_name",
+      "name": {
+        "text": "function",
+        "color": "red"
+      }
+    },
+    {
+      "type": "minecraft:filtered",
+      "item_filter": {
+        "items": "minecraft:stone"
+      },
+      "on_pass": {
+        "type": "minecraft:set_count",
+        "count": 2
+      }
+    }
+  ]
+}

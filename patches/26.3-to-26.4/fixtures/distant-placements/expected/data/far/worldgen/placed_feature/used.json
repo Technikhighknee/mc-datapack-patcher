@@ -1,0 +1,24 @@
+{
+  "feature": "far:rock",
+  "placement": [
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:offset",
+      "x": {
+        "type": "minecraft:uniform",
+        "min_inclusive": -16,
+        "max_inclusive": 16
+      },
+      "y": 0,
+      "z": 0
+    },
+    {
+      "type": "minecraft:offset",
+      "x": 0,
+      "y": 0,
+      "z": 1
+    }
+  ]
+}

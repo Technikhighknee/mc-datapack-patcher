@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:paper"
+  ],
+  "result": {
+    "id": "minecraft:filled_map",
+    "components": {
+      "minecraft:map_color": 255,
+      "minecraft:rarity": "rare"
+    }
+  }
+}

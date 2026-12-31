@@ -1,0 +1,27 @@
+[
+  {
+    "condition": "entity_properties",
+    "entity": "this",
+    "predicate": {
+      "type_specific": {
+        "type": "player",
+        "gamemode": [
+          "survival"
+        ],
+        "looking_at": {
+          "type": "minecraft:ender_dragon"
+        }
+      }
+    }
+  },
+  {
+    "condition": "minecraft:inverted",
+    "term": {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "team": "type"
+      }
+    }
+  }
+]

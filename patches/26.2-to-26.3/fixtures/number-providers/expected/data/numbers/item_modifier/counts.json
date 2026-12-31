@@ -1,0 +1,184 @@
+{
+  "type": "minecraft:sequence",
+  "functions": [
+    {
+      "type": "minecraft:set_count",
+      "count": 3
+    },
+    {
+      "type": "minecraft:set_count",
+      "count": {
+        "type": "minecraft:score",
+        "target": "this",
+        "score": "type"
+      }
+    },
+    {
+      "type": "minecraft:set_count",
+      "count": {
+        "type": "minecraft:from_float",
+        "input": {
+          "type": "minecraft:round",
+          "input": {
+            "type": "minecraft:mul",
+            "inputs": [
+              {
+                "type": "minecraft:from_int",
+                "input": {
+                  "type": "minecraft:score",
+                  "target": "this",
+                  "score": "a"
+                }
+              },
+              0.5
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "minecraft:set_count",
+      "count": {
+        "type": "minecraft:add",
+        "inputs": [
+          1,
+          {
+            "type": "minecraft:binomial",
+            "n": 3,
+            "p": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "type": "minecraft:set_count",
+      "count": {
+        "type": "minecraft:from_float",
+        "input": {
+          "type": "minecraft:floor",
+          "input": {
+            "type": "minecraft:add",
+            "inputs": [
+              0.5,
+              {
+                "type": "minecraft:uniform",
+                "min": 0,
+                "max": 2
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "minecraft:set_count",
+      "count": {
+        "type": "minecraft:from_float",
+        "input": {
+          "type": "minecraft:round",
+          "input": {
+            "type": "minecraft:enchantment_level",
+            "amount": {
+              "type": "minecraft:linear",
+              "base": 1.5,
+              "per_level_above_first": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "minecraft:set_count",
+      "count": {
+        "type": "minecraft:storage",
+        "storage": "numbers:data",
+        "path": "count"
+      }
+    },
+    {
+      "type": "minecraft:set_enchantments",
+      "enchantments": {
+        "minecraft:unbreaking": {
+          "type": "minecraft:uniform",
+          "min": 1,
+          "max": 2
+        }
+      }
+    },
+    {
+      "type": "minecraft:set_attributes",
+      "modifiers": [
+        {
+          "id": "numbers:speed",
+          "attribute": "minecraft:movement_speed",
+          "operation": "add_value",
+          "slot": "mainhand",
+          "amount": {
+            "type": "minecraft:mul",
+            "inputs": [
+              {
+                "type": "minecraft:from_int",
+                "input": {
+                  "type": "minecraft:score",
+                  "target": "this",
+                  "score": "speed"
+                }
+              },
+              0.1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "minecraft:set_custom_model_data",
+      "floats": {
+        "mode": "replace_all",
+        "values": [
+          {
+            "type": "minecraft:from_int",
+            "input": {
+              "type": "minecraft:binomial",
+              "n": 2,
+              "p": 0.5
+            }
+          }
+        ]
+      },
+      "colors": {
+        "mode": "replace_all",
+        "values": [
+          255,
+          [
+            1,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "type": "minecraft:set_stew_effect",
+      "effects": [
+        {
+          "type": "minecraft:speed",
+          "duration": {
+            "type": "minecraft:uniform",
+            "min": 5,
+            "max": 7
+          }
+        }
+      ]
+    },
+    {
+      "type": "minecraft:enchanted_count_increase",
+      "enchantment": "minecraft:looting",
+      "count": {
+        "type": "minecraft:uniform",
+        "min": 0,
+        "max": 1
+      },
+      "limit": 5
+    }
+  ]
+}

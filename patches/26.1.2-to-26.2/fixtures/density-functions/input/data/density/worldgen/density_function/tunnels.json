@@ -1,0 +1,6 @@
+{
+  "type": "weird_scaled_sampler",
+  "rarity_value_mapper": "type_2",
+  "noise": "minecraft:spaghetti_2d",
+  "input": 0
+}

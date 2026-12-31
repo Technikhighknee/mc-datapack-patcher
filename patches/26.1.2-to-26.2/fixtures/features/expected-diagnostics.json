@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/features/worldgen/configured_feature/wide_column.json",
+    "message": "radius above 16"
+  }
+]

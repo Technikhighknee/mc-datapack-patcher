@@ -1,0 +1,164 @@
+{
+  "type": "minecraft:sequence",
+  "features": [
+    {
+      "feature": {
+        "type": "minecraft:block_column",
+        "allowed_placement": {
+          "type": "minecraft:matching_block_tag",
+          "tag": "minecraft:air"
+        },
+        "direction": "up",
+        "layers": [
+          {
+            "height": {
+              "type": "minecraft:weighted_list",
+              "distribution": [
+                {
+                  "data": {
+                    "type": "minecraft:uniform",
+                    "max_inclusive": 7,
+                    "min_inclusive": 0
+                  },
+                  "weight": 10
+                },
+                {
+                  "data": {
+                    "type": "minecraft:uniform",
+                    "max_inclusive": 15,
+                    "min_inclusive": 1
+                  },
+                  "weight": 2
+                },
+                {
+                  "data": 0,
+                  "weight": 3
+                }
+              ]
+            },
+            "provider": {
+              "id": "minecraft:twisting_vines_plant"
+            }
+          },
+          {
+            "height": 1,
+            "provider": {
+              "type": "minecraft:randomized_int",
+              "property": "age",
+              "source": {
+                "id": "minecraft:twisting_vines",
+                "properties": {
+                  "age": "0"
+                }
+              },
+              "values": {
+                "type": "minecraft:uniform",
+                "max_inclusive": 25,
+                "min_inclusive": 17
+              }
+            }
+          }
+        ],
+        "prioritize_tip": true
+      },
+      "placement": [
+        {
+          "type": "minecraft:block_predicate_filter",
+          "predicate": {
+            "type": "minecraft:all_of",
+            "predicates": [
+              {
+                "type": "minecraft:matching_block_tag",
+                "tag": "minecraft:air"
+              },
+              {
+                "type": "minecraft:matching_blocks",
+                "blocks": [
+                  "minecraft:netherrack",
+                  "minecraft:warped_nylium",
+                  "minecraft:warped_wart_block"
+                ],
+                "offset": [
+                  0,
+                  -1,
+                  0
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "minecraft:count",
+          "count": 64
+        },
+        {
+          "type": "minecraft:offset",
+          "x": {
+            "type": "minecraft:uniform",
+            "max_inclusive": 8,
+            "min_inclusive": -8
+          },
+          "y": {
+            "type": "minecraft:uniform",
+            "max_inclusive": 4,
+            "min_inclusive": -4
+          },
+          "z": {
+            "type": "minecraft:uniform",
+            "max_inclusive": 8,
+            "min_inclusive": -8
+          }
+        },
+        {
+          "type": "minecraft:offset",
+          "x": 0,
+          "y": -1,
+          "z": 0
+        },
+        {
+          "type": "minecraft:environment_scan",
+          "direction_of_search": "down",
+          "max_steps": 32,
+          "target_condition": {
+            "type": "minecraft:not",
+            "predicate": {
+              "type": "minecraft:matching_block_tag",
+              "tag": "minecraft:air"
+            }
+          }
+        },
+        {
+          "type": "minecraft:offset",
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "type": "minecraft:block_predicate_filter",
+          "predicate": {
+            "type": "minecraft:all_of",
+            "predicates": [
+              {
+                "type": "minecraft:matching_block_tag",
+                "tag": "minecraft:air"
+              },
+              {
+                "type": "minecraft:matching_blocks",
+                "blocks": [
+                  "minecraft:netherrack",
+                  "minecraft:warped_nylium",
+                  "minecraft:warped_wart_block"
+                ],
+                "offset": [
+                  0,
+                  -1,
+                  0
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

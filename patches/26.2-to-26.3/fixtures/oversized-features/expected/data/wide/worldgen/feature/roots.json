@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:nether_forest_vegetation",
+  "config": {
+    "spread_width": 20,
+    "spread_height": 4,
+    "state_provider": {
+      "type": "minecraft:simple",
+      "state": {
+        "id": "minecraft:crimson_roots"
+      }
+    }
+  }
+}

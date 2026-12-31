@@ -1,0 +1,8 @@
+{
+  "feature": "minecraft:sea_pickle",
+  "placement": [
+    {
+      "type": "minecraft:in_square"
+    }
+  ]
+}

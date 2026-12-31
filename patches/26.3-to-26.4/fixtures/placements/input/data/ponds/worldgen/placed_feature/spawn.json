@@ -1,0 +1,21 @@
+{
+  "feature": "ponds:spring",
+  "placement": [
+    {
+      "type": "minecraft:fixed_placement",
+      "positions": [
+        [
+          100,
+          49,
+          0
+        ]
+      ]
+    },
+    {
+      "type": "minecraft:offset",
+      "x": 16,
+      "y": 0,
+      "z": -16
+    }
+  ]
+}

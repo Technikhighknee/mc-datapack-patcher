@@ -1,0 +1,36 @@
+{
+  "feature": "ponds:spring",
+  "placement": [
+    {
+      "type": "cuboid",
+      "xz_size": {
+        "type": "minecraft:weighted_list",
+        "distribution": [
+          {
+            "data": 2,
+            "weight": 1
+          },
+          {
+            "data": {
+              "type": "minecraft:uniform",
+              "min_inclusive": 2,
+              "max_inclusive": 3
+            },
+            "weight": 2
+          }
+        ]
+      },
+      "y_size": {
+        "type": "minecraft:clamped",
+        "source": {
+          "type": "minecraft:uniform",
+          "min_inclusive": 1,
+          "max_inclusive": 10
+        },
+        "min_inclusive": 2,
+        "max_inclusive": 5
+      },
+      "include_edges": false
+    }
+  ]
+}
