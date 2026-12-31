@@ -1,0 +1,4 @@
+{
+  "condition": "minecraft:location_check",
+  "predicate": { "block": { "blocks": ["iron_chain", "minecraft:lantern"], "state": { "axis": "y" } } }
+}

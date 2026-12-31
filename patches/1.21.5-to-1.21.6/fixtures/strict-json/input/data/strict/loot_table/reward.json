@@ -1,0 +1,10 @@
+{
+  // The reward of the first quest
+  "type": "minecraft:generic",
+  "pools": [
+    {
+      "rolls": 1, /* always one item */
+      "entries": [{ "type": "minecraft:item", "name": "minecraft:stick" }]
+    }
+  ]
+}

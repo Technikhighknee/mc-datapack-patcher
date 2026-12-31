@@ -73,5 +73,8 @@ function createAnyIdPattern(ids: string[]): RegExp {
   const names = ids
     .map((id) => withoutDefaultNamespace(id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     .sort((left, right) => right.length - left.length);
-  return new RegExp(`(?<![a-z0-9_./-])(?:${names.join('|')})(?![a-z0-9_/-]|\\.[a-z0-9])`);
+  const otherNamespace = '(?:^|[\\s"\'=[#!])(?!minecraft:)[a-z0-9_.-]+:';
+  return new RegExp(
+    `(?<![a-z0-9_./-]|${otherNamespace})(?:${names.join('|')})(?![a-z0-9_/-]|\\.[a-z0-9])`,
+  );
 }

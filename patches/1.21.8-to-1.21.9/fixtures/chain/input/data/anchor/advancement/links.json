@@ -1,0 +1,18 @@
+{
+  "display": {
+    "icon": { "id": "chain" },
+    "title": "chain",
+    "description": { "text": "minecraft:chain" }
+  },
+  "criteria": {
+    "crafted": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": { "recipe_id": "minecraft:chain" }
+    },
+    "chain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "chain" }] }
+    }
+  },
+  "rewards": { "recipes": ["minecraft:chain"] }
+}

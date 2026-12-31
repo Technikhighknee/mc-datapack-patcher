@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:chain",
+          "functions": [{ "function": "minecraft:set_name", "name": "chain" }]
+        },
+        { "type": "item", "name": "chain" },
+        { "type": "minecraft:loot_table", "value": "minecraft:blocks/chain" }
+      ]
+    }
+  ]
+}

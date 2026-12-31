@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": { "never": { "trigger": "minecraft:impossible" } }
+}

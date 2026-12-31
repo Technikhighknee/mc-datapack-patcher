@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": { "X": "minecraft:iron_chain", "Y": ["iron_chain", "minecraft:stick"], "Z": "#minecraft:logs" },
+  "pattern": ["X", "Y", "Z"],
+  "result": { "id": "minecraft:iron_chain", "count": 2 }
+}

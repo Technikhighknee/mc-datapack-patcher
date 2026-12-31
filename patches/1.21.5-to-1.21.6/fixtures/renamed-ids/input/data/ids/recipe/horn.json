@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": ["minecraft:sand"],
+  "result": {
+    "id": "minecraft:stick",
+    "components": {
+      "minecraft:consumable": { "sound": "minecraft:block.sand.wind" },
+      "minecraft:break_sound": "minecraft:entity.leash_knot.break"
+    }
+  }
+}

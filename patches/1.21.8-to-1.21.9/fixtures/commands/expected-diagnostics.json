@@ -1,0 +1,7 @@
+[
+  { "severity": "warning", "file": "data/rotation/function/spawn.mcfunction", "line": 9, "message": "needs the pitch after the yaw" },
+  { "severity": "warning", "file": "data/rotation/function/border.mcfunction", "line": 1, "message": "its own world border" },
+  { "severity": "warning", "file": "data/rotation/function/border.mcfunction", "line": 2, "message": "its own world border" },
+  { "severity": "warning", "file": "data/rotation/function/players.mcfunction", "line": 2, "message": "respawn.dimension" },
+  { "severity": "warning", "file": "data/rotation/function/players.mcfunction", "line": 6, "message": "no longer completed" }
+]

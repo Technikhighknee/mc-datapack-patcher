@@ -90,6 +90,8 @@ test('renameIdentifiers keeps the namespace style and reports other mentions', (
     messages: [expect.stringContaining('"old.name" may refer to the thing')],
   });
   expect(applyToCommand('use old.name.longer', operation).messages).toEqual([]);
+  expect(applyToCommand('other mypack:old.name', operation).messages).toEqual([]);
+  expect(applyToCommand('other minecraft:old.name', operation).messages).toHaveLength(1);
 });
 
 test('updateCommandData visits every kind of embedded data', () => {

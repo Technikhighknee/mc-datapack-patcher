@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/terrain/worldgen/noise_settings/no_surface.json",
+    "message": "above_preliminary_surface"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": {
+    "equipment": { "mainhand": { "items": "minecraft:iron_chain" } },
+    "nbt": "{SelectedItem:{id:\"minecraft:iron_chain\"}}"
+  }
+}

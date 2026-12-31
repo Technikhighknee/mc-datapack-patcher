@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": ["minecraft:sand"],
+  "result": {
+    "id": "minecraft:stick",
+    "components": {
+      "minecraft:consumable": { "sound": "minecraft:block.dry_grass.ambient" },
+      "minecraft:break_sound": "minecraft:item.lead.untied"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "iron_chain",
+  "result": { "id": "iron_chain" }
+}

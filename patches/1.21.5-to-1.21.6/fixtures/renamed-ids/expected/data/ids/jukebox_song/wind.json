@@ -1,0 +1,6 @@
+{
+  "sound_event": "minecraft:block.dry_grass.ambient",
+  "description": "block.sand.wind",
+  "length_in_seconds": 5,
+  "comparator_output": 1
+}

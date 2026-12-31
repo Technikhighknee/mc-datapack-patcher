@@ -1,0 +1,5 @@
+[
+  { "severity": "warning", "file": "data/cloud/function/main.mcfunction", "line": 3, "message": "The color of this area effect cloud" },
+  { "severity": "warning", "file": "data/cloud/function/main.mcfunction", "line": 7, "message": "was renamed to `custom_particle`" },
+  { "severity": "warning", "file": "data/cloud/function/main.mcfunction", "line": 8, "message": "was renamed to `custom_particle`" }
+]

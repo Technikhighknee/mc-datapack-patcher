@@ -1,0 +1,4 @@
+[
+  { "severity": "warning", "file": "data/spells/function/main.mcfunction", "line": 1, "message": "may refer to the block or item" },
+  { "severity": "warning", "file": "data/spells/function/main.mcfunction", "line": 2, "message": "may refer to the chain" }
+]
