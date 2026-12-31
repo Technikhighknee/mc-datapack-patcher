@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readCentralDirectory, type ZipEntry } from '../../src/engine/archive/central-directory.ts';
+import {
+  findCentralDirectory,
+  readCentralDirectory,
+  type ZipEntry,
+} from '../../src/engine/archive/central-directory.ts';
 import { extractEntry } from '../../src/engine/archive/read-archive.ts';
 import type { PackFormat } from '../../src/patch-api/patch-definition.ts';
 import { CACHE_DIRECTORY } from './paths.ts';
@@ -49,9 +53,11 @@ export async function downloadServer(version: string): Promise<string> {
  */
 export async function fetchOfficialPackFormat(version: string): Promise<PackFormat> {
   const { url, size } = await findServerDownload(version);
-  const tailStart = Math.max(0, size - 256 * 1024);
-  const tail = await fetchRange(url, tailStart, size - 1);
-  const entry = readCentralDirectory(tail, tailStart).find(({ name }) => name === 'version.json');
+  const directoryStart = findCentralDirectory(await fetchRange(url, size - 1024, size - 1));
+  const directory = await fetchRange(url, directoryStart, size - 1);
+  const entry = readCentralDirectory(directory, directoryStart).find(
+    ({ name }) => name === 'version.json',
+  );
   if (!entry) return FORMAT_BEFORE_VERSION_INFO;
   return parsePackFormat(JSON.parse(await fetchEntry(url, entry, size)));
 }

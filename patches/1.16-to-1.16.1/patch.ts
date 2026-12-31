@@ -1,0 +1,14 @@
+import { defineUnchangedTransition } from '#patch-api';
+
+export default defineUnchangedTransition({
+  summary: 'A hotfix for Realms. Datapacks are unaffected.',
+  packFormat: { from: 5, to: 5 },
+  sources: [
+    {
+      title: 'Minecraft: Java Edition 1.16.1 patch notes (Mojang)',
+      url: 'https://launchercontent.mojang.com/v2/javaPatchNotes/iAACSliuw65BNVgnrr0C7.json',
+    },
+  ],
+  evidence:
+    'The output of the data generator in both official servers was compared: all generated vanilla data, the command tree and all registries are identical. The official patch notes list no change that affects existing datapacks.',
+});

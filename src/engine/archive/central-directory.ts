@@ -60,6 +60,12 @@ export function readCentralDirectory(bytes: Uint8Array, baseOffset = 0): ZipEntr
   return entries;
 }
 
+/** Returns where the list of files starts. The tail of the archive is sufficient for this. */
+export function findCentralDirectory(tail: Uint8Array): number {
+  const view = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
+  return view.getUint32(findEndRecord(view) + 16, true);
+}
+
 function findEndRecord(view: DataView): number {
   const lowest = Math.max(0, view.byteLength - END_RECORD_SIZE - 0xffff);
   for (let position = view.byteLength - END_RECORD_SIZE; position >= lowest; position--) {
