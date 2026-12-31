@@ -74,9 +74,9 @@ export function PatcherPage() {
       </p>
 
       <p class="note">
-        <strong>Experimental.</strong> Migrations can miss required changes or change gameplay,
-        even when no problems are reported. Keep your original datapack and test the result in the
-        target game before using it in an important world or publishing it.
+        <strong>Experimental.</strong> Migrations can miss required changes or change gameplay, even
+        when no problems are reported. Keep your original datapack and test the result in the target
+        game before using it in an important world or publishing it.
       </p>
 
       <section aria-labelledby="step-file">
