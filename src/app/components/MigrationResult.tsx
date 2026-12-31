@@ -53,9 +53,12 @@ export function MigrationResult(props: { output: MigrationOutput; fileName: stri
         </button>
       </div>
       {archive && <p class="note">{DISCLAIMER}</p>}
-      {report.steps.map((step) => (
-        <StepDetails key={step.patch} step={step} />
-      ))}
+      {report.steps
+        .filter((step) => !isUneventful(step))
+        .map((step) => (
+          <StepDetails key={step.patch} step={step} />
+        ))}
+      <UneventfulSteps steps={report.steps.filter(isUneventful)} />
       {report.changes.length > 0 && (
         <details>
           <summary>All changed files ({report.changes.length})</summary>
@@ -81,6 +84,27 @@ const STATUS_LABELS: Record<StepReport['status'], string> = {
   failed: 'Failed',
   'not-run': 'Not run',
 };
+
+/** Most steps of a long migration have nothing to do, so they are listed together. */
+function isUneventful(step: StepReport): boolean {
+  return step.status === 'applied' && step.changes.length === 0 && step.diagnostics.length === 0;
+}
+
+function UneventfulSteps({ steps }: { steps: StepReport[] }) {
+  if (steps.length === 0) return null;
+  return (
+    <details>
+      <summary>Applied without changes ({steps.length})</summary>
+      <ul class="changes">
+        {steps.map((step) => (
+          <li key={step.patch}>
+            {step.from} → {step.to}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 
 function StepDetails({ step }: { step: StepReport }) {
   const diagnostics = sortDiagnostics(step.diagnostics);

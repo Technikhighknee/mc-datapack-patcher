@@ -21,6 +21,8 @@ npm run patch:validate
 npm run patch:new -- 1.21.4
 ```
 
+This guide uses the existing patch [`1.21.4-to-1.21.5`](patches/1.21.4-to-1.21.5) as its example. Replace `1.21.4` with the source version of the transition that is missing.
+
 This creates the directory for the transition that starts at the given version. The target version, the pack formats and the link to the official patch notes are filled in for you. Without a version, it selects the first missing transition.
 
 ```text
