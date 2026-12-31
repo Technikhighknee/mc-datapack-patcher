@@ -120,7 +120,7 @@ Cover successful changes, similar-looking content that must not change, and cons
 npm run patch:test 1.21.4-to-1.21.5
 ```
 
-You can also load your fixtures with the official Minecraft servers. This finds mistakes that fixtures cannot find, such as a misunderstood format. It requires Java 21 or newer (25 for Minecraft 26.1 and later) and that you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA):
+You can also load your fixtures with the official Minecraft servers. This finds mistakes that fixtures cannot find, such as a misunderstood format. It requires Java 25 or newer and that you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA):
 
 ```sh
 MINECRAFT_EULA=true npm run patch:server-test 1.21.4-to-1.21.5

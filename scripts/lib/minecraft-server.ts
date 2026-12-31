@@ -21,7 +21,7 @@ const STARTUP_TIMEOUT = 240_000;
 
 /** Messages that occur without any datapack. */
 const UNRELATED =
-  /No key layers in MapLike|server\.properties|Ambiguity between arguments|Can't keep up|usercache|OSHI|SLF4J/;
+  /No key (?:layers|biome) in MapLike|Unknown biome, defaulting to plains|server\.properties|Ambiguity between arguments|Can't keep up|usercache|OSHI|SLF4J/;
 
 /** Starts an official server with the datapacks in a new world and collects what it complains about. */
 export async function runServer({ version, datapacks, port }: ServerRun): Promise<ServerResult> {
@@ -35,7 +35,7 @@ export async function runServer({ version, datapacks, port }: ServerRun): Promis
     [
       `server-port=${port}`,
       'server-ip=127.0.0.1',
-      'level-type=minecraft\\:flat',
+      'level-type=flat',
       'generate-structures=false',
       'view-distance=2',
       'simulation-distance=2',
@@ -47,7 +47,7 @@ export async function runServer({ version, datapacks, port }: ServerRun): Promis
   }
 
   const functions = listFunctions(datapacks);
-  const probes = functions.map((id) => `schedule function ${id} 1000d`);
+  const probes = functions.map((id) => probeFunction(version, id));
   const java = process.env.JAVA ?? 'java';
   const server = spawn(java, ['-Xmx1G', '-jar', jar, 'nogui'], { cwd: directory });
   let log = '';
@@ -91,7 +91,7 @@ function findProblems(log: string): string[] {
 
 /** An incompatible datapack is skipped by the game, which must not count as success. */
 function findMissingPacks(log: string, datapacks: Map<string, DatapackFiles>): string[] {
-  const enabled = /data pack\(s\) enabled: .*/.exec(log)?.[0] ?? '';
+  const enabled = /data packs?(?:\(s\))? enabled: .*/.exec(log)?.[0] ?? '';
   return [...datapacks.keys()]
     .filter((name) => !enabled.includes(`file/${name}.zip`))
     .map((name) => `The datapack "${name}" was not enabled`);
@@ -110,12 +110,17 @@ function listFunctions(datapacks: Map<string, DatapackFiles>): string[] {
   return [...new Set(ids)];
 }
 
+/** Scheduling a function proves that it exists without running it. 1.13 can only run it. */
+function probeFunction(version: string, id: string): string {
+  return /^1\.13(?:\.|$)/.test(version) ? `function ${id}` : `schedule function ${id} 1000d`;
+}
+
 /**
  * The game ignores unknown directories without a message. Scheduling every function proves that
  * the files were found and that all their commands are valid.
  */
 function findMissingFunctions(log: string, functions: string[]): string[] {
   return functions
-    .filter((id) => !log.includes(`Scheduled function '${id}'`))
+    .filter((id) => !new RegExp(`(?:Scheduled|Executed .* from) function '${id}'`).test(log))
     .map((id) => `The function "${id}" was not loaded`);
 }

@@ -67,6 +67,7 @@ describe('issues for missing transitions', () => {
 });
 
 test('reads pack formats of old and new server versions', () => {
+  expect(parsePackFormat({ pack_version: 4 })).toBe(4);
   expect(parsePackFormat({ pack_version: { data: 48 } })).toBe(48);
   expect(parsePackFormat({ pack_version: { data_major: 94, data_minor: 1 } })).toEqual([94, 1]);
 });

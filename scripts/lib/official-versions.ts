@@ -9,6 +9,9 @@ import { CACHE_DIRECTORY } from './paths.ts';
 /** Mojang's list of all versions. It is the only source for release identifiers and their order. */
 const MANIFEST_URL = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
 
+/** Servers before 1.14 do not contain `version.json`. All of them use this format. */
+const FORMAT_BEFORE_VERSION_INFO = 4;
+
 interface ManifestVersion {
   id: string;
   type: string;
@@ -49,13 +52,14 @@ export async function fetchOfficialPackFormat(version: string): Promise<PackForm
   const tailStart = Math.max(0, size - 256 * 1024);
   const tail = await fetchRange(url, tailStart, size - 1);
   const entry = readCentralDirectory(tail, tailStart).find(({ name }) => name === 'version.json');
-  if (!entry) throw new Error(`The server of ${version} does not contain version.json`);
+  if (!entry) return FORMAT_BEFORE_VERSION_INFO;
   return parsePackFormat(JSON.parse(await fetchEntry(url, entry, size)));
 }
 
 export function parsePackFormat(versionInfo: {
-  pack_version: { data?: number; data_major?: number; data_minor?: number };
+  pack_version: number | { data?: number; data_major?: number; data_minor?: number };
 }): PackFormat {
+  if (typeof versionInfo.pack_version === 'number') return versionInfo.pack_version;
   const { data, data_major, data_minor } = versionInfo.pack_version;
   if (data !== undefined) return data;
   if (data_major === undefined) throw new Error('version.json does not contain a data pack format');

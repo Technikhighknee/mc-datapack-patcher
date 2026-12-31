@@ -8,7 +8,7 @@
  * Fixtures with unsupported constructs or expected failures are skipped. A successful run proves
  * that the game loads the files, not that they behave identically.
  *
- * Requires Java 21 or newer (set JAVA to select an executable) and MINECRAFT_EULA=true, which
+ * Requires Java 25 or newer (set JAVA to select an executable) and MINECRAFT_EULA=true, which
  * states that you accept https://aka.ms/MinecraftEULA.
  */
 import { type DatapackFiles, migrateDatapack } from '../src/engine/index.ts';
