@@ -1,0 +1,18 @@
+{
+  "assets": {
+    "angry": "a:entity/angry",
+    "tame": "a:entity/tame",
+    "wild": "a:entity/wild"
+  },
+  "spawn_conditions": [
+    {
+      "condition": {
+        "type": "minecraft:biome",
+        "biomes": [
+          "minecraft:plains"
+        ]
+      },
+      "priority": 1
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "asset_id": "registries:star",
+  "decal": false,
+  "description": {
+    "text": "Star"
+  },
+  "template_item": "minecraft:nether_star"
+}

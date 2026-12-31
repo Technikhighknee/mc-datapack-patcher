@@ -1,0 +1,14 @@
+{
+  "condition": "minecraft:match_tool",
+  "predicate": {
+    "items": "minecraft:diamond_sword",
+    "components": {
+      "minecraft:enchantments": {
+        "levels": {
+          "minecraft:sharpness": 5
+        },
+        "show_in_tooltip": false
+      }
+    }
+  }
+}

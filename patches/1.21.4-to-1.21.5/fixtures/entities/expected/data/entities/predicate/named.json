@@ -1,0 +1,16 @@
+{
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": {
+    "type": [
+      "minecraft:splash_potion",
+      "minecraft:lingering_potion"
+    ],
+    "slots": {
+      "saddle": {
+        "items": "minecraft:saddle"
+      }
+    },
+    "nbt": "{CustomName:\"Bob\",fall_distance:1.0f}"
+  }
+}

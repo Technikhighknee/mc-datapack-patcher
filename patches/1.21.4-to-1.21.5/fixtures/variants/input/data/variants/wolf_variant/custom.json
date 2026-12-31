@@ -1,0 +1,8 @@
+{
+  "angry_texture": "a:entity/angry",
+  "biomes": [
+    "minecraft:plains"
+  ],
+  "tame_texture": "a:entity/tame",
+  "wild_texture": "a:entity/wild"
+}

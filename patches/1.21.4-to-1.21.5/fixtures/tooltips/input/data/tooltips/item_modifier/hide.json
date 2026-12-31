@@ -1,0 +1,17 @@
+[
+  {
+    "function": "minecraft:set_components",
+    "components": {
+      "minecraft:hide_additional_tooltip": {},
+      "!minecraft:food": {}
+    }
+  },
+  {
+    "function": "minecraft:copy_components",
+    "source": "block_entity",
+    "include": [
+      "minecraft:custom_name",
+      "minecraft:hide_additional_tooltip"
+    ]
+  }
+]

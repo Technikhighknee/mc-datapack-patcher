@@ -57,7 +57,7 @@ function findImportProblems(id: string): string[] {
     .flatMap((file) => {
       const source = readFileSync(join(directory, file), 'utf8');
       const isTest = file.endsWith('.test.ts');
-      return [...source.matchAll(/(?:from|import)\s*\(?\s*'([^']+)'/g)]
+      return [...source.matchAll(/(?<!['"\w.])(?:from|import)\s*\(?\s*'([^']+)'/g)]
         .map((match) => match[1]!)
         .filter((path) => path !== '#patch-api' && !path.startsWith('./'))
         .filter((path) => !(isTest && path === 'vitest'))

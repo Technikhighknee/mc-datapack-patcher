@@ -1,0 +1,13 @@
+{
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": {
+    "type": "minecraft:potion",
+    "slots": {
+      "horse.saddle": {
+        "items": "minecraft:saddle"
+      }
+    },
+    "nbt": "{CustomName:'\"Bob\"',FallDistance:1.0f}"
+  }
+}

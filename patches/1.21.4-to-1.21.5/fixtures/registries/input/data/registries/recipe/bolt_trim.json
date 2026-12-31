@@ -1,0 +1,6 @@
+{
+  "type": "smithing_trim",
+  "addition": "minecraft:diamond",
+  "base": "minecraft:iron_boots",
+  "template": "bolt_armor_trim_smithing_template"
+}

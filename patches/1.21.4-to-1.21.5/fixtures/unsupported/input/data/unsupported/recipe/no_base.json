@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": "minecraft:stick",
+  "addition": "minecraft:diamond",
+  "result": {
+    "id": "minecraft:stone"
+  }
+}

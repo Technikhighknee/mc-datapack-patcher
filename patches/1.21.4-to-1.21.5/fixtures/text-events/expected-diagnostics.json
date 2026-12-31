@@ -1,0 +1,4 @@
+[
+  {"severity": "warning", "file": "data/events/function/main.mcfunction", "line": 11, "message": "no leading slash"},
+  {"severity": "warning", "file": "data/events/function/main.mcfunction", "line": 12, "message": "invalid URL \"www.example.com\""}
+]

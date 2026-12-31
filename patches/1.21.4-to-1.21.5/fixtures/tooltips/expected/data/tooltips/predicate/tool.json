@@ -1,0 +1,11 @@
+{
+  "condition": "minecraft:match_tool",
+  "predicate": {
+    "items": "minecraft:diamond_sword",
+    "components": {
+      "minecraft:enchantments": {
+        "minecraft:sharpness": 5
+      }
+    }
+  }
+}

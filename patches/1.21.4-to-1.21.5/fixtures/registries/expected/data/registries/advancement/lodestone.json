@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:adventure/use_lodestone",
+  "criteria": {
+    "a": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
