@@ -1,0 +1,4 @@
+[
+  { "severity": "warning", "file": "data/gamerules/function/main.mcfunction", "line": 9, "message": "no longer accepts 20" },
+  { "severity": "warning", "file": "data/gamerules/function/main.mcfunction", "line": 16, "message": "Invert the use of its result" }
+]

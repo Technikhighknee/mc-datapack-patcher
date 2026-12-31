@@ -1,0 +1,19 @@
+{
+  "has_precipitation": true, "temperature": 0.8, "downfall": 0.4, "carvers": [], "features": [], "spawners": {}, "spawn_costs": {},
+  "effects": { "water_color": 4159204 },
+  "attributes": {
+    "minecraft:visual/fog_color": "#000000",
+    "minecraft:visual/water_fog_color": "#0000ff",
+    "minecraft:visual/sky_color": "#ff0000",
+    "minecraft:audio/ambient_sounds": {},
+    "minecraft:visual/water_fog_end_distance": { "modifier": "multiply", "argument": 0.85 },
+    "minecraft:gameplay/increased_fire_burnout": true,
+    "minecraft:gameplay/snow_golem_melts": true,
+    "minecraft:gameplay/can_pillager_patrol_spawn": false,
+    "minecraft:audio/background_music": {
+      "default": { "sound": "minecraft:music.game", "min_delay": 12000, "max_delay": 24000 },
+      "creative": { "sound": "minecraft:music.creative", "min_delay": 12000, "max_delay": 24000 },
+      "underwater": { "sound": "minecraft:music.under_water", "min_delay": 12000, "max_delay": 24000 }
+    }
+  }
+}

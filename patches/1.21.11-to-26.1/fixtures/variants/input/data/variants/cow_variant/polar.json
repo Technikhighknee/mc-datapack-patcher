@@ -1,0 +1,1 @@
+{ "asset_id": "entity/cow/cold_cow", "model": "cold", "spawn_conditions": [{ "priority": 0 }] }

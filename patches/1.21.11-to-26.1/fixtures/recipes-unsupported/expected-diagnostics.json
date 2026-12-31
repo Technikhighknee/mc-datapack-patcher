@@ -1,0 +1,4 @@
+[
+  { "severity": "unsupported", "file": "data/recipes_unsupported/recipe/armordye.json", "message": "crafting_dye" },
+  { "severity": "unsupported", "file": "data/recipes_unsupported/recipe/bannerduplicate.json", "message": "for each color" }
+]

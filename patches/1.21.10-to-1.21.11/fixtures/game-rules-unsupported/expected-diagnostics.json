@@ -1,0 +1,8 @@
+[
+  { "severity": "warning", "file": "data/gamerules_unsupported/function/main.mcfunction", "line": 1, "message": "uses both" },
+  { "severity": "warning", "file": "data/gamerules_unsupported/function/main.mcfunction", "line": 2, "message": "uses both" },
+  { "severity": "warning", "file": "data/gamerules_unsupported/function/main.mcfunction", "line": 3, "message": "uses both" },
+  { "severity": "unsupported", "file": "data/gamerules_unsupported/function/main.mcfunction", "line": 3, "message": "was replaced with the number" },
+  { "severity": "unsupported", "file": "data/gamerules_unsupported/function/main.mcfunction", "line": 4, "message": "Pass the new names" },
+  { "severity": "unsupported", "file": "data/gamerules_unsupported/function/main.mcfunction", "line": 5, "message": "invert the value of the macro" }
+]

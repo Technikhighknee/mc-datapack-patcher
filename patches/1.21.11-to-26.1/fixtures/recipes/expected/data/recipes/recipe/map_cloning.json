@@ -1,0 +1,1 @@
+{ "type": "minecraft:crafting_transmute", "category": "misc", "group": "map_cloning", "input": "minecraft:filled_map", "material": "minecraft:map", "material_count": { "min": 1, "max": 8 }, "add_material_count_to_result": true, "result": { "id": "minecraft:filled_map" } }

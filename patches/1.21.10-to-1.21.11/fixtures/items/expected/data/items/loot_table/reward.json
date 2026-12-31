@@ -1,0 +1,24 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bread",
+          "functions": [
+            {
+              "function": "filtered",
+              "item_filter": { "items": "minecraft:bread" },
+              "on_pass": [{ "function": "minecraft:set_count", "count": 2 }]
+            },
+            {
+              "function": "minecraft:set_components",
+              "components": { "minecraft:consumable": { "animation": "trident" }, "minecraft:custom_data": { "animation": "spear", "modifier": 1 } }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

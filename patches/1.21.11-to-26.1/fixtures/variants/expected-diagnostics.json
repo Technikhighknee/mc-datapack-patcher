@@ -1,0 +1,4 @@
+[
+  { "severity": "warning", "file": "data/variants/cat_variant/ginger.json", "message": "variants:entity/cat/ginger_baby" },
+  { "severity": "warning", "file": "data/variants/wolf_variant/husky.json", "message": "variants:entity/wolf/rage_baby" }
+]

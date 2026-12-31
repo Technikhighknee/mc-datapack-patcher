@@ -1,0 +1,1 @@
+{ "parent": "minecraft:recipes/redstone/waxed_copper_bulb_from_honeycomb", "criteria": { "never": { "trigger": "minecraft:impossible" } } }

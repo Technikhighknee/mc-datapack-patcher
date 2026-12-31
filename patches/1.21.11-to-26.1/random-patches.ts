@@ -1,0 +1,198 @@
+import {
+  asNumber,
+  customOperation,
+  type DataObject,
+  type DataValue,
+  isObject,
+  isSameId,
+  type Operation,
+  type PatchContext,
+  type Reporter,
+  type ResourceFile,
+  updateCommands,
+  updateObjects,
+  withNamespace,
+  withoutDefaultNamespace,
+} from '#patch-api';
+import { type Patch, VANILLA_PATCHES } from './vanilla-patches.ts';
+
+const FEATURES = 'worldgen/configured_feature';
+/** Features and their placement can be written directly into both types of files. */
+const REGISTRIES = [FEATURES, 'worldgen/placed_feature'];
+const BONE_MEAL_TAG =
+  'data/minecraft/tags/worldgen/configured_feature/can_spawn_from_bone_meal.json';
+
+const MAX_TRIES = 256;
+const MAX_SPREAD = 16;
+
+/** Patches by the id of the configured feature that now only places a single plant. */
+type SeparatedPatches = Map<string, Patch>;
+
+/**
+ * Features no longer repeat themselves. Repetition is part of the placement now.
+ *
+ * Patches become a selector with one choice, because that choice can have a placement. This keeps
+ * their id and meaning. Flowers are separated from their placement instead, because bone meal grows
+ * the feature that is in the tag.
+ */
+export const migrateRandomPatches: Operation[] = [
+  customOperation(
+    'Replace the features `random_patch`, `flower` and `no_bonemeal_flower` with a placement',
+    (context) => {
+      const patches = separateOwnPatches(context);
+      const ownFeatures = new Set(context.resources(FEATURES).map((file) => file.id));
+      for (const [name, patch] of Object.entries(VANILLA_PATCHES)) {
+        const id = withNamespace(name);
+        if (!ownFeatures.has(id)) patches.set(id, patch);
+      }
+      moveRepetitionToPlacement(patches).apply(context);
+      convertInlinePatches.apply(context);
+      reportPlaceCommands(patches).apply(context);
+    },
+  ),
+];
+
+/** Separates patches that the game, or bone meal, expects to place a single plant. */
+function separateOwnPatches(context: PatchContext): SeparatedPatches {
+  const patches: SeparatedPatches = new Map();
+  for (const file of context.resources(FEATURES)) {
+    const feature = context.readJson(file.path);
+    if (!isObject(feature)) continue;
+    const report = context.reportAt(file.path);
+    const replacement = VANILLA_PATCHES[withoutDefaultNamespace(file.id)]?.feature;
+    if (replacement !== undefined && replacement !== file.id) {
+      report.unsupported(
+        `The game no longer uses the configured feature \`${file.id}\`. It uses \`${replacement}\`, which places a single plant, and repeats it in placed features. Move your changes there.`,
+      );
+    }
+    const isFlower = isSameId(feature.type, 'flower');
+    const isPatch = isFlower || isSameId(feature.type, 'random_patch');
+    if (!isPatch || (!isFlower && replacement !== file.id)) continue;
+    const { config } = feature;
+    const placed = isObject(config) ? config.feature : undefined;
+    const patch = isObject(config) ? readPatch(config) : undefined;
+    if (!patch || !isObject(placed) || !isObject(placed.feature)) {
+      report.unsupported(
+        'The feature types `flower` and `random_patch` were removed. Make this configured feature place a single plant, and add the modifiers `count` and `random_offset` to the placed features that use it.',
+      );
+      continue;
+    }
+    if (replacement === file.id) {
+      report.warning(
+        `The number and the distance of the plants of \`${file.id}\` are now set by the vanilla placed features that use it. Change these placed features if your values differ from the vanilla values.`,
+      );
+    }
+    patches.set(file.id, patch);
+    context.writeJson(file.path, placed.feature);
+    if (isFlower && replacement !== file.id) allowBoneMeal(context, file);
+  }
+  return patches;
+}
+
+function readPatch(config: DataObject): Patch | undefined {
+  const { feature } = config;
+  const tries = asNumber(config.tries) ?? 128;
+  const xzSpread = asNumber(config.xz_spread) ?? 7;
+  const ySpread = asNumber(config.y_spread) ?? 3;
+  if (tries > MAX_TRIES || Math.max(xzSpread, ySpread) > MAX_SPREAD) return undefined;
+  const placement = isObject(feature) && Array.isArray(feature.placement) ? feature.placement : [];
+  return { tries, xzSpread, ySpread, placement: placement as DataObject[] };
+}
+
+function repetition({ tries, xzSpread, ySpread }: Patch): DataObject[] {
+  return [
+    { type: 'minecraft:count', count: tries },
+    {
+      type: 'minecraft:random_offset',
+      xz_spread: spread(xzSpread),
+      y_spread: spread(ySpread),
+    },
+  ];
+}
+
+function spread(distance: number): DataObject {
+  return { type: 'minecraft:trapezoid', min: -distance, max: distance, plateau: 0 };
+}
+
+function allowBoneMeal(context: PatchContext, file: ResourceFile): void {
+  const overlay = file.path.slice(0, file.path.indexOf('data/'));
+  const path = overlay + BONE_MEAL_TAG;
+  const tag = context.exists(path) ? context.readJson(path) : { values: [] };
+  if (!isObject(tag) || !Array.isArray(tag.values)) return;
+  context.writeJson(path, { ...tag, values: [...tag.values, file.id] });
+}
+
+function moveRepetitionToPlacement(patches: SeparatedPatches): Operation {
+  return updateObjects({
+    title: 'Repeat separated features in the placement',
+    in: REGISTRIES,
+    update: (placed) => {
+      const { feature, placement } = placed;
+      if (typeof feature !== 'string' || !Array.isArray(placement)) return;
+      const id = withNamespace(feature);
+      if (id === 'minecraft:single_piece_of_grass') placed.feature = 'minecraft:grass';
+      const patch = patches.get(id);
+      if (!patch) return;
+      placed.feature = VANILLA_PATCHES[withoutDefaultNamespace(id)]?.feature ?? id;
+      placed.placement = [...placement, ...repetition(patch), ...patch.placement];
+    },
+  });
+}
+
+const convertInlinePatches = updateObjects({
+  title: 'Convert the remaining patches to a selector with one choice',
+  in: REGISTRIES,
+  update: (feature, { report }) => {
+    const isFlower = isSameId(feature.type, 'flower');
+    const isPatch =
+      isFlower ||
+      isSameId(feature.type, 'random_patch') ||
+      isSameId(feature.type, 'no_bonemeal_flower');
+    if (!isPatch || !isObject(feature.config)) return undefined;
+    const patch = readPatch(feature.config);
+    const placed = feature.config.feature;
+    if (!patch || placed === undefined) {
+      reportTooLarge(report);
+      return undefined;
+    }
+    if (isFlower) {
+      report.warning(
+        'Bone meal no longer grows flowers of features that are written directly into other files. Create a configured feature for this flower and add it to the tag `can_spawn_from_bone_meal`.',
+      );
+    }
+    const inner = isObject(placed) ? placed.feature! : select(placed);
+    return select({
+      feature: inner,
+      placement: [...repetition(patch), ...patch.placement],
+    });
+  },
+});
+
+function reportTooLarge(report: Reporter): void {
+  report.unsupported(
+    `The feature type \`random_patch\` was removed. The placement modifiers \`count\` and \`random_offset\` replace it, but they only allow ${MAX_TRIES} tries and a distance of ${MAX_SPREAD} blocks. Combine several modifiers to get the same area.`,
+  );
+}
+
+function select(choice: DataValue): DataObject {
+  return { type: 'minecraft:simple_random_selector', config: { features: [choice] } };
+}
+
+function reportPlaceCommands(patches: SeparatedPatches): Operation {
+  return updateCommands({
+    title: 'Report `/place feature` with features that place a single plant now',
+    commands: 'place',
+    update: ({ args }, { report }) => {
+      const [type, feature] = args;
+      if (type !== 'feature' || feature === undefined) return;
+      const id = withNamespace(feature);
+      if (id === 'minecraft:single_piece_of_grass') args[1] = 'minecraft:grass';
+      if (!patches.has(id)) return;
+      const replacement = VANILLA_PATCHES[withoutDefaultNamespace(id)]?.feature ?? id;
+      args[1] = replacement;
+      report.warning(
+        `The configured feature \`${replacement}\` only places a single plant now. Create a feature of the type \`simple_random_selector\` with a \`count\` in its placement if you need a patch.`,
+      );
+    },
+  });
+}

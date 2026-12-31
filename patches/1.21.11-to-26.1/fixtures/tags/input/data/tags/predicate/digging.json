@@ -1,0 +1,1 @@
+{ "condition": "minecraft:all_of", "terms": [ { "condition": "minecraft:match_tool", "predicate": { "items": "#minecraft:dirt" } }, { "condition": "minecraft:location_check", "predicate": { "block": { "blocks": "#minecraft:dirt" } } } ] }

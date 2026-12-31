@@ -1,0 +1,1 @@
+{ "parent": "minecraft:recipes/building_blocks/waxed_copper_bulb_from_honeycomb", "criteria": { "never": { "trigger": "minecraft:impossible" } } }

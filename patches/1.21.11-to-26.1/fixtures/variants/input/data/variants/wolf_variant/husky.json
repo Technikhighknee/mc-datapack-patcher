@@ -1,0 +1,1 @@
+{ "assets": { "wild": "minecraft:entity/wolf/wolf_ashen", "tame": "minecraft:entity/wolf/wolf_ashen_tame", "angry": "variants:entity/wolf/rage" }, "spawn_conditions": [{ "priority": 0 }] }
