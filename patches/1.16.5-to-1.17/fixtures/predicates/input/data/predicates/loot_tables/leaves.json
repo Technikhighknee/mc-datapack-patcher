@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:oak_leaves",
+          "functions": [
+            {
+              "function": "minecraft:copy_state",
+              "block": "minecraft:oak_leaves",
+              "properties": [
+                "distance"
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:match_tool",
+          "predicate": {
+            "item": "minecraft:shears"
+          }
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "minecraft:oak_leaves",
+          "properties": {
+            "persistent": "true"
+          }
+        }
+      ]
+    }
+  ]
+}

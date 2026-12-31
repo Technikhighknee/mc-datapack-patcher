@@ -1,0 +1,13 @@
+{
+  "criteria": {
+    "mending_book": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "item": "minecraft:enchanted_book", "stored_enchantments": [{ "enchantment": "minecraft:mending" }] },
+          { "item": "minecraft:bow", "enchantments": [{ "enchantment": "minecraft:power" }] }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "criteria": {
+    "mending": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "enchantments": [{ "enchantment": "minecraft:mending" }] }] }
+    }
+  }
+}

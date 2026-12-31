@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/conflict/dimension/flat.json",
+    "message": "`data/minecraft/dimension/conflict/flat.json` was removed"
+  }
+]

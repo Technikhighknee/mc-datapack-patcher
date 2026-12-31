@@ -1,0 +1,13 @@
+{
+  "criteria": {
+    "in_city": { "trigger": "minecraft:location", "conditions": { "feature": "EndCity" } },
+    "broke_hoe": {
+      "trigger": "minecraft:item_durability_changed",
+      "conditions": { "item": { "item": "minecraft:diamond_hoe" }, "durability": -1 }
+    },
+    "damaged_hoe": {
+      "trigger": "minecraft:item_durability_changed",
+      "conditions": { "durability": { "max": 10 }, "delta": -1 }
+    }
+  }
+}

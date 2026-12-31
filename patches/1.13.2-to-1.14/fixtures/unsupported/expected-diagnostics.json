@@ -1,0 +1,30 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/villagers.mcfunction",
+    "line": 1,
+    "message": "matched several professions"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/villagers.mcfunction",
+    "line": 2,
+    "message": "The villager field `Career` was removed"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/villagers.mcfunction",
+    "line": 3,
+    "message": "The villager field `Riches` was removed"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/loot_tables/unknown.json",
+    "message": "unknown properties modded"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/minecraft/recipes/repair_item.json",
+    "message": "This special recipe type was removed"
+  }
+]

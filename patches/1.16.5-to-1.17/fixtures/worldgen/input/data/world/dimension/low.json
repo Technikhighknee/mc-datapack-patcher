@@ -1,0 +1,13 @@
+{
+  "type": "world:bright",
+  "generator": {
+    "type": "minecraft:noise",
+    "seed": 1,
+    "settings": "world:low",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "seed": 1,
+      "biome": "world:grove"
+    }
+  }
+}

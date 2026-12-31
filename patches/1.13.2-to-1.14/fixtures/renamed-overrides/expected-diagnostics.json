@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/minecraft/recipes/cactus_green.json",
+    "message": "The datapack contains both"
+  }
+]

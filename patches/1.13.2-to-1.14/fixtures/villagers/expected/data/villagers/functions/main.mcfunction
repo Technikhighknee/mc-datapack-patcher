@@ -1,0 +1,13 @@
+summon villager ~ ~ ~ {CustomName:'"Smith"',VillagerData:{profession:"minecraft:weaponsmith",level:5,type:"minecraft:plains"}}
+summon minecraft:villager ~ ~ ~ {VillagerData:{profession:"minecraft:cartographer",level:1,type:"minecraft:plains"},Offers:{Recipes:[{buy:{id:"minecraft:paper",Count:1b},sell:{id:"minecraft:map",Count:1b},maxUses:5}]},Xp:1}
+summon villager ~ ~ ~ {VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"},NoAI:1b,Xp:1}
+summon villager ~ ~ ~ {VillagerData:{profession:"minecraft:nitwit",level:1,type:"minecraft:plains"}}
+summon zombie_villager ~ ~ ~ {VillagerData:{profession:"minecraft:butcher",level:1,type:"minecraft:plains"}}
+summon chicken ~ ~ ~ {Passengers:[{id:"minecraft:villager",VillagerData:{profession:"minecraft:leatherworker",level:3,type:"minecraft:plains"}}]}
+summon villager ~ ~ ~ {CustomName:"\"Profession\""}
+data merge entity @e[type=villager,limit=1] {VillagerData:{profession:"minecraft:cleric"}}
+execute as @e[type=villager,nbt={VillagerData:{profession:"minecraft:toolsmith"}}] run say Profession
+kill @e[type=villager,nbt=!{VillagerData:{profession:"minecraft:cleric"}}]
+kill @e[type=zombie_villager,nbt={VillagerData:{profession:"minecraft:armorer"}}]
+scoreboard objectives add Profession dummy
+scoreboard players set Career Profession 1

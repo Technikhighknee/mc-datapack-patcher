@@ -1,0 +1,18 @@
+{
+  "criteria": {
+    "honey": {
+      "trigger": "minecraft:item_used_on_block",
+      "conditions": {
+        "location": { "smokey": true, "block": { "block": "minecraft:beehive" } },
+        "item": { "item": "minecraft:glass_bottle" }
+      }
+    },
+    "any_hive": {
+      "trigger": "minecraft:item_used_on_block",
+      "conditions": {
+        "location": { "smokey": true, "block": { "tag": "minecraft:beehives" } },
+        "item": { "item": "minecraft:shears" }
+      }
+    }
+  }
+}

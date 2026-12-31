@@ -1,0 +1,7 @@
+{
+  "type": "smelting",
+  "ingredient": { "tag": "identifiers:mixed" },
+  "result": "minecraft:cactus_green",
+  "experience": 0.2,
+  "cookingtime": 200
+}

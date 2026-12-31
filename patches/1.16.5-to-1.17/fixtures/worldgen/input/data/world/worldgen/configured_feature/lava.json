@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:decorated",
+  "config": {
+    "feature": {
+      "type": "minecraft:lake",
+      "config": {
+        "state": {
+          "Name": "minecraft:lava",
+          "Properties": {
+            "level": "0"
+          }
+        }
+      }
+    },
+    "decorator": {
+      "type": "minecraft:lava_lake",
+      "config": {
+        "chance": 80
+      }
+    }
+  }
+}

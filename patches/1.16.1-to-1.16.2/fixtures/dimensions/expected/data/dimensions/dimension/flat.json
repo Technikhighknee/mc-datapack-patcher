@@ -1,0 +1,32 @@
+{
+  "type": {
+    "ultrawarm": false,
+    "natural": false,
+    "coordinate_scale": 1,
+    "piglin_safe": false,
+    "respawn_anchor_works": false,
+    "bed_works": true,
+    "has_raids": true,
+    "has_skylight": true,
+    "has_ceiling": false,
+    "ambient_light": 0.1,
+    "logical_height": 256,
+    "infiniburn": "minecraft:infiniburn_overworld",
+    "name": "dimensions:inline"
+  },
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "structures": {
+        "structures": {}
+      },
+      "layers": [
+        {
+          "height": 1,
+          "block": "minecraft:bedrock"
+        }
+      ],
+      "biome": "minecraft:plains"
+    }
+  }
+}

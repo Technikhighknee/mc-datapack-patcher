@@ -1,0 +1,19 @@
+{
+  "display": {
+    "icon": { "item": "minecraft:oak_sign" },
+    "title": { "text": "sign" },
+    "description": { "translate": "block.minecraft.oak_sign" }
+  },
+  "criteria": {
+    "place": { "trigger": "minecraft:placed_block", "conditions": { "block": "minecraft:oak_sign" } },
+    "dye": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "item": "minecraft:red_dye" }] }
+    },
+    "unlock": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "minecraft:green_dye" }
+    }
+  },
+  "rewards": { "recipes": ["minecraft:oak_sign"], "loot": ["minecraft:entities/mooshroom"] }
+}

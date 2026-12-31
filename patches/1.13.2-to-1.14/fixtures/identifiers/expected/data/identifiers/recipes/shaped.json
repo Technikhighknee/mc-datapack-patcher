@@ -1,0 +1,10 @@
+{
+  "type": "crafting_shaped",
+  "group": "sign",
+  "pattern": ["#", "X"],
+  "key": {
+    "#": { "item": "minecraft:oak_sign" },
+    "X": [{ "item": "minecraft:red_dye" }, { "item": "yellow_dye" }, { "item": "minecraft:bone_meal" }]
+  },
+  "result": { "item": "minecraft:smooth_stone_slab", "count": 2 }
+}

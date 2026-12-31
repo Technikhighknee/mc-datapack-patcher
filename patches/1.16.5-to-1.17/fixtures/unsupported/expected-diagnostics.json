@@ -1,0 +1,43 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/limits/predicates/cauldron.json",
+    "message": "only matches empty cauldrons"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/limits/functions/main.mcfunction",
+    "line": 1,
+    "message": "limited to 100 stacks"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/limits/functions/main.mcfunction",
+    "line": 3,
+    "message": "limited to 59999968"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/limits/functions/main.mcfunction",
+    "line": 5,
+    "message": "`Size` of slimes"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/limits/functions/main.mcfunction",
+    "line": 7,
+    "message": "`Radius` of area effect clouds"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/limits/functions/main.mcfunction",
+    "line": 8,
+    "message": "`ExplosionPower` of fireballs"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/limits/functions/main.mcfunction",
+    "line": 9,
+    "message": "`debug report` was removed"
+  }
+]

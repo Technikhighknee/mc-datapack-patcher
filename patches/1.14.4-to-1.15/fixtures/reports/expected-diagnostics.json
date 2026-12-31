@@ -1,0 +1,19 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/reports/advancements/enchanted.json",
+    "message": "no longer matches enchanted books"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/reports/functions/main.mcfunction",
+    "line": 2,
+    "message": "`#minecraft:dirt_like`"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/reports/functions/main.mcfunction",
+    "line": 1,
+    "message": "the sound was removed"
+  }
+]

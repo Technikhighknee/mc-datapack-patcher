@@ -1,0 +1,12 @@
+{
+  "criteria": {
+    "tamed": {
+      "trigger": "minecraft:tame_animal",
+      "conditions": { "entity": { "type": "minecraft:cat" } }
+    },
+    "bred": {
+      "trigger": "minecraft:bred_animals",
+      "conditions": { "child": { "type": "minecraft:ocelot" } }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:beef",
+          "functions": [
+            {
+              "function": "furnace_smelt",
+              "conditions": [
+                {
+                  "condition": "entity_properties",
+                  "entity": "this",
+                  "predicate": { "flags": { "is_on_fire": true } }
+                }
+              ]
+            },
+            { "function": "set_nbt", "tag": "{display:{Lore:['{\"text\":\"Tasty\"}']}}" }
+          ]
+        }
+      ],
+      "conditions": [
+        { "condition": "minecraft:entity_properties", "entity": "killer", "predicate": {} }
+      ]
+    }
+  ]
+}

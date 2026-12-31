@@ -1,0 +1,5 @@
+{
+  "condition": "minecraft:block_state_property",
+  "block": "minecraft:brick_wall",
+  "properties": { "north": "false", "up": "true" }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:decorated",
+  "config": {
+    "feature": {
+      "type": "minecraft:glowstone_blob",
+      "config": {}
+    },
+    "decorator": {
+      "type": "minecraft:fire",
+      "config": {
+        "count": {
+          "base": 1,
+          "spread": 2
+        }
+      }
+    }
+  }
+}

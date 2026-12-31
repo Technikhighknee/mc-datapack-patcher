@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:netherrack_replace_blobs",
+  "config": {
+    "target": {
+      "Name": "minecraft:netherrack"
+    },
+    "state": {
+      "Name": "minecraft:stone"
+    },
+    "radius": {
+      "base": 10,
+      "spread": 5
+    }
+  }
+}

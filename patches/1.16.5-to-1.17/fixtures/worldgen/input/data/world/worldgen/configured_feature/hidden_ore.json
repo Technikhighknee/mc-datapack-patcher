@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:decorated",
+  "config": {
+    "feature": {
+      "type": "minecraft:decorated",
+      "config": {
+        "feature": {
+          "type": "minecraft:no_surface_ore",
+          "config": {
+            "target": {
+              "predicate_type": "minecraft:tag_match",
+              "tag": "minecraft:base_stone_overworld"
+            },
+            "state": {
+              "Name": "minecraft:diamond_ore"
+            },
+            "size": 3
+          }
+        },
+        "decorator": {
+          "type": "minecraft:range_biased",
+          "config": {
+            "bottom_offset": 8,
+            "top_offset": 8,
+            "maximum": 128
+          }
+        }
+      }
+    },
+    "decorator": {
+      "type": "minecraft:square",
+      "config": {}
+    }
+  }
+}

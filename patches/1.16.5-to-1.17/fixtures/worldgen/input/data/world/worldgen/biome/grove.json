@@ -1,0 +1,61 @@
+{
+  "surface_builder": "minecraft:grass",
+  "carvers": {
+    "air": [
+      "world:caves"
+    ],
+    "liquid": [
+      {
+        "type": "minecraft:canyon",
+        "config": {
+          "probability": 0.05
+        }
+      }
+    ]
+  },
+  "features": [
+    [],
+    [
+      "world:lake",
+      "world:lava"
+    ],
+    [],
+    [
+      "world:fossil"
+    ],
+    [],
+    [],
+    [
+      "world:ore",
+      "world:deep_ore",
+      "world:hidden_ore",
+      "world:emerald"
+    ],
+    [
+      "world:glow"
+    ],
+    [
+      "world:spring",
+      "world:trees",
+      "world:seagrass",
+      "world:cane",
+      "minecraft:oak_badlands"
+    ]
+  ],
+  "starts": [],
+  "spawners": {},
+  "spawn_costs": {},
+  "player_spawn_friendly": false,
+  "precipitation": "rain",
+  "category": "forest",
+  "depth": 0.1,
+  "scale": 0.2,
+  "temperature": 0.7,
+  "downfall": 0.8,
+  "effects": {
+    "sky_color": 7972607,
+    "fog_color": 12638463,
+    "water_color": 4159204,
+    "water_fog_color": 329011
+  }
+}

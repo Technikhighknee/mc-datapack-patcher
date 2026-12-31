@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:loot_table", "name": "minecraft:entities/zombie_pigman" },
+        { "type": "minecraft:item", "name": "minecraft:zombie_pigman_spawn_egg" }
+      ]
+    }
+  ]
+}

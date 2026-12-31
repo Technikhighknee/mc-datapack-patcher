@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:loot_table", "name": "minecraft:entities/zombified_piglin" },
+        { "type": "minecraft:item", "name": "minecraft:zombified_piglin_spawn_egg" }
+      ]
+    }
+  ]
+}

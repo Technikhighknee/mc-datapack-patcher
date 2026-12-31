@@ -1,0 +1,19 @@
+{
+  "display": {
+    "icon": { "item": "minecraft:sign" },
+    "title": { "text": "sign" },
+    "description": { "translate": "block.minecraft.sign" }
+  },
+  "criteria": {
+    "place": { "trigger": "minecraft:placed_block", "conditions": { "block": "minecraft:sign" } },
+    "dye": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "item": "minecraft:rose_red" }] }
+    },
+    "unlock": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "minecraft:cactus_green" }
+    }
+  },
+  "rewards": { "recipes": ["minecraft:sign"], "loot": ["minecraft:entities/mushroom_cow"] }
+}

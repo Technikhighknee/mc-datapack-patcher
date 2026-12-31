@@ -1,0 +1,5 @@
+{
+  "type": "crafting_shapeless",
+  "ingredients": [{ "item": "minecraft:stick" }],
+  "result": { "item": "minecraft:oak_sign" }
+}

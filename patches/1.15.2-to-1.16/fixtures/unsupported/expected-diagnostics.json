@@ -1,0 +1,67 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/main.mcfunction",
+    "line": 7,
+    "message": "no valid UUID"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/main.mcfunction",
+    "line": 8,
+    "message": "`UUIDMost` cannot be converted"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/main.mcfunction",
+    "line": 6,
+    "message": "The wolf field `Angry`"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/main.mcfunction",
+    "line": 5,
+    "message": "Only players store their `Dimension`"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/main.mcfunction",
+    "line": 1,
+    "message": "refers to a UUID in the old format"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/main.mcfunction",
+    "line": 2,
+    "message": "Only players store their `Dimension`"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/main.mcfunction",
+    "line": 3,
+    "message": "`AngerTime` and `AngryAt`"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/main.mcfunction",
+    "line": 4,
+    "message": "refers to a UUID in the old format"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/main.mcfunction",
+    "line": 9,
+    "message": "no single equivalent"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/advancements/honey.json",
+    "message": "was removed"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/main.mcfunction",
+    "line": 10,
+    "message": "break_diamond_hoe"
+  }
+]

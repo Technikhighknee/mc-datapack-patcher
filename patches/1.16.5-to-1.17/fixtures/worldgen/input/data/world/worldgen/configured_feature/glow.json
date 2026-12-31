@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:decorated",
+  "config": {
+    "feature": {
+      "type": "minecraft:glowstone_blob",
+      "config": {}
+    },
+    "decorator": {
+      "type": "minecraft:glowstone",
+      "config": {
+        "count": 10
+      }
+    }
+  }
+}

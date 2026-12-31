@@ -1,0 +1,44 @@
+{
+  "parent": "minecraft:recipes/misc/diamond_from_smelting",
+  "rewards": {
+    "recipes": [
+      "minecraft:diamond_from_smelting",
+      "ids:diamond"
+    ]
+  },
+  "criteria": {
+    "smelted": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "minecraft:diamond_from_smelting"
+      }
+    },
+    "veteran": {
+      "trigger": "minecraft:tick",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "player": {
+                "stats": [
+                  {
+                    "type": "minecraft:custom",
+                    "stat": "minecraft:play_one_minute",
+                    "value": {
+                      "min": 72000
+                    }
+                  }
+                ],
+                "advancements": {
+                  "minecraft:recipes/misc/iron_ingot": true
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

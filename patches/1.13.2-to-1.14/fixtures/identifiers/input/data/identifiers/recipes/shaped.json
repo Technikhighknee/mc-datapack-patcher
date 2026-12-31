@@ -1,0 +1,10 @@
+{
+  "type": "crafting_shaped",
+  "group": "sign",
+  "pattern": ["#", "X"],
+  "key": {
+    "#": { "item": "minecraft:sign" },
+    "X": [{ "item": "minecraft:rose_red" }, { "item": "dandelion_yellow" }, { "item": "minecraft:bone_meal" }]
+  },
+  "result": { "item": "minecraft:stone_slab", "count": 2 }
+}

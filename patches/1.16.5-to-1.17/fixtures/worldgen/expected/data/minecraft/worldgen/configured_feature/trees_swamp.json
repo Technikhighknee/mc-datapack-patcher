@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:decorated",
+  "config": {
+    "feature": "world:tree",
+    "decorator": {
+      "type": "minecraft:square",
+      "config": {}
+    }
+  }
+}

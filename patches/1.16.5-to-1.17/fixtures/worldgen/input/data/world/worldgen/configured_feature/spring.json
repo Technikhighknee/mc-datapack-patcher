@@ -1,0 +1,39 @@
+{
+  "type": "minecraft:decorated",
+  "config": {
+    "feature": {
+      "type": "minecraft:decorated",
+      "config": {
+        "feature": {
+          "type": "minecraft:spring_feature",
+          "config": {
+            "state": {
+              "Name": "minecraft:water",
+              "Properties": {
+                "falling": "true"
+              }
+            },
+            "requires_block_below": true,
+            "rock_count": 4,
+            "hole_count": 1,
+            "valid_blocks": [
+              "minecraft:stone"
+            ]
+          }
+        },
+        "decorator": {
+          "type": "minecraft:range_very_biased",
+          "config": {
+            "bottom_offset": 8,
+            "top_offset": 16,
+            "maximum": 256
+          }
+        }
+      }
+    },
+    "decorator": {
+      "type": "minecraft:square",
+      "config": {}
+    }
+  }
+}

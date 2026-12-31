@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:decorated",
+  "config": {
+    "feature": {
+      "type": "minecraft:decorated",
+      "config": {
+        "feature": {
+          "type": "minecraft:ore",
+          "config": {
+            "target": {
+              "predicate_type": "minecraft:tag_match",
+              "tag": "minecraft:base_stone_overworld"
+            },
+            "state": {
+              "Name": "minecraft:magma_block"
+            },
+            "size": 9
+          }
+        },
+        "decorator": {
+          "type": "minecraft:magma",
+          "config": {}
+        }
+      }
+    },
+    "decorator": {
+      "type": "minecraft:square",
+      "config": {}
+    }
+  }
+}

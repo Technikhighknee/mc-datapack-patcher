@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "tag": "minecraft:furnace_materials"
+    },
+    {
+      "tag": "tags:furnace_materials"
+    }
+  ],
+  "result": {
+    "item": "minecraft:furnace"
+  }
+}

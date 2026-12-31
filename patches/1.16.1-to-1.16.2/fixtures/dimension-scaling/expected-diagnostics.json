@@ -1,0 +1,14 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/scaling/functions/main.mcfunction",
+    "line": 1,
+    "message": "scales the position"
+  },
+  {
+    "severity": "warning",
+    "file": "data/scaling/functions/main.mcfunction",
+    "line": 5,
+    "message": "scales the position"
+  }
+]

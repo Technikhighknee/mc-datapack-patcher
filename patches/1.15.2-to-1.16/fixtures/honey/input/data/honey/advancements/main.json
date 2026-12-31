@@ -1,0 +1,15 @@
+{
+  "criteria": {
+    "honey": {
+      "trigger": "minecraft:safely_harvest_honey",
+      "conditions": {
+        "block": { "block": "minecraft:beehive" },
+        "item": { "item": "minecraft:glass_bottle" }
+      }
+    },
+    "any_hive": {
+      "trigger": "safely_harvest_honey",
+      "conditions": { "item": { "item": "minecraft:shears" } }
+    }
+  }
+}
