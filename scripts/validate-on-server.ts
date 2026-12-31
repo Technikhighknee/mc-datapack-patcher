@@ -11,13 +11,13 @@
  * Requires Java 25 or newer (set JAVA to select an executable) and MINECRAFT_EULA=true, which
  * states that you accept https://aka.ms/MinecraftEULA.
  */
+import { type AddressInfo, createServer } from 'node:net';
 import { type DatapackFiles, migrateDatapack } from '../src/engine/index.ts';
 import { loadChains } from './lib/chains.ts';
 import { loadFixtures } from './lib/fixtures.ts';
 import { loadPatches } from './lib/load-patches.ts';
 import { runServer } from './lib/minecraft-server.ts';
 
-const FIRST_PORT = 25_700;
 const CONCURRENCY = 3;
 
 if (process.env.MINECRAFT_EULA !== 'true') {
@@ -59,16 +59,23 @@ if (!selected) {
   for (const { name, from, to, input } of loadChains()) addMigration(name, input, from, to);
 }
 
-const queue = [...datapacksByVersion].map(([version, datapacks], index) => ({
-  version,
-  datapacks,
-  port: FIRST_PORT + index,
-}));
+const queue = [...datapacksByVersion].map(([version, datapacks]) => ({ version, datapacks }));
 let hasFailed = false;
+
+function findFreePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as AddressInfo;
+      server.close(() => resolve(port));
+    });
+  });
+}
 
 async function work(): Promise<void> {
   for (let run = queue.shift(); run; run = queue.shift()) {
-    const { hasStarted, problems } = await runServer(run);
+    const { hasStarted, problems } = await runServer({ ...run, port: await findFreePort() });
     const isSuccessful = hasStarted && problems.length === 0;
     hasFailed ||= !isSuccessful;
     console.log(
