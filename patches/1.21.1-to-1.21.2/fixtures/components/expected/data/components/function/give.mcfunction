@@ -3,3 +3,8 @@ give @s bread[!food,!minecraft:consumable]
 give @s paper[minecraft:damage_resistant={types:"#minecraft:is_fire"},custom_name='"Fire Proof"']
 give @s chest[container=[{slot:0,item:{id:"minecraft:apple",count:1,components:{"minecraft:food":{nutrition:1,saturation:1.0},"minecraft:consumable":{}}}}]]
 setblock ~ ~ ~ campfire[facing=north]{Items:[]}
+give @s goat_horn[instrument={sound_event:"entity.cow.ambient",use_duration:1.5,range:16.0f,description:{text:""}}]
+give @s goat_horn[instrument="minecraft:ponder_goat_horn"]
+loot give @s loot {}
+loot spawn ~ ~ ~ fish {} ~ ~ ~
+loot give @s loot components:empty

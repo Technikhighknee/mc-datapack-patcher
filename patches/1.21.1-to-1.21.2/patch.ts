@@ -17,6 +17,8 @@ import {
   convertBoatTag,
 } from './boats.ts';
 import { convertFood } from './food.ts';
+import { convertInstrument } from './instruments.ts';
+import { replaceEmptyLootTable } from './loot-command.ts';
 import { convertRecipe } from './recipes.ts';
 
 export default definePatch({
@@ -30,8 +32,8 @@ export default definePatch({
       url: 'https://launchercontent.mojang.com/v2/javaPatchNotes/2c89f2f1c9d818aa0ada03f4debb228ab72fccfc14db30d98345f064a1660a15.json',
     },
     {
-      title: 'Java Edition 1.21.2 (Minecraft Wiki)',
-      url: 'https://minecraft.wiki/w/Java_Edition_1.21.2',
+      title: 'Technical changelog of the 1.21.2 snapshots (misode)',
+      url: 'https://github.com/misode/technical-changes/tree/main/1.21.2',
     },
   ],
   limitations: [
@@ -39,6 +41,7 @@ export default definePatch({
     'Container locks are reported: they are now item predicates instead of names.',
     'Overrides of the vanilla sheep loot tables are not adapted to the new dispatch through `entities/sheep`.',
     'Invalid selectors in text components now prevent a function from loading and are not detected.',
+    'Leash knots, fishing bobbers and lightning bolts can no longer be ridden with `/ride`. These commands are not detected.',
   ],
   operations: [
     renameIdentifiers({
@@ -79,6 +82,11 @@ export default definePatch({
         }
         components.rename('fire_resistant', 'damage_resistant');
       },
+    }),
+    updateItemComponent({
+      title: 'Convert the duration of inline `instrument` components and add a description',
+      component: 'instrument',
+      update: convertInstrument,
     }),
     updateItemComponent({
       title: 'Report the changed `lock` component',
@@ -145,6 +153,12 @@ export default definePatch({
         entry.type = 'minecraft:empty';
         delete entry.value;
       },
+    }),
+
+    updateCommands({
+      title: 'Replace the removed loot table `minecraft:empty` in `/loot`',
+      commands: 'loot',
+      update: replaceEmptyLootTable,
     }),
 
     updateJson({

@@ -35,8 +35,8 @@ export default definePatch({
       url: 'https://launchercontent.mojang.com/v2/javaPatchNotes/36b2b78bc395c27a36ac37b2387429122896c69be0d344685c03f3d8e6ddc263.json',
     },
     {
-      title: 'Java Edition 1.21 (Minecraft Wiki)',
-      url: 'https://minecraft.wiki/w/Java_Edition_1.21',
+      title: 'Technical changelog of the 1.21 snapshots (misode)',
+      url: 'https://github.com/misode/technical-changes/tree/main/1.21',
     },
   ],
   limitations: [

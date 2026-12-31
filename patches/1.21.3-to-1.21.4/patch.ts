@@ -28,8 +28,8 @@ export default definePatch({
       url: 'https://launchercontent.mojang.com/v2/javaPatchNotes/b76dfc19f9459de737111b9f6306d4970a4dbef170ccffdc7eef81c6dd62e4b0.json',
     },
     {
-      title: 'Java Edition 1.21.4 (Minecraft Wiki)',
-      url: 'https://minecraft.wiki/w/Java_Edition_1.21.4',
+      title: 'Technical changelog of the 1.21.4 snapshots (misode)',
+      url: 'https://github.com/misode/technical-changes/tree/main/1.21.4',
     },
   ],
   limitations: [
