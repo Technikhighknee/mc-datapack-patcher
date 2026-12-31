@@ -1,0 +1,3 @@
+[
+  { "severity": "unsupported", "file": "data/unsupported_placement/worldgen/noise_settings/custom.json", "message": "`villages` (spacing 10, separation 4, salt 1)" }
+]

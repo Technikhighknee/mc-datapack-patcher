@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "structures:mine",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 4,
+    "separation": 2,
+    "salt": 5
+  }
+}

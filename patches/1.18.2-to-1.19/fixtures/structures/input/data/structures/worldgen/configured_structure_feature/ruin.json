@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:ruined_portal",
+  "config": {
+    "portal_type": "desert"
+  },
+  "biomes": "#minecraft:is_forest",
+  "spawn_overrides": {}
+}

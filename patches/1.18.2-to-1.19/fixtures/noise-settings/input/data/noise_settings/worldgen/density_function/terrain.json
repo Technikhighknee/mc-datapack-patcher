@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:add",
+  "argument1": "minecraft:overworld/base_3d_noise",
+  "argument2": {
+    "type": "minecraft:terrain_shaper_spline",
+    "spline": "factor",
+    "min_value": 0,
+    "max_value": 8,
+    "continentalness": "minecraft:overworld/continents",
+    "erosion": "minecraft:overworld/erosion",
+    "weirdness": "minecraft:overworld/ridges"
+  }
+}

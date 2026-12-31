@@ -1,0 +1,12 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "location": {
+          "biome": "minecraft:jungle_edge"
+        }
+      }
+    }
+  }
+}

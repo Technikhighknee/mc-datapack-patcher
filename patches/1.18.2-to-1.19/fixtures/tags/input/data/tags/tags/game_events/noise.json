@@ -1,0 +1,8 @@
+{
+  "values": [
+    "minecraft:block_press",
+    "block_switch",
+    "minecraft:step",
+    "minecraft:mob_interact"
+  ]
+}

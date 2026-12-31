@@ -1,0 +1,7 @@
+{
+  "values": [
+    "minecraft:block_activate",
+    "minecraft:step",
+    "minecraft:entity_interact"
+  ]
+}

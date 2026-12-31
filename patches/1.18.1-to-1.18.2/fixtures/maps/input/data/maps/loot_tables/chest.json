@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:map", "functions": [{ "function": "minecraft:exploration_map", "destination": "monument", "zoom": 2, "conditions": [{ "condition": "minecraft:weather_check", "raining": true }] }, { "function": "minecraft:set_count", "count": 2 }] },
+        { "type": "minecraft:item", "name": "minecraft:map", "functions": [{ "function": "exploration_map" }] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "type": "minecraft:decorated",
+  "config": {
+    "feature": {
+      "type": "minecraft:decorated",
+      "config": {
+        "feature": {
+          "type": "minecraft:decorated",
+          "config": {
+            "feature": {
+              "type": "minecraft:random_selector",
+              "config": {
+                "features": [
+                  {
+                    "feature": "features:tall_birch",
+                    "chance": 0.3
+                  },
+                  {
+                    "feature": "minecraft:spruce",
+                    "chance": 0.2
+                  }
+                ],
+                "default": "minecraft:oak"
+              }
+            },
+            "decorator": {
+              "type": "minecraft:heightmap",
+              "config": {
+                "heightmap": "OCEAN_FLOOR"
+              }
+            }
+          }
+        },
+        "decorator": {
+          "type": "minecraft:water_depth_threshold",
+          "config": {
+            "max_water_depth": 0
+          }
+        }
+      }
+    },
+    "decorator": {
+      "type": "minecraft:dark_oak_tree",
+      "config": {}
+    }
+  }
+}

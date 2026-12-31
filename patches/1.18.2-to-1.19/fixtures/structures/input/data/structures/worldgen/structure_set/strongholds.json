@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "minecraft:stronghold",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:concentric_rings",
+    "distance": 20,
+    "spread": 3,
+    "count": 10
+  }
+}

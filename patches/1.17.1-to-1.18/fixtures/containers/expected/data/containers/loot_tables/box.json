@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:red_shulker_box",
+          "functions": [
+            {
+              "function": "minecraft:set_contents",
+              "entries": [
+                {
+                  "type": "minecraft:item",
+                  "name": "minecraft:stick"
+                }
+              ],
+              "type": "minecraft:shulker_box"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

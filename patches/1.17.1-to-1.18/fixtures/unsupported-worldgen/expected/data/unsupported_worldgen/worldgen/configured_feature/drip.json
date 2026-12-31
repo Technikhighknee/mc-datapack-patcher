@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:small_dripstone",
+  "config": {
+    "max_placements": 5
+  }
+}

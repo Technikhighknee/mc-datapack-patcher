@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:overworld",
+  "generator": {
+    "type": "minecraft:noise",
+    "seed": 1,
+    "settings": {
+      "sea_level": 0,
+      "noise": {
+        "min_y": 0,
+        "height": 128
+      }
+    },
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "minecraft:plains"
+    }
+  }
+}

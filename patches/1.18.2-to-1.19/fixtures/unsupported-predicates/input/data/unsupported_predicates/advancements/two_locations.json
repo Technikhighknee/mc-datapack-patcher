@@ -1,0 +1,17 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": {
+          "location": {
+            "biome": "minecraft:desert"
+          }
+        },
+        "location": {
+          "dimension": "minecraft:overworld"
+        }
+      }
+    }
+  }
+}

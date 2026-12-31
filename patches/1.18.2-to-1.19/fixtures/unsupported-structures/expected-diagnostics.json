@@ -1,0 +1,12 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported_structures/worldgen/structure_set/mixed.json",
+    "message": "different probabilities"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/minecraft/worldgen/configured_structure_feature/mineshaft.json",
+    "message": "`probability` 0.5"
+  }
+]

@@ -1,0 +1,62 @@
+{
+  "precipitation": "rain",
+  "temperature": 0.8,
+  "downfall": 0.4,
+  "category": "forest",
+  "depth": 0.1,
+  "scale": 0.2,
+  "surface_builder": "minecraft:grass",
+  "starts": [
+    "minecraft:village_plains"
+  ],
+  "player_spawn_friendly": true,
+  "effects": {
+    "sky_color": 7907327,
+    "fog_color": 12638463,
+    "water_color": 4159204,
+    "water_fog_color": 329011
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {
+    "air": [
+      "minecraft:cave",
+      "minecraft:ocean_cave"
+    ],
+    "liquid": [
+      "minecraft:underwater_cave"
+    ]
+  },
+  "features": [
+    [],
+    [
+      "minecraft:lake_water"
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "biomes:rock",
+      {
+        "type": "minecraft:decorated",
+        "config": {
+          "feature": {
+            "type": "minecraft:forest_rock",
+            "config": {
+              "state": {
+                "Name": "minecraft:mossy_cobblestone"
+              }
+            }
+          },
+          "decorator": {
+            "type": "minecraft:square",
+            "config": {}
+          }
+        }
+      }
+    ]
+  ]
+}

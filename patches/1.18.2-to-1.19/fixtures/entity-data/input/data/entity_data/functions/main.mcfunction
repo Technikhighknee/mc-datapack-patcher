@@ -1,0 +1,11 @@
+summon cat ~ ~ ~ {CatType:4,CollarColor:3b}
+execute if entity @e[type=cat,nbt={CatType:10}] run say CatType
+summon painting ~ ~ ~ {Motive:"minecraft:kebab",Facing:2b}
+summon item_frame ~ ~ ~ {Facing:1b,Item:{id:"minecraft:stick",Count:1b}}
+execute as @a[nbt={ActiveEffects:[{Id:1b,Amplifier:0b}]}] run say fast
+give @s potion{CustomPotionEffects:[{Id:14b,Duration:200}],display:{Name:'{"text":"Motive"}'}}
+give @s suspicious_stew{Effects:[{EffectId:19b,EffectDuration:100}]}
+summon area_effect_cloud ~ ~ ~ {Effects:[{Id:2b,Duration:100}]}
+data merge storage entity_data:main {Id:1b,Effects:[]}
+execute store result score @s time run data get entity @s ActiveEffects[{Id:1b}].Duration
+execute if data entity @s Inventory[{Slot:1b}] run say Id

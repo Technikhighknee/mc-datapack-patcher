@@ -1,0 +1,4 @@
+[
+  {"severity":"unsupported","file":"data/minecraft/chat_type/say_command.json","message":"requires a decoration in `chat`"},
+  {"severity":"unsupported","file":"data/minecraft/chat_type/system.json","message":"was removed"}
+]

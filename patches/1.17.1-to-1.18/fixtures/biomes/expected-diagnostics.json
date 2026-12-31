@@ -1,0 +1,37 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/biomes/worldgen/biome/forest.json",
+    "message": "`surface_builder`: \"minecraft:grass\""
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/biomes/worldgen/biome/forest.json",
+    "message": "minecraft:village_plains"
+  },
+  {
+    "severity": "warning",
+    "file": "data/biomes/worldgen/biome/forest.json",
+    "message": "no longer contains them: lake_water"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/biomes/worldgen/biome/other.json",
+    "message": "`surface_rule`"
+  },
+  {
+    "severity": "warning",
+    "file": "data/biomes/worldgen/biome/other.json",
+    "message": "repetitions were removed: biomes:rock"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/biomes/worldgen/biome/reversed.json",
+    "message": "`surface_rule`"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/biomes/worldgen/biome/reversed.json",
+    "message": "in the same order"
+  }
+]

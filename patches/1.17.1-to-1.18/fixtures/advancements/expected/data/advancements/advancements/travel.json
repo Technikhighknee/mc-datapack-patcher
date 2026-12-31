@@ -1,0 +1,22 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:nether_travel",
+      "conditions": {
+        "start_position": {
+          "dimension": "minecraft:the_nether"
+        },
+        "distance": {
+          "horizontal": {
+            "min": 100
+          }
+        },
+        "player": {
+          "location": {
+            "biome": "minecraft:snowy_plains"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:mineshaft",
+  "config": {
+    "type": "mesa",
+    "probability": 0.02
+  },
+  "biomes": "#minecraft:is_forest",
+  "spawn_overrides": {}
+}

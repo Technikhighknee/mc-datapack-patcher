@@ -1,0 +1,13 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/removed_biome/functions/main.mcfunction",
+    "line": 1,
+    "message": "`deep_warm_ocean` was removed"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/removed_biome/predicates/ocean.json",
+    "message": "`deep_warm_ocean` was removed"
+  }
+]

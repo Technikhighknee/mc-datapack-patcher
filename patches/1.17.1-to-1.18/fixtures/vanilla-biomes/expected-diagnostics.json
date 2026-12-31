@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/minecraft/worldgen/biome/windswept_hills.json",
+    "message": "part of the noise settings"
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "feature": {
+    "type": "minecraft:forest_rock",
+    "config": {
+      "state": {
+        "Name": "minecraft:mossy_cobblestone"
+      }
+    }
+  },
+  "placement": [
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

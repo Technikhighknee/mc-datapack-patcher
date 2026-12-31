@@ -1,0 +1,43 @@
+/** Biomes that were only renamed. Files with these names can be moved. */
+export const RENAMED_BIOMES: Record<string, string> = {
+  'minecraft:giant_spruce_taiga': 'minecraft:old_growth_spruce_taiga',
+  'minecraft:giant_tree_taiga': 'minecraft:old_growth_pine_taiga',
+  'minecraft:gravelly_mountains': 'minecraft:windswept_gravelly_hills',
+  'minecraft:jungle_edge': 'minecraft:sparse_jungle',
+  'minecraft:mountains': 'minecraft:windswept_hills',
+  'minecraft:shattered_savanna': 'minecraft:windswept_savanna',
+  'minecraft:snowy_tundra': 'minecraft:snowy_plains',
+  'minecraft:stone_shore': 'minecraft:stony_shore',
+  'minecraft:tall_birch_forest': 'minecraft:old_growth_birch_forest',
+  'minecraft:wooded_badlands_plateau': 'minecraft:wooded_badlands',
+  'minecraft:wooded_mountains': 'minecraft:windswept_forest',
+};
+
+/** Biomes that were merged into others, as the game itself upgrades them in existing worlds. */
+export const MERGED_BIOMES: Record<string, string> = {
+  'minecraft:badlands_plateau': 'minecraft:badlands',
+  'minecraft:bamboo_jungle_hills': 'minecraft:bamboo_jungle',
+  'minecraft:birch_forest_hills': 'minecraft:birch_forest',
+  'minecraft:dark_forest_hills': 'minecraft:dark_forest',
+  'minecraft:desert_hills': 'minecraft:desert',
+  'minecraft:desert_lakes': 'minecraft:desert',
+  'minecraft:giant_spruce_taiga_hills': 'minecraft:old_growth_spruce_taiga',
+  'minecraft:giant_tree_taiga_hills': 'minecraft:old_growth_pine_taiga',
+  'minecraft:jungle_hills': 'minecraft:jungle',
+  'minecraft:modified_badlands_plateau': 'minecraft:badlands',
+  'minecraft:modified_gravelly_mountains': 'minecraft:windswept_gravelly_hills',
+  'minecraft:modified_jungle': 'minecraft:jungle',
+  'minecraft:modified_jungle_edge': 'minecraft:sparse_jungle',
+  'minecraft:modified_wooded_badlands_plateau': 'minecraft:wooded_badlands',
+  'minecraft:mountain_edge': 'minecraft:windswept_hills',
+  'minecraft:mushroom_field_shore': 'minecraft:mushroom_fields',
+  'minecraft:shattered_savanna_plateau': 'minecraft:windswept_savanna',
+  'minecraft:snowy_mountains': 'minecraft:snowy_plains',
+  'minecraft:snowy_taiga_hills': 'minecraft:snowy_taiga',
+  'minecraft:snowy_taiga_mountains': 'minecraft:snowy_taiga',
+  'minecraft:swamp_hills': 'minecraft:swamp',
+  'minecraft:taiga_hills': 'minecraft:taiga',
+  'minecraft:taiga_mountains': 'minecraft:taiga',
+  'minecraft:tall_birch_hills': 'minecraft:old_growth_birch_forest',
+  'minecraft:wooded_hills': 'minecraft:forest',
+};

@@ -1,0 +1,10 @@
+{
+  "condition": "minecraft:alternative",
+  "terms": [
+    { "condition": "minecraft:location_check", "offsetY": 1, "predicate": { "feature": "minecraft:village_plains", "dimension": "minecraft:overworld" } },
+    { "condition": "minecraft:location_check", "offsetY": 1, "predicate": { "feature": "minecraft:village_desert", "dimension": "minecraft:overworld" } },
+    { "condition": "minecraft:location_check", "offsetY": 1, "predicate": { "feature": "minecraft:village_savanna", "dimension": "minecraft:overworld" } },
+    { "condition": "minecraft:location_check", "offsetY": 1, "predicate": { "feature": "minecraft:village_snowy", "dimension": "minecraft:overworld" } },
+    { "condition": "minecraft:location_check", "offsetY": 1, "predicate": { "feature": "minecraft:village_taiga", "dimension": "minecraft:overworld" } }
+  ]
+}

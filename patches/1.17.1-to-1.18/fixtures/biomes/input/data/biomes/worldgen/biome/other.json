@@ -1,0 +1,35 @@
+{
+  "precipitation": "rain",
+  "temperature": 0.8,
+  "downfall": 0.4,
+  "category": "forest",
+  "depth": 0.1,
+  "scale": 0.2,
+  "surface_builder": "minecraft:grass",
+  "starts": [],
+  "player_spawn_friendly": true,
+  "effects": {
+    "sky_color": 7907327,
+    "fog_color": 12638463,
+    "water_color": 4159204,
+    "water_fog_color": 329011
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "minecraft:forest_rock",
+      "biomes:rock",
+      "biomes:rock"
+    ]
+  ]
+}

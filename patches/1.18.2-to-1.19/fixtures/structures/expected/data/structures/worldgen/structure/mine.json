@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:mineshaft",
+  "mineshaft_type": "mesa",
+  "biomes": "#minecraft:is_forest",
+  "step": "underground_structures",
+  "spawn_overrides": {}
+}

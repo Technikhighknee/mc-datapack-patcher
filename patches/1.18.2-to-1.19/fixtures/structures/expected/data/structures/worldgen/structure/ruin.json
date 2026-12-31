@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:ruined_portal",
+  "setups": [
+    {
+      "placement": "partly_buried",
+      "air_pocket_probability": 0,
+      "mossiness": 0,
+      "overgrown": false,
+      "vines": false,
+      "can_be_cold": false,
+      "replace_with_blackstone": false,
+      "weight": 1
+    }
+  ],
+  "biomes": "#minecraft:is_forest",
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

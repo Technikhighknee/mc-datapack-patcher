@@ -1,0 +1,1 @@
+{ "chat": { "translation_key": "%s says %s", "parameters": ["sender", "content"], "style": { "italic": true } }, "narration": { "translation_key": "%s says %s", "parameters": ["sender", "content"], "style": { "italic": true } } }

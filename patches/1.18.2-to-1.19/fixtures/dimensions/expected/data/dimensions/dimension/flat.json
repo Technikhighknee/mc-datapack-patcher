@@ -1,0 +1,15 @@
+{
+  "type": "dimensions:low",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "layers": [
+        {
+          "block": "minecraft:stone",
+          "height": 3
+        }
+      ],
+      "biome": "minecraft:plains"
+    }
+  }
+}

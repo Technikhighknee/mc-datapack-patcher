@@ -51,7 +51,10 @@ export function reportObjects(options: {
 
 /** Reports uses of vanilla tags that no longer exist, unless the datapack defines them itself. */
 export function reportRemovedTags(options: {
-  /** The tag directory, e.g. `tags/item`. */
+  /**
+   * The tag directory, e.g. `tags/item`. Only references that start with `#` are found, because
+   * `{"tag": "example"}` does not state its registry. Use `reportObjects` for these.
+   */
   registry: string;
   tags: string[];
   /** Registries whose JSON may reference these tags. Omit it to search all of them. */

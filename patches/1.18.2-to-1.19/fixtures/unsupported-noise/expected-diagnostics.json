@@ -1,0 +1,12 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported_noise/worldgen/density_function/unused.json",
+    "message": "depends on noise settings"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported_noise/dimension/inline.json",
+    "message": "Move `settings` to a file"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": {
+    "stepping_on": { "block": { "tag": "minecraft:non_flammable_wood" } },
+    "equipment": { "mainhand": { "tag": "minecraft:non_flammable_wood" } }
+  }
+}

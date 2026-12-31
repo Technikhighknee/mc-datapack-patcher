@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/noise_settings/dimension/hills.json",
+    "message": "use the seed of the world"
+  }
+]

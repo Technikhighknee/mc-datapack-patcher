@@ -1,0 +1,18 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:hero_of_the_village",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:random_chance",
+            "chance": 0.5
+          }
+        ],
+        "location": {
+          "biome": "minecraft:plains"
+        }
+      }
+    }
+  }
+}

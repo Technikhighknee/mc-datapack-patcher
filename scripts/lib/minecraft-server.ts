@@ -47,7 +47,29 @@ export async function runServer({ version, datapacks, port }: ServerRun): Promis
   }
 
   const functions = listFunctions(datapacks);
-  const probes = functions.map((id) => probeFunction(version, id));
+  const commands = ['datapack list enabled', ...functions.map((id) => probeFunction(version, id))];
+  let { log, hasStarted } = await startServer(jar, directory, commands);
+  // Some versions ignore the dimensions of datapacks while they create a new world.
+  if (hasStarted && hasDimensions(datapacks)) {
+    ({ log, hasStarted } = await startServer(jar, directory, commands));
+  }
+  writeFileSync(join(directory, 'output.log'), log);
+  return {
+    hasStarted,
+    problems: [
+      ...findProblems(log),
+      ...findMissingPacks(log, datapacks),
+      ...(hasStarted ? findMissingFunctions(log, functions) : []),
+    ],
+  };
+}
+
+/** Starts the server, runs the commands as soon as the world is ready, and stops it. */
+async function startServer(
+  jar: string,
+  directory: string,
+  commands: string[],
+): Promise<{ log: string; hasStarted: boolean }> {
   const java = process.env.JAVA ?? 'java';
   const server = spawn(java, ['-Xmx1G', '-jar', jar, 'nogui'], { cwd: directory });
   let log = '';
@@ -56,7 +78,7 @@ export async function runServer({ version, datapacks, port }: ServerRun): Promis
     log += chunk;
     if (!hasStarted && /Done \([\d.,]+s\)!/.test(log)) {
       hasStarted = true;
-      server.stdin.write(`datapack list enabled\n${probes.join('\n')}\nstop\n`);
+      server.stdin.write([...commands, 'stop', ''].join('\n'));
     }
   };
   server.stdout.on('data', onOutput);
@@ -67,15 +89,13 @@ export async function runServer({ version, datapacks, port }: ServerRun): Promis
     server.on('error', fail);
   });
   clearTimeout(timeout);
-  writeFileSync(join(directory, 'output.log'), log);
-  return {
-    hasStarted,
-    problems: [
-      ...findProblems(log),
-      ...findMissingPacks(log, datapacks),
-      ...(hasStarted ? findMissingFunctions(log, functions) : []),
-    ],
-  };
+  return { log, hasStarted };
+}
+
+function hasDimensions(datapacks: Map<string, DatapackFiles>): boolean {
+  return [...datapacks.values()].some((files) =>
+    [...files.keys()].some((path) => /(?:^|\/)data\/[^/]+\/dimension\//.test(path)),
+  );
 }
 
 function findProblems(log: string): string[] {

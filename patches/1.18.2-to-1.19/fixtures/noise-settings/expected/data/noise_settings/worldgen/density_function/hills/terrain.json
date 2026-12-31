@@ -1,0 +1,41 @@
+{
+  "type": "minecraft:add",
+  "argument1": "noise_settings:hills/base_3d_noise",
+  "argument2": {
+    "type": "minecraft:clamp",
+    "input": {
+      "type": "minecraft:spline",
+      "spline": {
+        "coordinate": "minecraft:overworld/continents",
+        "points": [
+          {
+            "location": -1,
+            "value": 1,
+            "derivative": 0
+          },
+          {
+            "location": 1,
+            "value": {
+              "coordinate": "minecraft:overworld/ridges_folded",
+              "points": [
+                {
+                  "location": -1,
+                  "value": 2,
+                  "derivative": 0
+                },
+                {
+                  "location": 1,
+                  "value": 3,
+                  "derivative": 0
+                }
+              ]
+            },
+            "derivative": 0
+          }
+        ]
+      }
+    },
+    "min": 0,
+    "max": 8
+  }
+}

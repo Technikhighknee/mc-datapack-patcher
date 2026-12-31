@@ -1,0 +1,1 @@
+{ "chat": { "decoration": { "translation_key": "%s says %s", "parameters": ["sender", "content"], "style": { "italic": true } } }, "narration": { "decoration": { "translation_key": "%s says %s", "parameters": ["sender", "content"], "style": { "italic": true } }, "priority": "chat" } }

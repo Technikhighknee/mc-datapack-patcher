@@ -1,0 +1,8 @@
+{
+  "feature": "biomes:rock",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

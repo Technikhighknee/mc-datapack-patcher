@@ -1,0 +1,4 @@
+[
+  { "severity": "unsupported", "file": "data/unsupported_structures/advancements/village.json", "message": "Create one predicate for each of these: village_plains" },
+  { "severity": "unsupported", "file": "data/unsupported_structures/item_modifiers/igloo_map.json", "message": "Create a tag" }
+]

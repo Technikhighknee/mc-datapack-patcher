@@ -1,0 +1,9 @@
+{
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": {
+    "lightning_bolt": {
+      "blocks_set_on_fire": 0
+    }
+  }
+}

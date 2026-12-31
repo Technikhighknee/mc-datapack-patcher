@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:decorated",
+  "config": {
+    "feature": {
+      "type": "minecraft:decorated",
+      "config": {
+        "feature": {
+          "type": "minecraft:decorated",
+          "config": {
+            "feature": {
+              "type": "minecraft:small_dripstone",
+              "config": {
+                "max_placements": 5
+              }
+            },
+            "decorator": {
+              "type": "minecraft:spread_32_above",
+              "config": {}
+            }
+          }
+        },
+        "decorator": {
+          "type": "minecraft:lava_lake",
+          "config": {
+            "chance": 80
+          }
+        }
+      }
+    },
+    "decorator": {
+      "type": "minecraft:square",
+      "config": {}
+    }
+  }
+}

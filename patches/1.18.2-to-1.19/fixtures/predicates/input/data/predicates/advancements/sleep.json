@@ -1,0 +1,19 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "slept_in_bed",
+      "conditions": {
+        "player": {
+          "player": {
+            "level": {
+              "min": 5
+            }
+          }
+        },
+        "location": {
+          "biome": "minecraft:desert"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:spline",
+  "spline": {
+    "coordinate": "minecraft:overworld/continents",
+    "points": [
+      {
+        "location": 0,
+        "value": 1,
+        "derivative": 0
+      }
+    ]
+  },
+  "min_value": 0,
+  "max_value": 1
+}

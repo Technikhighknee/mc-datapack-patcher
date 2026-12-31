@@ -1,0 +1,12 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "location": {
+          "biome": "minecraft:desert"
+        }
+      }
+    }
+  }
+}

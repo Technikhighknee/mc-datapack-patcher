@@ -1,0 +1,4 @@
+{
+  "function": "minecraft:set_lore",
+  "lore": [{ "text": "Yes", "clickEvent": { "action": "run_command", "value": "yes" } }]
+}

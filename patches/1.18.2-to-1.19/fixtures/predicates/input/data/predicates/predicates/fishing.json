@@ -1,0 +1,9 @@
+{
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": {
+    "fishing_hook": {
+      "in_open_water": true
+    }
+  }
+}

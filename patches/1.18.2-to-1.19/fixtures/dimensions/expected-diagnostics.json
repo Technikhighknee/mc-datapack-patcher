@@ -1,0 +1,12 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/dimensions/dimension/end.json",
+    "message": "use the seed of the world"
+  },
+  {
+    "severity": "warning",
+    "file": "data/dimensions/dimension/inline.json",
+    "message": "use the seed of the world"
+  }
+]

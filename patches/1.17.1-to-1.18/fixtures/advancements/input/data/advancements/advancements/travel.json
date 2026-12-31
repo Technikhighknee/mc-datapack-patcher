@@ -1,0 +1,20 @@
+{
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:nether_travel",
+      "conditions": {
+        "entered": {
+          "dimension": "minecraft:the_nether"
+        },
+        "exited": {
+          "biome": "minecraft:snowy_tundra"
+        },
+        "distance": {
+          "horizontal": {
+            "min": 100
+          }
+        }
+      }
+    }
+  }
+}

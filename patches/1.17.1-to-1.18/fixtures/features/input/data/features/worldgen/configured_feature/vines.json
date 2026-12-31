@@ -1,0 +1,89 @@
+{
+  "type": "minecraft:decorated",
+  "config": {
+    "feature": {
+      "type": "minecraft:decorated",
+      "config": {
+        "feature": {
+          "type": "minecraft:decorated",
+          "config": {
+            "feature": {
+              "type": "minecraft:decorated",
+              "config": {
+                "feature": {
+                  "type": "minecraft:growing_plant",
+                  "config": {
+                    "direction": "down",
+                    "allow_water": false,
+                    "height_distribution": [
+                      {
+                        "data": {
+                          "type": "minecraft:uniform",
+                          "value": {
+                            "min_inclusive": 1,
+                            "max_inclusive": 5
+                          }
+                        },
+                        "weight": 2
+                      },
+                      {
+                        "data": 3,
+                        "weight": 1
+                      }
+                    ],
+                    "body_provider": {
+                      "type": "minecraft:simple_state_provider",
+                      "state": {
+                        "Name": "minecraft:weeping_vines_plant"
+                      }
+                    },
+                    "head_provider": {
+                      "type": "minecraft:simple_state_provider",
+                      "state": {
+                        "Name": "minecraft:weeping_vines",
+                        "Properties": {
+                          "age": "23"
+                        }
+                      }
+                    }
+                  }
+                },
+                "decorator": {
+                  "type": "minecraft:cave_surface",
+                  "config": {
+                    "surface": "ceiling",
+                    "floor_to_ceiling_search_range": 12
+                  }
+                }
+              }
+            },
+            "decorator": {
+              "type": "minecraft:range",
+              "config": {
+                "height": {
+                  "type": "minecraft:uniform",
+                  "min_inclusive": {
+                    "absolute": 0
+                  },
+                  "max_inclusive": {
+                    "absolute": 64
+                  }
+                }
+              }
+            }
+          }
+        },
+        "decorator": {
+          "type": "minecraft:square",
+          "config": {}
+        }
+      }
+    },
+    "decorator": {
+      "type": "minecraft:count",
+      "config": {
+        "count": 10
+      }
+    }
+  }
+}
