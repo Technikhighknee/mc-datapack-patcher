@@ -1,0 +1,187 @@
+import type { Compatibility } from '../../patch-api/patch-definition.ts';
+import type { DatapackFiles } from '../datapack-files.ts';
+import { DatapackError } from '../errors.ts';
+import {
+  formatPackFormat,
+  formatRange,
+  includesFormat,
+  isSameFormat,
+  METADATA_PATH,
+  parsePackMetadata,
+  readPackMetadata,
+  retargetMetadata,
+} from '../pack-metadata.ts';
+import {
+  type Patch,
+  type PatchCollection,
+  pathCompatibility,
+} from '../patches/patch-collection.ts';
+import { composeOrigins, type FileChange, findChanges, type Origins } from './changes.ts';
+import { type Diagnostic, DiagnosticLog } from './diagnostics.ts';
+import { Workspace } from './workspace.ts';
+
+export interface MigrationRequest {
+  files: DatapackFiles;
+  from: string;
+  to: string;
+  patches: PatchCollection;
+  /** Called before each patch. */
+  onProgress?: (progress: MigrationProgress) => void;
+}
+
+export interface MigrationProgress {
+  patch: string;
+  /** Number of patches that are already applied. */
+  completed: number;
+  total: number;
+}
+
+export interface StepReport {
+  patch: string;
+  from: string;
+  to: string;
+  compatibility: Compatibility;
+  status: 'applied' | 'failed' | 'not-run';
+  changes: FileChange[];
+  diagnostics: Diagnostic[];
+}
+
+export interface MigrationReport {
+  from: string;
+  to: string;
+  /**
+   * - `completed`: all patches ran and nothing was left unmigrated as far as they can tell.
+   * - `needs-attention`: all patches ran, but some constructs need manual work.
+   * - `failed`: a patch could not be applied. There is no output.
+   */
+  outcome: 'completed' | 'needs-attention' | 'failed';
+  compatibility: Compatibility;
+  steps: StepReport[];
+  /** Differences between the original and the final datapack. Empty after a failure. */
+  changes: FileChange[];
+  fileCount: number;
+}
+
+export type MigrationResult =
+  | { report: MigrationReport & { outcome: 'completed' | 'needs-attention' }; files: DatapackFiles }
+  | { report: MigrationReport & { outcome: 'failed' }; files: undefined };
+
+/**
+ * Upgrades a datapack by applying all patches between two versions. The input stays unchanged.
+ * If any patch fails, the migration stops and no files are returned.
+ */
+export function migrateDatapack(request: MigrationRequest): MigrationResult {
+  const { files, from, to, patches, onProgress } = request;
+  const path = patches.findPath(from, to);
+  if (!path) throw new DatapackError(`There is no complete migration path from ${from} to ${to}.`);
+
+  let current = files;
+  let origins: Origins = new Map([...files.keys()].map((file) => [file, file]));
+  const steps: StepReport[] = [];
+  let hasFailed = false;
+
+  for (const patch of path) {
+    if (hasFailed) {
+      steps.push(describeStep(patch, 'not-run'));
+      continue;
+    }
+    onProgress?.({ patch: patch.id, completed: steps.length, total: path.length });
+    const diagnostics = new DiagnosticLog();
+    if (steps.length === 0) checkDeclaredFormat(files, patch, diagnostics);
+    const applied = applyPatch(current, patch, diagnostics);
+    hasFailed = applied === undefined;
+    steps.push({
+      ...describeStep(patch, applied ? 'applied' : 'failed'),
+      changes: applied ? findChanges(current, applied.files, applied.origins) : [],
+      diagnostics: diagnostics.all,
+    });
+    if (applied) {
+      current = applied.files;
+      origins = composeOrigins(origins, applied.origins);
+    }
+  }
+
+  const summary = {
+    from,
+    to,
+    compatibility: pathCompatibility(path),
+    steps,
+    fileCount: files.size,
+  };
+  if (hasFailed) {
+    return { report: { ...summary, outcome: 'failed', changes: [] }, files: undefined };
+  }
+  const isIncomplete = steps.some((step) =>
+    step.diagnostics.some((diagnostic) => diagnostic.severity === 'unsupported'),
+  );
+  return {
+    report: {
+      ...summary,
+      outcome: isIncomplete ? 'needs-attention' : 'completed',
+      changes: findChanges(files, current, origins),
+    },
+    files: current,
+  };
+}
+
+function describeStep(patch: Patch, status: StepReport['status']): StepReport {
+  const { id, from, to, compatibility } = patch;
+  return { patch: id, from, to, compatibility, status, changes: [], diagnostics: [] };
+}
+
+function applyPatch(
+  files: DatapackFiles,
+  patch: Patch,
+  diagnostics: DiagnosticLog,
+): { files: DatapackFiles; origins: Origins } | undefined {
+  const { overlays } = readPackMetadata(files);
+  const active = overlays.filter((overlay) => includesFormat(overlay.range, patch.packFormat.from));
+  const workspace = new Workspace(
+    files,
+    active.map((overlay) => overlay.directory),
+    diagnostics,
+  );
+  try {
+    for (const operation of patch.operations) operation.apply(workspace);
+    updateMetadata(workspace, patch);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    diagnostics.add({ severity: 'error', message: `The patch ${patch.id} failed: ${message}` });
+  }
+  return diagnostics.hasErrors
+    ? undefined
+    : { files: workspace.result, origins: workspace.origins };
+}
+
+function updateMetadata(workspace: Workspace, patch: Patch): void {
+  const { from, to } = patch.packFormat;
+  if (isSameFormat(from, to)) return;
+  const metadata = workspace.readJson(METADATA_PATH);
+  if (metadata === undefined) throw new DatapackError(`${METADATA_PATH} cannot be read.`);
+
+  const report = workspace.reportAt(METADATA_PATH);
+  const { range, overlays } = parsePackMetadata(metadata);
+  if (range.min[0] !== range.max[0]) {
+    report.info(
+      `The pack declared support for formats ${formatRange(range)}. The upgraded pack only targets ${patch.to} (format ${formatPackFormat(to)}).`,
+    );
+  }
+  for (const overlay of overlays) {
+    if (includesFormat(overlay.range, from)) continue;
+    report.warning(
+      `The overlay "${overlay.directory}" is not used by ${patch.from} and was not migrated by this patch.`,
+    );
+  }
+  retargetMetadata(metadata, from, to);
+  workspace.writeJson(METADATA_PATH, metadata);
+}
+
+function checkDeclaredFormat(files: DatapackFiles, first: Patch, log: DiagnosticLog): void {
+  const { range } = readPackMetadata(files);
+  if (includesFormat(range, first.packFormat.from)) return;
+  log
+    .reporterFor(METADATA_PATH)
+    .warning(
+      `The pack declares format ${formatRange(range)}, but ${first.from} uses format ${formatPackFormat(first.packFormat.from)}. Make sure that you selected the correct original version.`,
+    );
+}

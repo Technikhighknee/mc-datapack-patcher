@@ -1,0 +1,187 @@
+# Patch API
+
+Patches import everything from `#patch-api`. They must not import the engine or other patches.
+
+- [Choose an operation](#choose-an-operation)
+- [Files](#files)
+- [JSON](#json)
+- [Commands](#commands)
+- [Item components](#item-components)
+- [Identifiers](#identifiers)
+- [Report what cannot be migrated](#report-what-cannot-be-migrated)
+- [Custom operations](#custom-operations)
+- [Values](#values)
+
+## Choose an operation
+
+| Change in Minecraft | Operation |
+| --- | --- |
+| A registry directory was renamed | `renameDirectories` |
+| Single resources moved | `moveResources` |
+| A JSON property was renamed | `renameProperty` |
+| JSON objects of a certain type changed | `updateObjects` |
+| A whole JSON file changed its structure | `updateJson` |
+| A command changed its syntax | `updateCommands` |
+| Entity or block data in commands changed | `updateCommandData` |
+| An item component changed | `updateItemComponent` |
+| Identifiers of a registry were renamed | `renameIdentifiers` |
+| A vanilla tag or feature flag was removed | `reportRemovedTags`, `reportRemovedFeatureFlag` |
+| Something has no equivalent | `reportCommands`, `reportObjects` |
+| Anything else | `customOperation` |
+
+The engine takes care of `pack.mcmeta`, overlays, parsing, formatting, conflicts and the list of changed files. A file whose content does not change keeps its exact formatting.
+
+The `title` of an operation appears in the public documentation. Mark code with backticks.
+
+## Files
+
+```ts
+renameDirectories({ recipes: 'recipe', 'tags/items': 'tags/item' });
+moveResources('loot_table', { 'minecraft:old': 'minecraft:new/location' });
+```
+
+Directories are relative to a namespace, so `recipes` means `data/<namespace>/recipes`. If a different file already exists at the destination, the migration fails with an explanation.
+
+## JSON
+
+`in` selects registry directories, for example `'recipe'`, `'worldgen/biome'` or a list. `undefined` selects all JSON files.
+
+```ts
+// Every matching object at any depth. The namespace in `where` is optional.
+updateObjects({
+  title: 'Rename the `looting_enchant` function',
+  in: ['loot_table', 'item_modifier'],
+  where: { function: 'minecraft:looting_enchant' },
+  update: (lootFunction, { report }) => {
+    lootFunction.function = 'minecraft:enchanted_count_increase';
+    lootFunction.enchantment = 'minecraft:looting';
+  },
+});
+
+renameProperty({ in: 'trim_material', from: 'override_armor_materials', to: 'override_armor_assets' });
+
+// The whole document. Return a value to replace it.
+updateJson({
+  title: 'Convert carvers to a list',
+  in: 'worldgen/biome',
+  update: (biome) => {
+    if (isObject(biome) && isObject(biome.carvers)) {
+      biome.carvers = Object.values(biome.carvers).flat();
+    }
+  },
+});
+```
+
+## Commands
+
+`updateCommands` visits every command in every function, including those after `execute ... run` and in macro lines. Arguments are already split correctly:
+
+```ts
+// attribute @s max_health modifier add <uuid> <name> 4 add_value
+updateCommands({
+  title: 'Remove the modifier name',
+  commands: 'attribute',
+  update: (command, { report }) => {
+    if (command.args[2] === 'modifier' && command.args[3] === 'add') command.args.splice(5, 1);
+  },
+});
+```
+
+`updateCommandData` visits every compound in commands: entity data, block data, item data and `nbt=` in selectors.
+
+```ts
+updateCommandData({
+  title: 'Rename `Lock` to `lock`',
+  commands: ['setblock', 'data'],
+  update: (compound) => void renameKey(compound, 'Lock', 'lock'),
+});
+```
+
+For arguments such as `stick[damage=1]` or `@e[type=pig]`, use `parseStructuredArgument` and `renderStructuredArgument`. `mapEmbeddedData` transforms the data inside a single argument.
+
+Chat messages, for example after `say`, are never interpreted.
+
+## Item components
+
+`updateItemComponent` finds a component everywhere: in recipes, loot tables and other JSON files, in arguments such as `stick[food={...}]`, and in item data such as `{id:"stick",components:{...}}`.
+
+```ts
+updateItemComponent({
+  title: 'Convert `custom_model_data` to lists',
+  component: 'custom_model_data',
+  update: (components, report) => {
+    const value = components.get('custom_model_data');
+    if (value !== undefined && !isObject(value)) {
+      components.set('custom_model_data', { floats: [value] });
+    }
+  },
+});
+```
+
+`components` has the methods `has`, `get`, `set`, `delete`, `rename` and `markRemoved`. The callback also runs for removed components (`!food`), so check with `has` first. Mentions that cannot be understood, such as data paths, are reported automatically.
+
+## Identifiers
+
+The same word can mean different things, so state where these identifiers occur:
+
+```ts
+renameIdentifiers({
+  registry: 'attribute',
+  ids: { 'generic.max_health': 'max_health' },
+  properties: ['attribute', 'type', 'id'], // in JSON and command data
+  commandArguments: { attribute: 1 }, // attribute <target> <attribute>
+});
+```
+
+Other mentions in commands are reported as warnings. Identifiers keep their style with or without `minecraft:`.
+
+## Report what cannot be migrated
+
+Every callback receives a reporter that knows the file and line:
+
+| Method | Use it when | Effect |
+| --- | --- | --- |
+| `report.info` | something is worth knowing | none |
+| `report.warning` | the result should be reviewed | none |
+| `report.unsupported` | something was left unmigrated | the user is told that manual work is required |
+| `report.error` | continuing would cause damage | the migration fails without output |
+
+```ts
+reportCommands({
+  pattern: /\bShotFromCrossbow\b/,
+  message: 'The field `ShotFromCrossbow` was removed. Use `weapon` instead.',
+});
+
+reportObjects({
+  in: 'worldgen/placed_feature',
+  where: (object) => object.type === 'minecraft:carving_mask',
+  message: 'The placement modifier `carving_mask` was removed.',
+});
+
+reportRemovedTags({ registry: 'tags/item', tags: ['music_discs'] });
+reportRemovedFeatureFlag('update_1_21');
+```
+
+Say what the user can do, not only what is wrong.
+
+## Custom operations
+
+Use a custom operation for transformations across several files:
+
+```ts
+customOperation('Create a tag for all example items', (context) => {
+  const items = context.resources('recipe').map((file) => file.id);
+  context.writeJson('data/example/tags/item/crafted.json', { values: items });
+});
+```
+
+The context offers `resources`, `exists`, `readText`, `writeText`, `readJson`, `writeJson`, `move`, `delete` and `reportAt`. Results are always sorted, so patches are deterministic. Do not use random values, the current time or network access.
+
+## Values
+
+JSON and SNBT are represented as ordinary JavaScript values. Two things are different:
+
+- Typed values such as `1b`, `2.5f`, `[I;1,2]` and macro placeholders such as `$(name)` are kept as `Literal` objects, so nothing gets lost. Use `asNumber` and `asIntegerList` to read them.
+- Properties can have any type. Check with `isObject`, `Array.isArray` or `typeof` before you use them. Datapacks contain mistakes.
+
+Other helpers are `renameKey`, `replaceProperties`, `visitObjects`, `isSameId`, `withNamespace`, `withoutDefaultNamespace` and `createIdMapper`.

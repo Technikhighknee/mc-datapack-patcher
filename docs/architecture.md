@@ -1,0 +1,73 @@
+# Architecture
+
+One requirement shapes this project: **a new version patch must only add files in its own directory.** Everything else follows from it.
+
+```text
+patches/            one directory per version transition
+src/
+├── formats/        JSON, SNBT, commands and function files
+├── patch-api/      what patches use: definitions and operations
+├── engine/         archives, metadata, patch collection, migration, reports
+└── app/            the website
+scripts/            tools for contributors and workflows
+tests/              tests of everything except individual patches
+```
+
+Dependencies only point downwards in this list: `app` → `engine` → `patch-api` → `formats`. Patches only know `patch-api`. The engine knows neither the browser nor the website, and `npm run patch:validate` rejects patches with other imports.
+
+## How a patch becomes available
+
+The directory name `1.20.6-to-1.21` is the registration. It states the transition, so there is no second place that could contradict it.
+
+- The website finds patches with `import.meta.glob` at build time ([`src/app/patches.ts`](../src/app/patches.ts)).
+- Scripts and tests find them in the file system ([`scripts/lib/load-patches.ts`](../scripts/lib/load-patches.ts)).
+
+Both create a `PatchCollection`, which rejects invalid metadata, conflicting patches and contradicting pack formats. It derives the versions, the order and the migration path. The compatibility page, `compatibility.json` and the image in the README are generated from it.
+
+## How a migration runs
+
+1. `readArchive` checks sizes, paths and checksums and extracts the ZIP file.
+2. `PatchCollection.findPath` returns the patches between two versions, or nothing if one is missing.
+3. For each patch, `migrateDatapack` creates a `Workspace` with a copy of the files. The operations change this copy.
+4. The engine updates `pack.mcmeta` and compares the files before and after the patch.
+5. If a patch reports an error or throws, the migration stops. The result then has no files, so a failed migration cannot be mistaken for a success.
+6. `writeArchive` creates the new ZIP file. File order and timestamps are fixed, so the same input always gives the same bytes.
+
+## Decisions
+
+**Patches are code, not configuration.** Simple changes are declarative operations. Real updates also need logic, for example to split one component into three. A configuration language would become a bad programming language, so patches are TypeScript modules with a small API.
+
+**Values keep their notation.** JavaScript cannot represent `1b` or 64-bit integers. The parsers keep such values as `Literal` objects. Text that did not change is never rewritten.
+
+**Official data is fetched, not stored.** The list of releases comes from Mojang's version manifest during the build. A committed list would be a central registry that somebody has to update. Pull requests also compare the pack formats of all patches with the official servers.
+
+**The patcher reports instead of guessing.** Several versions can share a pack format, so the user selects the version if the metadata is ambiguous. Constructs without a safe conversion stay unchanged and are reported.
+
+**Overlays follow the game.** Each patch changes the main pack and the overlays that are active for its source version. Other overlays are written for other versions and stay as they are.
+
+**The engine runs in a worker.** Large datapacks do not block the page. Every request has its own worker, which frees its memory afterwards.
+
+**Few dependencies.** The website uses Preact for the interface and fflate for compression. The ZIP structure is read by our own code, because common libraries ignore checksums, duplicates and wrong sizes.
+
+## Tests
+
+| What | Where |
+| --- | --- |
+| Transformations of each patch | `patches/*/fixtures`, run by `tests/patch-fixtures.test.ts` |
+| Complete datapacks across several versions | `tests/chains`, run by `tests/chains.test.ts` |
+| Engine, formats, patch API and scripts | `tests/` |
+| Loading in the official servers | `npm run patch:server-test` |
+
+The server test loads all fixtures before and after their migration with the matching Minecraft versions. It fails if the game reports a problem, does not enable a datapack or does not know a function. This proves that the files are valid, not that the datapack behaves the same.
+
+## Automation
+
+| Workflow | Purpose |
+| --- | --- |
+| `pull-request.yml` | Checks the contribution scope and runs all checks without access to secrets |
+| `checks.yml` | The checks shared by pull requests and deployments |
+| `deploy.yml` | Builds and publishes the website from the default branch |
+| `minecraft-releases.yml` | Creates one issue per missing transition every day |
+| `server-validation.yml` | Runs the server test if the repository variable `MINECRAFT_EULA` is `true` |
+
+A pull request that changes a patch and other files needs the label `infrastructure`, which only maintainers can add.

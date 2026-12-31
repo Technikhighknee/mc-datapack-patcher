@@ -1,0 +1,45 @@
+/**
+ * The public API for version patches. Patches import from `#patch-api` and nothing else.
+ * See docs/patch-api.md.
+ */
+export { Command } from '../formats/command.ts';
+export {
+  asIntegerList,
+  asNumber,
+  type DataObject,
+  type DataValue,
+  isObject,
+  Literal,
+  renameKey,
+  replaceProperties,
+  visitObjects,
+} from '../formats/data.ts';
+export {
+  mapEmbeddedData,
+  parseStructuredArgument,
+  renderStructuredArgument,
+} from './command-argument.ts';
+export { createIdMapper, isSameId, withNamespace, withoutDefaultNamespace } from './identifiers.ts';
+export { ItemComponents } from './item-components.ts';
+export { updateCommandData, updateCommands } from './operations/commands.ts';
+export { customOperation } from './operations/custom.ts';
+export { renameIdentifiers } from './operations/identifiers.ts';
+export { updateItemComponent } from './operations/item-components.ts';
+export { renameProperty, updateJson, updateObjects } from './operations/json.ts';
+export {
+  reportCommands,
+  reportObjects,
+  reportRemovedFeatureFlag,
+  reportRemovedTags,
+} from './operations/reporting.ts';
+export { moveResources, renameDirectories } from './operations/resources.ts';
+export type { PatchContext, Reporter, ResourceFile } from './patch-context.ts';
+export {
+  type Compatibility,
+  definePatch,
+  defineUnchangedTransition,
+  type Operation,
+  type PackFormat,
+  type PatchDefinition,
+  type Source,
+} from './patch-definition.ts';

@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "error",
+    "file": "data/conflict/loot_tables/chest.json",
+    "message": "a different file already exists there"
+  }
+]

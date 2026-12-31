@@ -1,0 +1,1 @@
+{ "asset_name": "diamond", "ingredient": "minecraft:stick", "item_model_index": 0.85, "override_armor_materials": { "minecraft:diamond": "diamond_darker" }, "description": "Stick" }

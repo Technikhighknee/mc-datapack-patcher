@@ -1,0 +1,9 @@
+[
+  { "severity": "unsupported", "file": "data/unsupported/recipe/mixed.json", "message": "An ingredient list contains tags" },
+  { "severity": "unsupported", "file": "data/unsupported/recipe/shulker.json", "message": "`crafting_special_shulkerboxcoloring` was removed" },
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 4, "message": "refers to the `food` component" },
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 5, "message": "uses syntax that cannot be migrated" },
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 2, "message": "`lock` component is now an item predicate" },
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 3, "message": "`Lock` is now `lock`" },
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 1, "message": "`chest_boat` was split" }
+]

@@ -1,0 +1,7 @@
+[
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 3, "message": "refers to the `custom_model_data` component" },
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 1, "message": "accesses a renamed field" },
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 2, "message": "now requires a `duration`" },
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 5, "message": "`#minecraft:tall_flowers`" },
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 4, "message": "`#minecraft:trim_templates`" }
+]

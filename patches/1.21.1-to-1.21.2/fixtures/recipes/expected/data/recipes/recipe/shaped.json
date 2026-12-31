@@ -1,0 +1,1 @@
+{ "type": "minecraft:crafting_shaped", "key": { "#": "minecraft:stick", "P": "#minecraft:planks", "S": ["minecraft:dirt", "minecraft:sand"] }, "pattern": ["#P", "S "], "result": { "id": "minecraft:chest", "count": 2 } }

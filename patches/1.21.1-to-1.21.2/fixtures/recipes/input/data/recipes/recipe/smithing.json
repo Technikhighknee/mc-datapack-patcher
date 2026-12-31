@@ -1,0 +1,1 @@
+{ "type": "minecraft:smithing_transform", "template": [], "base": { "item": "minecraft:stick" }, "addition": { "tag": "minecraft:planks" }, "result": { "id": "minecraft:diamond_sword" } }

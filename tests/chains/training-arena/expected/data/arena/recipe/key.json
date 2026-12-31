@@ -1,0 +1,1 @@
+{ "type": "minecraft:crafting_shaped", "pattern": ["#", "S"], "key": { "#": "#minecraft:planks", "S": "minecraft:stick" }, "result": { "id": "minecraft:stick", "count": 1, "components": { "minecraft:custom_model_data": { "floats": [7] }, "minecraft:item_name": "\"Arena Key\"" } } }

@@ -1,0 +1,10 @@
+[
+  { "severity": "unsupported", "file": "pack.mcmeta", "message": "refers to a directory that was renamed" },
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 1, "message": "modifier UUID `$(uuid)` cannot be converted" },
+  { "severity": "unsupported", "file": "data/unsupported/loot_table/broken.json", "message": "Invalid JSON was not migrated" },
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 2, "message": "uses the entity field `Attributes`" },
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 4, "message": "`ShotFromCrossbow` was removed" },
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 3, "message": "`power` (a vector) was replaced" },
+  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 5, "message": "`#minecraft:music_discs`" },
+  { "severity": "unsupported", "file": "pack.mcmeta", "message": "feature flag `update_1_21` was removed" }
+]

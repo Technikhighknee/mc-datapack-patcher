@@ -1,0 +1,1 @@
+{ "asset_name": "diamond", "ingredient": "minecraft:stick", "override_armor_assets": { "minecraft:diamond": "diamond_darker" }, "description": "Stick" }

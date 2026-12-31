@@ -1,0 +1,147 @@
+import type { DataValue } from '../../formats/data.ts';
+import { detectIndent, parseJson, stringifyJson } from '../../formats/json.ts';
+import { DataSyntaxError } from '../../formats/text-scanner.ts';
+import type { PatchContext, Reporter, ResourceFile } from '../../patch-api/patch-context.ts';
+import type { DatapackFiles } from '../datapack-files.ts';
+import { isSameContent } from './changes.ts';
+import type { DiagnosticLog } from './diagnostics.ts';
+
+interface WorkingFile {
+  content: Uint8Array;
+  /** The path of this file before the patch, or undefined if the patch created it. */
+  origin: string | undefined;
+}
+
+const encoder = new TextEncoder();
+
+/**
+ * The working copy that one patch operates on. The input is never modified, and moves are tracked
+ * so the report can distinguish them from deletions.
+ */
+export class Workspace implements PatchContext {
+  private readonly files: Map<string, WorkingFile>;
+  private readonly roots: string[];
+  private readonly diagnostics: DiagnosticLog;
+
+  /** @param overlays Directories of the overlays that are active for the source version. */
+  constructor(input: DatapackFiles, overlays: string[], diagnostics: DiagnosticLog) {
+    this.files = new Map(
+      [...input].map(([path, content]) => [path, { content, origin: path }] as const),
+    );
+    this.roots = ['', ...overlays.map((directory) => `${directory}/`)];
+    this.diagnostics = diagnostics;
+  }
+
+  /** The current files, sorted by path. */
+  get result(): Map<string, Uint8Array> {
+    return new Map(this.sortedPaths().map((path) => [path, this.get(path).content]));
+  }
+
+  get origins(): Map<string, string | undefined> {
+    return new Map(this.sortedPaths().map((path) => [path, this.get(path).origin]));
+  }
+
+  resources(registry?: string): ResourceFile[] {
+    return this.sortedPaths().flatMap((path) => this.toResource(path, registry) ?? []);
+  }
+
+  exists(path: string): boolean {
+    return this.files.has(path);
+  }
+
+  readText(path: string): string {
+    const { content } = this.get(path);
+    try {
+      return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(content);
+    } catch {
+      this.reportAt(path).unsupported('The file is not valid UTF-8 text and was not migrated.');
+      return '';
+    }
+  }
+
+  writeText(path: string, text: string): void {
+    const file = this.files.get(path);
+    this.files.set(path, { content: encoder.encode(text), origin: file?.origin });
+  }
+
+  readJson(path: string): DataValue | undefined {
+    const text = this.readText(path);
+    if (text === '') return undefined;
+    try {
+      return parseJson(text).value;
+    } catch (error) {
+      if (!(error instanceof DataSyntaxError)) throw error;
+      this.reportAt(path).unsupported(`Invalid JSON was not migrated: ${error.message}.`);
+      return undefined;
+    }
+  }
+
+  writeJson(path: string, value: DataValue): void {
+    if (!this.exists(path)) {
+      this.writeText(path, `${stringifyJson(value)}\n`);
+      return;
+    }
+    const text = this.readText(path);
+    const original = text === '' ? undefined : parseJson(text);
+    if (original && stringifyJson(original.value) === stringifyJson(value)) return;
+    if (original?.hasComments) {
+      this.reportAt(path).warning('Comments in this JSON file were removed.');
+    }
+    const lineEnding = /\r?\n$/.exec(text)?.[0] ?? '';
+    this.writeText(path, stringifyJson(value, detectIndent(text)) + lineEnding);
+  }
+
+  move(from: string, to: string): void {
+    if (from === to) return;
+    const file = this.get(from);
+    const existing = this.files.get(to);
+    if (existing && !isSameContent(existing.content, file.content)) {
+      this.reportAt(from).error(
+        `Cannot move this file to "${to}" because a different file already exists there. Decide which one to keep and remove the other.`,
+      );
+      return;
+    }
+    this.files.delete(from);
+    this.files.set(to, file);
+  }
+
+  delete(path: string): void {
+    this.get(path);
+    this.files.delete(path);
+  }
+
+  reportAt(path?: string, line?: number): Reporter {
+    return this.diagnostics.reporterFor(path, line);
+  }
+
+  private get(path: string): WorkingFile {
+    const file = this.files.get(path);
+    if (!file) throw new Error(`File does not exist: ${path}`);
+    return file;
+  }
+
+  private sortedPaths(): string[] {
+    return [...this.files.keys()].sort();
+  }
+
+  private toResource(path: string, registry: string | undefined): ResourceFile | undefined {
+    for (const root of this.roots) {
+      const match = path.startsWith(root) && /^data\/([^/]+)\/(.+)$/.exec(path.slice(root.length));
+      if (!match) continue;
+      const [, namespace, location] = match as unknown as [string, string, string];
+      const directory = registry ?? registryOf(location);
+      if (!location.startsWith(`${directory}/`)) continue;
+      const name = location.slice(directory.length + 1).replace(/\.[^./]+$/, '');
+      return { path, registry: directory, id: `${namespace}:${name}` };
+    }
+    return undefined;
+  }
+}
+
+/** `tags` and `worldgen` group other registries, so their name has more than one segment. */
+function registryOf(location: string): string {
+  const segments = location.split('/');
+  let length = 1;
+  while (['tags', 'worldgen'].includes(segments[length - 1]!)) length++;
+  return segments.slice(0, length).join('/');
+}

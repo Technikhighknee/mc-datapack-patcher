@@ -1,0 +1,45 @@
+import type { Reporter, Severity } from '../../patch-api/patch-context.ts';
+
+export interface Diagnostic {
+  severity: Severity;
+  message: string;
+  file?: string;
+  line?: number;
+}
+
+export const SEVERITIES: readonly Severity[] = ['error', 'unsupported', 'warning', 'info'];
+
+/** Collects diagnostics and drops exact repetitions. */
+export class DiagnosticLog {
+  private readonly entries = new Map<string, Diagnostic>();
+
+  get all(): Diagnostic[] {
+    return [...this.entries.values()];
+  }
+
+  get hasErrors(): boolean {
+    return this.all.some((diagnostic) => diagnostic.severity === 'error');
+  }
+
+  add(diagnostic: Diagnostic): void {
+    const { severity, file, line, message } = diagnostic;
+    const key = JSON.stringify([severity, file, line, message]);
+    if (!this.entries.has(key)) this.entries.set(key, diagnostic);
+  }
+
+  reporterFor(file?: string, line?: number): Reporter {
+    const report = (severity: Severity) => (message: string) =>
+      this.add({
+        severity,
+        message,
+        ...(file === undefined ? {} : { file }),
+        ...(line === undefined ? {} : { line }),
+      });
+    return {
+      info: report('info'),
+      warning: report('warning'),
+      unsupported: report('unsupported'),
+      error: report('error'),
+    };
+  }
+}

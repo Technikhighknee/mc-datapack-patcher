@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [{ "item": "minecraft:stick" }],
+  "result": {
+    "id": "minecraft:stick",
+    "components": {
+      "minecraft:attribute_modifiers": {
+        "modifiers": [
+          { "id": "minecraft:00000000-0000-0000-0000-000000000008", "type": "minecraft:generic.luck", "amount": 1, "operation": "add_value" }
+        ]
+      }
+    }
+  }
+}

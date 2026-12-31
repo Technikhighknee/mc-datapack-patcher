@@ -1,0 +1,1 @@
+{ "pack": { "pack_format": 41, "description": "" }, "features": { "enabled": ["minecraft:update_1_21"] }, "filter": { "block": [{ "path": "recipes/.*" }] } }

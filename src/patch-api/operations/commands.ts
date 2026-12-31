@@ -1,0 +1,82 @@
+import { type Command, parseCommandLine, renderCommandLine } from '../../formats/command.ts';
+import { type DataObject, type DataValue, visitObjects } from '../../formats/data.ts';
+import { mapFunctionCommands } from '../../formats/function-file.ts';
+import { mapEmbeddedData } from '../command-argument.ts';
+import { withoutDefaultNamespace } from '../identifiers.ts';
+import type { PatchContext, Reporter, ResourceFile } from '../patch-context.ts';
+import type { Operation } from '../patch-definition.ts';
+
+export interface CommandLocation {
+  file: ResourceFile;
+  report: Reporter;
+}
+
+/**
+ * Transforms commands in functions, including those nested in `execute ... run`.
+ *
+ * Modify `command.name` and `command.args`. Arguments are already split correctly, so
+ * `give @s stick[custom_name='"a b"'] 1` has the arguments `@s`, `stick[...]` and `1`.
+ */
+export function updateCommands(options: {
+  title: string;
+  /** Only visit these commands, e.g. `attribute`. Omit it to visit all commands. */
+  commands?: string | string[];
+  update: (command: Command, location: CommandLocation) => void;
+}): Operation {
+  const names = options.commands === undefined ? undefined : [options.commands].flat();
+  return {
+    title: options.title,
+    apply(context) {
+      forEachCommandLine(context, (line, location) => {
+        const parsed = parseCommandLine(line);
+        for (const command of parsed.commands) {
+          if (names && !names.includes(withoutDefaultNamespace(command.name))) continue;
+          options.update(command, location);
+        }
+        return renderCommandLine(parsed);
+      });
+    },
+  };
+}
+
+/**
+ * Transforms every compound (`{...}`) written in commands: entity data, block data, item data,
+ * and data inside target selectors.
+ */
+export function updateCommandData(options: {
+  title: string;
+  commands?: string | string[];
+  // biome-ignore lint/suspicious/noConfusingVoidType: transformations that only mutate return nothing
+  update: (compound: DataObject, location: CommandLocation) => DataValue | void;
+}): Operation {
+  return updateCommands({
+    title: options.title,
+    commands: options.commands,
+    update: (command, location) =>
+      mapCommandData(command, (value) =>
+        visitObjects(value, (compound) => options.update(compound, location)),
+      ),
+  });
+}
+
+/** Applies a transformation to all JSON and SNBT in the arguments of a command. */
+export function mapCommandData(command: Command, transform: (value: DataValue) => DataValue): void {
+  const end = command.freeTextStart;
+  command.args = command.args.map((argument, index) =>
+    index < end ? mapEmbeddedData(argument, transform) : argument,
+  );
+}
+
+export function forEachCommandLine(
+  context: PatchContext,
+  transform: (line: string, location: CommandLocation) => string,
+): void {
+  for (const file of context.resources()) {
+    if (!file.path.endsWith('.mcfunction')) continue;
+    const source = context.readText(file.path);
+    const updated = mapFunctionCommands(source, ({ text, line }) =>
+      transform(text, { file, report: context.reportAt(file.path, line) }),
+    );
+    if (updated !== source) context.writeText(file.path, updated);
+  }
+}

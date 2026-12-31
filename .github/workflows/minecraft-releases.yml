@@ -1,0 +1,46 @@
+name: Minecraft releases
+
+# Creates an issue for every release transition without a patch and refreshes the website.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  push:
+    branches: [main]
+    paths: ["patches/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: minecraft-releases
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Report missing transitions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run releases
+      - id: issues
+        run: node scripts/report-missing-transitions.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Update the list of missing transitions on the website
+        if: github.event_name == 'schedule' && steps.issues.outputs.created != '0'
+        run: gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

@@ -1,0 +1,39 @@
+name: Server validation
+
+# Loads migrated fixtures with the official Minecraft servers. Running a server requires accepting
+# the Minecraft EULA. The repository owner does so by setting the variable MINECRAFT_EULA to "true".
+on:
+  push:
+    branches: [main]
+    paths: ["patches/**", "src/**", "scripts/**", "tests/chains/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-validation
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Official servers
+    if: vars.MINECRAFT_EULA == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - run: npm ci
+      - run: npm run patch:server-test
+        env:
+          MINECRAFT_EULA: ${{ vars.MINECRAFT_EULA }}
