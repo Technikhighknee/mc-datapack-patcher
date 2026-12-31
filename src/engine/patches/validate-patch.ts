@@ -42,6 +42,10 @@ export function findPatchProblems(definition: unknown): string[] {
     isText(
       patch.evidence,
     ), 'a patch without operations must use defineUnchangedTransition() and provide `evidence`');
+  const texts = [patch.summary, patch.evidence, patch.limitations].flat();
+  require(!texts.some((text) =>
+    String(text).includes('TODO'),
+  ), 'replace all texts that are marked with TODO');
   return problems;
 }
 

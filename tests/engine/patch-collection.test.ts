@@ -79,6 +79,7 @@ describe('invalid collections', () => {
     ['a missing export', { 'a-to-b': undefined }, /default export/],
     ['missing sources', { 'a-to-b': { ...testPatch(1, 1), sources: [] } }, /authoritative source/],
     ['missing evidence', { 'a-to-b': { ...testPatch(1, 1), evidence: '' } }, /evidence/],
+    ['placeholders', { 'a-to-b': { ...testPatch(1, 1), summary: 'TODO: Describe' } }, /TODO/],
     [
       'undocumented limits',
       { 'a-to-b': { ...testPatch(1, 1), compatibility: 'partial' } },

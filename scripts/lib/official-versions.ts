@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import {
   findCentralDirectory,
   readCentralDirectory,
@@ -12,6 +13,9 @@ import { CACHE_DIRECTORY } from './paths.ts';
 
 /** Mojang's list of all versions. It is the only source for release identifiers and their order. */
 const MANIFEST_URL = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
+
+/** Many parallel downloads occasionally fail for reasons that are gone a second later. */
+const ATTEMPTS = 4;
 
 /** Servers before 1.14 do not contain `version.json`. All of them use this format. */
 const FORMAT_BEFORE_VERSION_INFO = 4;
@@ -29,9 +33,13 @@ interface Download {
   size: number;
 }
 
-export async function fetchManifest(): Promise<ManifestVersion[]> {
-  const manifest = (await fetchJson(MANIFEST_URL)) as { versions: ManifestVersion[] };
-  return manifest.versions;
+let manifest: Promise<ManifestVersion[]> | undefined;
+
+export function fetchManifest(): Promise<ManifestVersion[]> {
+  manifest ??= fetchJson(MANIFEST_URL).then(
+    (content) => (content as { versions: ManifestVersion[] }).versions,
+  );
+  return manifest;
 }
 
 /** Downloads the official server and verifies its checksum. Repeated calls use a cache. */
@@ -47,11 +55,19 @@ export async function downloadServer(version: string): Promise<string> {
   return path;
 }
 
+const packFormats = new Map<string, Promise<PackFormat>>();
+
+export function fetchOfficialPackFormat(version: string): Promise<PackFormat> {
+  const format = packFormats.get(version) ?? readOfficialPackFormat(version);
+  packFormats.set(version, format);
+  return format;
+}
+
 /**
  * Reads the data pack format from `version.json` inside the official server JAR. Only the
  * required parts of the file are downloaded.
  */
-export async function fetchOfficialPackFormat(version: string): Promise<PackFormat> {
+async function readOfficialPackFormat(version: string): Promise<PackFormat> {
   const { url, size } = await findServerDownload(version);
   const directoryStart = findCentralDirectory(await fetchRange(url, size - 1024, size - 1));
   const directory = await fetchRange(url, directoryStart, size - 1);
@@ -99,9 +115,16 @@ async function fetchJson(url: string): Promise<unknown> {
 }
 
 async function fetchOk(url: string, options?: RequestInit): Promise<Response> {
-  const response = await fetch(url, { ...options, signal: AbortSignal.timeout(120_000) });
-  if (!response.ok) throw new Error(`${url} responded with status ${response.status}`);
-  return response;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(url, { ...options, signal: AbortSignal.timeout(120_000) });
+      if (response.ok) return response;
+      throw new Error(`${url} responded with status ${response.status}`);
+    } catch (error) {
+      if (attempt === ATTEMPTS) throw new Error(`Cannot download ${url}`, { cause: error });
+      await setTimeout(attempt * 1000);
+    }
+  }
 }
 
 const PATCH_NOTES_URL = 'https://launchercontent.mojang.com/v2/';

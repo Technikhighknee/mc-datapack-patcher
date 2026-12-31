@@ -73,7 +73,7 @@ function MissingTransitions() {
       )}
       {older > 0 && (
         <p>
-          {older} older transitions since {releases[0]!.id} are not covered either.
+          Older transitions since {releases[0]!.id} that are not covered either: {older}
         </p>
       )}
     </section>
