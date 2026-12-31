@@ -67,7 +67,7 @@ The server test loads all fixtures before and after their migration with the mat
 | `pull-request.yml` | Checks the contribution scope and runs all checks without access to secrets |
 | `checks.yml` | The checks shared by pull requests and deployments |
 | `deploy.yml` | Builds and publishes the website from the default branch |
-| `minecraft-releases.yml` | Creates one issue per missing transition every day |
+| `minecraft-releases.yml` | Creates issues for missing transitions every day and closes resolved ones |
 | `server-validation.yml` | Runs the server test if the repository variable `MINECRAFT_EULA` is `true` |
 
 A pull request that changes a patch and other files needs the label `infrastructure`, which only maintainers can add.

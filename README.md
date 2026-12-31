@@ -91,7 +91,6 @@ npm run check    # run everything that a pull request has to pass
 
 ## Roadmap
 
-- Migrate commands inside text components and command blocks
 - Show the differences of changed files before the download
 - Suggest corrections for constructs that are currently only reported
 - Check upgraded functions against the command tree of the target version

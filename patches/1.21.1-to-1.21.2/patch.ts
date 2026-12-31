@@ -35,7 +35,6 @@ export default definePatch({
     },
   ],
   limitations: [
-    'Commands stored as text, for example in click events or command block data, are not migrated.',
     'Ingredient lists that contain tags are reported because tags are no longer allowed in lists. Create an item tag instead.',
     'Container locks are reported: they are now item predicates instead of names.',
     'Overrides of the vanilla sheep loot tables are not adapted to the new dispatch through `entities/sheep`.',

@@ -1,7 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { classifyChanges } from '../../scripts/lib/contribution-scope.ts';
 import { parsePackFormat } from '../../scripts/lib/official-versions.ts';
-import { draftIssue, transitionMarker, withoutIssue } from '../../scripts/lib/transition-issues.ts';
+import {
+  draftIssue,
+  findResolvedIssues,
+  transitionMarker,
+  withoutIssue,
+} from '../../scripts/lib/transition-issues.ts';
 
 describe('contribution scope', () => {
   test('accepts changes in a single patch directory', () => {
@@ -48,6 +53,16 @@ describe('issues for missing transitions', () => {
     expect(withoutIssue([transition], [])).toEqual([transition]);
     expect(withoutIssue([transition], ['edited', draft.body])).toEqual([]);
     expect(draft.body).toContain(transitionMarker(transition));
+  });
+
+  test('are resolved once the transition is no longer missing', () => {
+    const issues = [
+      { number: 1, state: 'open', body: draft.body },
+      { number: 2, state: 'closed', body: draft.body },
+      { number: 3, state: 'open', body: 'Another topic' },
+    ];
+    expect(findResolvedIssues(issues, [transition])).toEqual([]);
+    expect(findResolvedIssues(issues, []).map((issue) => issue.number)).toEqual([1]);
   });
 });
 

@@ -6,6 +6,7 @@ import {
   renameIdentifiers,
   renameProperty,
   updateCommandData,
+  updateCommands,
   updateItemComponent,
   updateObjects,
 } from '../../src/patch-api/index.ts';
@@ -141,4 +142,47 @@ test('moveResources moves resources between namespaces', () => {
     'data/x/thing/a/b.json',
     'pack.mcmeta',
   ]);
+});
+
+describe('commands stored in data', () => {
+  const rename = updateCommands({
+    title: 'Rename',
+    commands: 'old',
+    update: (command) => {
+      command.name = 'new';
+    },
+  });
+
+  test.each([
+    [
+      'setblock ~ ~ ~ command_block{Command:"old a"}',
+      'setblock ~ ~ ~ command_block{Command:"new a"}',
+    ],
+    [
+      'tellraw @a [{"text":"x","clickEvent":{"action":"run_command","value":"/old 1.0"}}]',
+      'tellraw @a [{"text":"x","clickEvent":{"action":"run_command","value":"/new 1.0"}}]',
+    ],
+    [
+      'summon pig ~ ~ ~ {CustomName:\'{"text":"x","clickEvent":{"action":"run_command","value":"/old"}}\'}',
+      'summon pig ~ ~ ~ {CustomName:\'{"text":"x","clickEvent":{"action":"run_command","value":"/new"}}\'}',
+    ],
+    [
+      'summon a ~ ~ ~ {Command:"summon b ~ ~ ~ {Command:\\"old\\"}"}',
+      'summon a ~ ~ ~ {Command:\'summon b ~ ~ ~ {Command:"new"}\'}',
+    ],
+    [
+      'tellraw @a {"clickEvent":{"action":"suggest_command","value":"/old"}}',
+      'tellraw @a {"clickEvent":{"action":"suggest_command","value":"/old"}}',
+    ],
+  ])('%s', (input, expected) => {
+    expect(applyToCommand(input, rename).command).toBe(expected);
+  });
+
+  test('are found in JSON files', () => {
+    const { files } = apply(
+      { 'data/x/advancement/a.json': { clickEvent: { action: 'run_command', value: '/old' } } },
+      rename,
+    );
+    expect(textOf(files, 'data/x/advancement/a.json')).toContain('/new');
+  });
 });

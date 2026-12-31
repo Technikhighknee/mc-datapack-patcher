@@ -40,7 +40,6 @@ export default definePatch({
     },
   ],
   limitations: [
-    'Commands stored as text, for example in click events or command block data, are not migrated.',
     'The renamed sound events of the ominous trial spawner are not migrated.',
     'The new `campfire` damage type was split from `in_fire`. Datapacks that detect campfire damage through `in_fire` are not adapted.',
     'Attribute modifier UUIDs that are only known at runtime (function macros) are reported, not migrated.',

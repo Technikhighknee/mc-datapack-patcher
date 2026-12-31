@@ -33,7 +33,6 @@ export default definePatch({
     },
   ],
   limitations: [
-    'Commands stored as text, for example in click events or command block data, are not migrated.',
     'Resource packs are not migrated. Items with custom model data need the new item model definitions in the accompanying resource pack.',
     'The `trail` particle requires a `duration`, which must be chosen manually and is reported.',
     'Data paths that access renamed furnace and TNT minecart fields are reported, not migrated.',

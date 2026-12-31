@@ -3,6 +3,7 @@ import { type DataObject, type DataValue, visitObjects } from '../../formats/dat
 import { mapFunctionCommands } from '../../formats/function-file.ts';
 import { mapEmbeddedData } from '../command-argument.ts';
 import { withoutDefaultNamespace } from '../identifiers.ts';
+import { mapNestedCommands, mayContainCommands } from '../nested-commands.ts';
 import type { PatchContext, Reporter, ResourceFile } from '../patch-context.ts';
 import type { Operation } from '../patch-definition.ts';
 
@@ -67,16 +68,43 @@ export function mapCommandData(command: Command, transform: (value: DataValue) =
   );
 }
 
+/**
+ * Visits all commands: the lines of functions, and commands stored in command blocks or in the
+ * click events of text components, at any depth.
+ */
 export function forEachCommandLine(
   context: PatchContext,
   transform: (line: string, location: CommandLocation) => string,
 ): void {
   for (const file of context.resources()) {
-    if (!file.path.endsWith('.mcfunction')) continue;
-    const source = context.readText(file.path);
-    const updated = mapFunctionCommands(source, ({ text, line }) =>
-      transform(text, { file, report: context.reportAt(file.path, line) }),
-    );
-    if (updated !== source) context.writeText(file.path, updated);
+    if (file.path.endsWith('.mcfunction')) {
+      const source = context.readText(file.path);
+      const updated = mapFunctionCommands(source, ({ text, line }) =>
+        transformLine(text, { file, report: context.reportAt(file.path, line) }, transform),
+      );
+      if (updated !== source) context.writeText(file.path, updated);
+    } else if (file.path.endsWith('.json') && mayContainCommands(context.readText(file.path))) {
+      const json = context.readJson(file.path);
+      if (json === undefined) continue;
+      const location = { file, report: context.reportAt(file.path) };
+      const updated = mapNestedCommands(json, (line) => transformLine(line, location, transform));
+      context.writeJson(file.path, updated);
+    }
   }
+}
+
+function transformLine(
+  line: string,
+  location: CommandLocation,
+  transform: (line: string, location: CommandLocation) => string,
+): string {
+  const updated = transform(line, location);
+  if (!mayContainCommands(updated)) return updated;
+  const parsed = parseCommandLine(updated);
+  for (const command of parsed.commands) {
+    mapCommandData(command, (value) =>
+      mapNestedCommands(value, (nested) => transformLine(nested, location, transform)),
+    );
+  }
+  return renderCommandLine(parsed);
 }

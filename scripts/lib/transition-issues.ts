@@ -26,6 +26,26 @@ export function withoutIssue(
   );
 }
 
+export interface TransitionIssue {
+  number: number;
+  state: string;
+  body: string | null;
+}
+
+/** Selects open issues whose transition is no longer missing. */
+export function findResolvedIssues<Issue extends TransitionIssue>(
+  issues: readonly Issue[],
+  missing: readonly Transition[],
+): Issue[] {
+  const markers = missing.map(transitionMarker);
+  return issues.filter(
+    ({ state, body }) =>
+      state === 'open' &&
+      body?.includes('<!-- missing-transition: ') &&
+      !markers.some((marker) => body.includes(marker)),
+  );
+}
+
 export function draftIssue(
   transition: Transition,
   details: { repository: string; patchNotesUrl: string; formats: { from: string; to: string } },

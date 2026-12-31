@@ -39,12 +39,13 @@ export class Command {
 
 /** A line of a function: a command chain such as `execute ... run give ...`. */
 export interface CommandLine {
+  /** Indentation and the marker of macro lines (`$`) or of commands in text (`/`). */
   prefix: string;
   commands: Command[];
 }
 
 export function parseCommandLine(line: string): CommandLine {
-  const prefix = /^\s*\$?/.exec(line)![0];
+  const prefix = /^\s*[$/]?/.exec(line)![0];
   const commands: Command[] = [];
   let rest: string | undefined = line.slice(prefix.length);
   while (rest !== undefined) {

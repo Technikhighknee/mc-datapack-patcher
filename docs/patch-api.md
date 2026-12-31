@@ -74,7 +74,7 @@ updateJson({
 
 ## Commands
 
-`updateCommands` visits every command in every function, including those after `execute ... run` and in macro lines. Arguments are already split correctly:
+`updateCommands` visits every command in every function, including those after `execute ... run`, in macro lines, in command blocks and in click events. Arguments are already split correctly:
 
 ```ts
 // attribute @s max_health modifier add <uuid> <name> 4 add_value
