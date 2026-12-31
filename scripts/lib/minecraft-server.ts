@@ -21,7 +21,7 @@ const STARTUP_TIMEOUT = 240_000;
 
 /** Messages that occur without any datapack. */
 const UNRELATED =
-  /No key (?:layers|biome) in MapLike|Unknown biome, defaulting to plains|PDH Counter|query Paging File|server\.properties|Ambiguity between arguments|Can't keep up|usercache|OSHI|SLF4J/;
+  /No key (?:layers|biome) in MapLike|Unknown biome, defaulting to plains|PDH |query Paging File|server\.properties|Ambiguity between arguments|Can't keep up|usercache|OSHI|SLF4J/;
 
 /** Starts an official server with the datapacks in a new world and collects what it complains about. */
 export async function runServer({ version, datapacks, port }: ServerRun): Promise<ServerResult> {
