@@ -7,6 +7,11 @@ Upgrade Minecraft Java Edition datapacks to newer versions, in your browser.
 
 **[Open the Datapack Patcher](https://technikhighknee.github.io/mc-datapack-patcher/)**
 
+> [!WARNING]
+> **Experimental software.** Version coverage is not the same as migration correctness. Passing tests only demonstrate the cases that have been tested. A conversion can still miss required changes, produce invalid data, or alter gameplay without detecting the problem.
+>
+> Keep your original datapack and review the migration report and changed files. Test the result in the target Minecraft version before relying on it in an important world or publishing it. Reproducible bug reports and real-world examples are welcome.
+
 ## The problem
 
 Almost every Minecraft update changes the datapack format. Directories are renamed, commands get a new syntax, JSON files get a new structure. Every datapack developer then makes the same changes by hand.
@@ -21,7 +26,7 @@ For example, Minecraft 1.21 requires this:
 + attribute @s generic.max_health modifier add minecraft:00000001-0000-0000-0000-000000000001 4 add_value
 ```
 
-This project collects these changes as reusable patches. Each one is written once and works for everybody.
+This project collects these changes as reusable patches so that datapack developers can share migration work.
 
 ## How to use it
 
@@ -39,7 +44,7 @@ A migration ends in one of three ways:
 | Manual work required | All patches were applied, but the report lists parts that you have to fix yourself. |
 | Failed | A patch could not be applied safely. You get no output, only an explanation. |
 
-The patcher does not guess. If something cannot be converted safely, it stays unchanged and appears in the report. A completed migration does not prove that the datapack behaves exactly as before, so always test it.
+The patcher aims to report constructs it cannot safely migrate. It cannot recognize every unsupported or incorrectly converted construct yet. A completed migration does not certify the result, so always test it.
 
 ## Your files stay on your computer
 
@@ -49,7 +54,7 @@ No AI is used to upgrade datapacks. The same input and the same patches always g
 
 ## Supported versions
 
-This overview is generated from the patches in this repository:
+This overview is generated from the patches in this repository. A covered transition means a patch exists, not that every possible datapack can be migrated correctly:
 
 ![Supported version transitions](https://technikhighknee.github.io/mc-datapack-patcher/compatibility.svg)
 

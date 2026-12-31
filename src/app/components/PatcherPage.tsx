@@ -73,6 +73,12 @@ export function PatcherPage() {
         {versions.at(-1)}. Your files are processed in this browser and never uploaded.
       </p>
 
+      <p class="note">
+        <strong>Experimental.</strong> Migrations can miss required changes or change gameplay,
+        even when no problems are reported. Keep your original datapack and test the result in the
+        target game before using it in an important world or publishing it.
+      </p>
+
       <section aria-labelledby="step-file">
         <h2 id="step-file">1. Datapack</h2>
         <FileInput fileName={pack?.name} onSelect={selectFile} />
