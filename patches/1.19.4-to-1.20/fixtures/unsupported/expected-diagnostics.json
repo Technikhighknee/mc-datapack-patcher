@@ -1,0 +1,24 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/advancements/open.json",
+    "message": "can only be checked together with a block"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/tags/blocks/soft.json",
+    "message": "`#minecraft:replaceable_plants`"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/main.mcfunction",
+    "line": 1,
+    "message": "`#minecraft:replaceable_plants`"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/main.mcfunction",
+    "line": 2,
+    "message": "`music.overworld.jungle_and_forest` was split"
+  }
+]

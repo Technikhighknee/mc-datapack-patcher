@@ -1,0 +1,8 @@
+{
+  "display": {
+    "title": { "translate": "Chapter %s", "fallback": "Chapter " },
+    "description": { "translate": "Chapter %s", "with": ["1"] },
+    "icon": { "item": "minecraft:book" }
+  },
+  "criteria": { "never": { "trigger": "minecraft:impossible" } }
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/results/functions/main.mcfunction",
+    "line": 1,
+    "message": "`results:silent` returns a value"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/results/functions/main.mcfunction",
+    "line": 2,
+    "message": "`#results:all` returns a value"
+  },
+  {
+    "severity": "warning",
+    "file": "data/results/functions/main.mcfunction",
+    "line": 6,
+    "message": "Increase the value"
+  }
+]

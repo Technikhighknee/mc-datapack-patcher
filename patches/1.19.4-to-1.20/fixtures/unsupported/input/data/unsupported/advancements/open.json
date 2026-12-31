@@ -1,0 +1,8 @@
+{
+  "criteria": {
+    "open": {
+      "trigger": "minecraft:placed_block",
+      "conditions": { "state": { "open": "true" } }
+    }
+  }
+}

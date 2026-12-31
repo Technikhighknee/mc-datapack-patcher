@@ -1,0 +1,8 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/projectiles/functions/main.mcfunction",
+    "line": 9,
+    "message": "rename `Fuse` to `fuse`"
+  }
+]

@@ -1,0 +1,55 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/signs/functions/edit.mcfunction",
+    "line": 7,
+    "message": "matches the text in any line"
+  },
+  {
+    "severity": "info",
+    "file": "data/signs/functions/place.mcfunction",
+    "line": 1,
+    "message": "is_waxed"
+  },
+  {
+    "severity": "info",
+    "file": "data/signs/functions/place.mcfunction",
+    "line": 2,
+    "message": "is_waxed"
+  },
+  {
+    "severity": "info",
+    "file": "data/signs/functions/place.mcfunction",
+    "line": 8,
+    "message": "is_waxed"
+  },
+  {
+    "severity": "info",
+    "file": "data/signs/functions/edit.mcfunction",
+    "line": 2,
+    "message": "is_waxed"
+  },
+  {
+    "severity": "info",
+    "file": "data/signs/functions/place.mcfunction",
+    "line": 4,
+    "message": "is_waxed"
+  },
+  {
+    "severity": "info",
+    "file": "data/signs/functions/place.mcfunction",
+    "line": 5,
+    "message": "is_waxed"
+  },
+  {
+    "severity": "info",
+    "file": "data/signs/functions/place.mcfunction",
+    "line": 6,
+    "message": "is_waxed"
+  },
+  {
+    "severity": "info",
+    "file": "data/signs/loot_tables/sign.json",
+    "message": "is_waxed"
+  }
+]

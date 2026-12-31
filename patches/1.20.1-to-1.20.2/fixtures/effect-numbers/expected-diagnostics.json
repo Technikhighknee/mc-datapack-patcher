@@ -1,0 +1,20 @@
+[
+  {
+    "severity": "unsupported",
+    "file": "data/effect_numbers/functions/main.mcfunction",
+    "line": 1,
+    "message": "instead of numbers"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/effect_numbers/functions/main.mcfunction",
+    "line": 2,
+    "message": "instead of numbers"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/effect_numbers/functions/main.mcfunction",
+    "line": 3,
+    "message": "no status effect with the number 99"
+  }
+]

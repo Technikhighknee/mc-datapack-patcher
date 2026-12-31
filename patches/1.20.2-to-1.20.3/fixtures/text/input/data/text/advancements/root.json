@@ -1,0 +1,10 @@
+{
+  "display": {
+    "title": 5,
+    "description": { "text": "Level", "color": "Red" },
+    "icon": { "item": "minecraft:stick" },
+    "hidden": "true"
+  },
+  "criteria": { "never": { "trigger": "minecraft:impossible" } },
+  "requirements": []
+}

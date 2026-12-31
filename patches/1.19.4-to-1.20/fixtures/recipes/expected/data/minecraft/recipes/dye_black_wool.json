@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [{ "item": "minecraft:coal" }, { "item": "minecraft:white_wool" }],
+  "result": { "item": "minecraft:black_wool" }
+}

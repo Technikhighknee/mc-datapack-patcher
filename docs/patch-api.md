@@ -175,7 +175,7 @@ customOperation('Create a tag for all example items', (context) => {
 });
 ```
 
-The context offers `resources`, `exists`, `readText`, `writeText`, `readJson`, `writeJson`, `move`, `delete` and `reportAt`. Results are always sorted, so patches are deterministic. Do not use random values, the current time or network access.
+The context offers `sourceFormat`, `resources`, `exists`, `readText`, `writeText`, `readJson`, `writeJson`, `move`, `delete` and `reportAt`. Results are always sorted, so patches are deterministic. Do not use random values, the current time or network access.
 
 ## Values
 

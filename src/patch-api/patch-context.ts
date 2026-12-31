@@ -1,4 +1,5 @@
 import type { DataValue } from '../formats/data.ts';
+import type { PackFormat } from './patch-definition.ts';
 
 /**
  * - `info`: worth knowing, no action required.
@@ -33,6 +34,8 @@ export interface ResourceFile {
  * matching overlay directories.
  */
 export interface PatchContext {
+  /** The data pack format of the version that this patch starts from. */
+  readonly sourceFormat: PackFormat;
   /** Lists files below a registry directory. Without an argument, lists all data files. */
   resources(registry?: string): ResourceFile[];
   exists(path: string): boolean;

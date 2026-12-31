@@ -1,0 +1,7 @@
+{
+  "condition": "minecraft:location_check",
+  "predicate": {
+    "light": { "light": 7 },
+    "block": { "blocks": ["minecraft:oak_door"], "state": { "open": "true", "half": "lower" } }
+  }
+}

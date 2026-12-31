@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [{ "type": "minecraft:item", "name": "minecraft:diamond" }],
+      "conditions": [
+        {
+          "condition": "minecraft:damage_source_properties",
+          "predicate": {
+            "tags": [
+              { "id": "minecraft:is_fire", "expected": false },
+              { "id": "minecraft:is_lightning", "expected": true }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

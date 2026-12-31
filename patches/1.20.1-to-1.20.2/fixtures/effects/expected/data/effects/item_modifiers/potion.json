@@ -1,0 +1,4 @@
+{
+  "function": "minecraft:set_nbt",
+  "tag": "{custom_potion_effects:[{id:\"minecraft:night_vision\",duration:600}]}"
+}

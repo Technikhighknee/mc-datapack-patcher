@@ -136,11 +136,12 @@ function applyPatch(
 ): { files: DatapackFiles; origins: Origins } | undefined {
   const { overlays } = readPackMetadata(files);
   const active = overlays.filter((overlay) => includesFormat(overlay.range, patch.packFormat.from));
-  const workspace = new Workspace(
+  const workspace = new Workspace({
     files,
-    active.map((overlay) => overlay.directory),
+    overlays: active.map((overlay) => overlay.directory),
+    sourceFormat: patch.packFormat.from,
     diagnostics,
-  );
+  });
   try {
     for (const operation of patch.operations) operation.apply(workspace);
     updateMetadata(workspace, patch);

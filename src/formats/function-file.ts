@@ -7,18 +7,21 @@ export interface FunctionCommand {
 
 /**
  * Rewrites the commands of a function file. Comments, blank lines and untouched commands keep
- * their exact text, including line continuations (`\` at the end of a line).
+ * their exact text.
+ *
+ * @param joinsLines Whether `\` at the end of a line continues the command in the next line.
  */
 export function mapFunctionCommands(
   source: string,
   transform: (command: FunctionCommand) => string,
+  { joinsLines }: { joinsLines: boolean },
 ): string {
   const lines = source.split('\n');
   const output: string[] = [];
   for (let index = 0; index < lines.length; index++) {
     const start = index;
     let text = withoutCarriageReturn(lines[index]!);
-    while (text.trimEnd().endsWith('\\') && index < lines.length - 1) {
+    while (joinsLines && text.trimEnd().endsWith('\\') && index < lines.length - 1) {
       index++;
       text = text.trimEnd().slice(0, -1) + withoutCarriageReturn(lines[index]!).trimStart();
     }

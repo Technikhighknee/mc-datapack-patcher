@@ -1,0 +1,9 @@
+{
+  "criteria": {
+    "unlocked": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "minecraft:red_bed_from_white_bed" }
+    }
+  },
+  "rewards": { "recipes": ["minecraft:red_bed_from_white_bed", "minecraft:red_bed"] }
+}

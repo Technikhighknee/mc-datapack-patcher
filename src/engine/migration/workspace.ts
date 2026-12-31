@@ -2,6 +2,7 @@ import type { DataValue } from '../../formats/data.ts';
 import { detectIndent, parseJson, stringifyJson } from '../../formats/json.ts';
 import { DataSyntaxError } from '../../formats/text-scanner.ts';
 import type { PatchContext, Reporter, ResourceFile } from '../../patch-api/patch-context.ts';
+import type { PackFormat } from '../../patch-api/patch-definition.ts';
 import type { DatapackFiles } from '../datapack-files.ts';
 import { isSameContent } from './changes.ts';
 import type { DiagnosticLog } from './diagnostics.ts';
@@ -14,6 +15,14 @@ interface WorkingFile {
 
 const encoder = new TextEncoder();
 
+interface WorkspaceOptions {
+  files: DatapackFiles;
+  /** Directories of the overlays that are active for the source version. */
+  overlays: string[];
+  sourceFormat: PackFormat;
+  diagnostics: DiagnosticLog;
+}
+
 /**
  * The working copy that one patch operates on. The input is never modified, and moves are tracked
  * so the report can distinguish them from deletions.
@@ -21,12 +30,13 @@ const encoder = new TextEncoder();
 export class Workspace implements PatchContext {
   private readonly files: Map<string, WorkingFile>;
   private readonly roots: string[];
+  readonly sourceFormat: PackFormat;
   private readonly diagnostics: DiagnosticLog;
 
-  /** @param overlays Directories of the overlays that are active for the source version. */
-  constructor(input: DatapackFiles, overlays: string[], diagnostics: DiagnosticLog) {
+  constructor({ files, overlays, sourceFormat, diagnostics }: WorkspaceOptions) {
+    this.sourceFormat = sourceFormat;
     this.files = new Map(
-      [...input].map(([path, content]) => [path, { content, origin: path }] as const),
+      [...files].map(([path, content]) => [path, { content, origin: path }] as const),
     );
     this.roots = ['', ...overlays.map((directory) => `${directory}/`)];
     this.diagnostics = diagnostics;

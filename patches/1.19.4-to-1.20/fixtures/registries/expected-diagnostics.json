@@ -1,0 +1,17 @@
+[
+  {
+    "severity": "warning",
+    "file": "pack.mcmeta",
+    "message": "`update_1_20` was removed"
+  },
+  {
+    "severity": "warning",
+    "file": "data/minecraft/damage_type/out_of_world.json",
+    "message": "`minecraft:generic_kill`"
+  },
+  {
+    "severity": "warning",
+    "file": "data/registries/worldgen/biome/grove.json",
+    "message": "was split into one per biome"
+  }
+]

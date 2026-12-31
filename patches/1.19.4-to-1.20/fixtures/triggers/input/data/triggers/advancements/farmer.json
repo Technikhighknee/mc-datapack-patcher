@@ -1,0 +1,44 @@
+{
+  "criteria": {
+    "door": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "player": { "type": "minecraft:player" },
+        "block": "minecraft:oak_door",
+        "state": { "half": "lower" },
+        "item": { "items": ["minecraft:oak_door"] },
+        "location": { "biome": "minecraft:plains" }
+      }
+    },
+    "any": { "trigger": "placed_block" },
+    "wax": {
+      "trigger": "item_used_on_block",
+      "conditions": {
+        "location": { "block": { "tag": "minecraft:all_signs" } },
+        "item": { "items": ["minecraft:honeycomb"] }
+      }
+    },
+    "drop": {
+      "trigger": "minecraft:allay_drop_item_on_block",
+      "conditions": { "item": { "tag": "minecraft:wool" } }
+    },
+    "enter": {
+      "trigger": "minecraft:enter_block",
+      "conditions": { "block": "minecraft:water" }
+    },
+    "location": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:alternative",
+            "terms": [
+              { "condition": "minecraft:weather_check", "raining": true },
+              { "condition": "minecraft:random_chance", "chance": 0.5 }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

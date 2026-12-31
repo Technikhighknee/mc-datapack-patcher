@@ -1,0 +1,5 @@
+{
+  "condition": "block_state_property",
+  "block": "wheat",
+  "properties": { "age": { "min": "2", "max": "5" } }
+}

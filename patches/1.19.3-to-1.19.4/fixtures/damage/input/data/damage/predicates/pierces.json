@@ -1,0 +1,4 @@
+{
+  "condition": "damage_source_properties",
+  "predicate": { "bypasses_armor": true, "bypasses_invulnerability": false }
+}

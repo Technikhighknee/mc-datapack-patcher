@@ -1,0 +1,1 @@
+[{ "function": "minecraft:set_name", "name": { "text": 5 } }, { "function": "minecraft:set_lore", "lore": [1, "b", ["", 2]] }, { "function": "minecraft:set_nbt", "tag": "{display:{Name:\u0027{\"text\":5}\u0027}}" }]

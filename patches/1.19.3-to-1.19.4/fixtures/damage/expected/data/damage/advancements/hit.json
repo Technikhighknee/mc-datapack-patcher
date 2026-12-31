@@ -1,0 +1,36 @@
+{
+  "criteria": {
+    "snowball": {
+      "trigger": "minecraft:player_hurt_entity",
+      "conditions": {
+        "damage": {
+          "dealt": { "min": 2 },
+          "type": {
+            "direct_entity": { "type": "minecraft:snowball" },
+            "tags": [
+              { "id": "minecraft:is_projectile", "expected": true },
+              { "id": "minecraft:witch_resistant_to", "expected": false }
+            ]
+          }
+        }
+      }
+    },
+    "blast": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "killing_blow": {
+          "tags": [
+            { "id": "minecraft:is_explosion", "expected": true },
+            { "id": "minecraft:bypasses_effects", "expected": false }
+          ]
+        }
+      }
+    },
+    "any_death": {
+      "trigger": "minecraft:entity_killed_player",
+      "conditions": {
+        "killing_blow": { "source_entity": { "type": "minecraft:zombie" } }
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "group": "grass",
+  "ingredients": [{ "item": "short_grass" }, [{ "item": "minecraft:short_grass" }, { "item": "minecraft:fern" }]],
+  "result": { "item": "minecraft:short_grass", "count": 2 }
+}

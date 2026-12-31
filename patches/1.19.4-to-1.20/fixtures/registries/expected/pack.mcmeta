@@ -1,0 +1,4 @@
+{
+  "pack": { "pack_format": 15, "description": "Fixture" },
+  "features": { "enabled": ["minecraft:vanilla"] }
+}

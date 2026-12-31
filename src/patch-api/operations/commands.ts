@@ -7,6 +7,9 @@ import { mapNestedCommands, mayContainCommands } from '../nested-commands.ts';
 import type { PatchContext, Reporter, ResourceFile } from '../patch-context.ts';
 import type { Operation } from '../patch-definition.ts';
 
+/** Minecraft 1.20.2 introduced `\` at the end of a line. */
+const FIRST_FORMAT_WITH_JOINED_LINES = 18;
+
 export interface CommandLocation {
   file: ResourceFile;
   report: Reporter;
@@ -76,11 +79,16 @@ export function forEachCommandLine(
   context: PatchContext,
   transform: (line: string, location: CommandLocation) => string,
 ): void {
+  const [majorFormat] = [context.sourceFormat].flat();
+  const joinsLines = majorFormat! >= FIRST_FORMAT_WITH_JOINED_LINES;
   for (const file of context.resources()) {
     if (file.path.endsWith('.mcfunction')) {
       const source = context.readText(file.path);
-      const updated = mapFunctionCommands(source, ({ text, line }) =>
-        transformLine(text, { file, report: context.reportAt(file.path, line) }, transform),
+      const updated = mapFunctionCommands(
+        source,
+        ({ text, line }) =>
+          transformLine(text, { file, report: context.reportAt(file.path, line) }, transform),
+        { joinsLines },
       );
       if (updated !== source) context.writeText(file.path, updated);
     } else if (file.path.endsWith('.json') && mayContainCommands(context.readText(file.path))) {

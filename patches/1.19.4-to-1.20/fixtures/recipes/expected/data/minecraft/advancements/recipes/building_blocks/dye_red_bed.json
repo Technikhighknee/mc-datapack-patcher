@@ -1,0 +1,9 @@
+{
+  "criteria": {
+    "unlocked": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "minecraft:dye_red_bed" }
+    }
+  },
+  "rewards": { "recipes": ["minecraft:dye_red_bed", "minecraft:red_bed"] }
+}

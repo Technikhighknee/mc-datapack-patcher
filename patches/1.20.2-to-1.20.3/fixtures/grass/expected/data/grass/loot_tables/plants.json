@@ -1,0 +1,15 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "short_grass",
+          "functions": [{ "function": "minecraft:set_name", "name": "grass" }]
+        },
+        { "type": "minecraft:loot_table", "name": "minecraft:blocks/short_grass" }
+      ]
+    }
+  ]
+}

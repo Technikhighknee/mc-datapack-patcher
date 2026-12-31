@@ -1,0 +1,140 @@
+import { type DataObject, type DataValue, isObject, Literal } from '#patch-api';
+
+const COLORS = [
+  'black',
+  'dark_blue',
+  'dark_green',
+  'dark_aqua',
+  'dark_red',
+  'dark_purple',
+  'gold',
+  'gray',
+  'dark_gray',
+  'blue',
+  'green',
+  'aqua',
+  'red',
+  'light_purple',
+  'yellow',
+  'white',
+];
+const CLICK_ACTIONS = [
+  'open_url',
+  'run_command',
+  'suggest_command',
+  'change_page',
+  'copy_to_clipboard',
+];
+const HOVER_ACTIONS = ['show_text', 'show_item', 'show_entity'];
+const TEXT_PROPERTIES = [
+  'text',
+  'translate',
+  'fallback',
+  'keybind',
+  'selector',
+  'nbt',
+  'block',
+  'entity',
+  'storage',
+  'insertion',
+];
+const BOOLEAN_PROPERTIES = [
+  'bold',
+  'italic',
+  'underlined',
+  'strikethrough',
+  'obfuscated',
+  'interpret',
+];
+
+/**
+ * Corrects mistakes in a text component that the game used to tolerate. The result looks the same
+ * as before: numbers become text, and invalid styles, which had no effect, are removed.
+ */
+export function normalizeComponent(component: DataValue): DataValue {
+  if (isMacro(component)) return component;
+  if (Array.isArray(component)) {
+    return component.length === 0 ? '' : component.map(normalizeComponent);
+  }
+  if (!isObject(component)) return toText(component);
+
+  for (const property of TEXT_PROPERTIES) {
+    const value = component[property];
+    if (value !== undefined) component[property] = toText(value);
+  }
+  for (const property of BOOLEAN_PROPERTIES) {
+    const value = component[property];
+    if (typeof value === 'string' && !isMacro(value)) {
+      component[property] = value.toLowerCase() === 'true';
+    }
+  }
+  // The property had no meaning before.
+  if (typeof component.type === 'string') delete component.type;
+
+  if (component.color !== undefined && !isValidColor(component.color)) delete component.color;
+  if (isObject(component.clickEvent)) normalizeClickEvent(component, component.clickEvent);
+  if (isObject(component.hoverEvent)) normalizeHoverEvent(component, component.hoverEvent);
+
+  if (Array.isArray(component.extra)) component.extra = component.extra.map(normalizeComponent);
+  if (component.separator !== undefined) {
+    component.separator = normalizeComponent(component.separator);
+  }
+  if (Array.isArray(component.with)) {
+    component.with = component.with.map((argument) =>
+      isObject(argument) || Array.isArray(argument) ? normalizeComponent(argument) : argument,
+    );
+  }
+  if (isObject(component.score)) {
+    for (const [key, value] of Object.entries(component.score)) {
+      if (value !== undefined) component.score[key] = toText(value);
+    }
+  }
+  return component;
+}
+
+function normalizeClickEvent(component: DataObject, event: DataObject): void {
+  if (event.value !== undefined) event.value = toText(event.value);
+  if (!isKnownAction(event.action, CLICK_ACTIONS) || typeof event.value !== 'string') {
+    delete component.clickEvent;
+  }
+}
+
+function normalizeHoverEvent(component: DataObject, event: DataObject): void {
+  const content = event.contents ?? event.value;
+  if (!isKnownAction(event.action, HOVER_ACTIONS) || content === undefined || content === null) {
+    delete component.hoverEvent;
+    return;
+  }
+  if (event.action === 'show_text') {
+    for (const property of ['contents', 'value']) {
+      const text = event[property];
+      if (text !== undefined) event[property] = normalizeComponent(text);
+    }
+  }
+  const { contents } = event;
+  if (event.action === 'show_entity' && isObject(contents) && contents.name !== undefined) {
+    contents.name = normalizeComponent(contents.name);
+  }
+}
+
+function isKnownAction(action: DataValue | undefined, known: string[]): boolean {
+  return typeof action === 'string' && (isMacro(action) || known.includes(action));
+}
+
+function isValidColor(color: DataValue): boolean {
+  if (isMacro(color)) return true;
+  return typeof color === 'string' && (COLORS.includes(color) || /^#[0-9a-f]{1,6}$/i.test(color));
+}
+
+/** Placeholders such as `$(color)` are only known when the function runs. */
+function isMacro(value: DataValue): boolean {
+  const text = value instanceof Literal ? value.text : value;
+  return typeof text === 'string' && text.includes('$(');
+}
+
+function toText(value: DataValue): DataValue {
+  if (value === null) return '';
+  if (isMacro(value)) return value;
+  if (value instanceof Literal) return value.text;
+  return typeof value === 'number' || typeof value === 'boolean' ? String(value) : value;
+}

@@ -110,8 +110,8 @@ describe('commands', () => {
 });
 
 describe('function files', () => {
-  const uppercase = (source: string) =>
-    mapFunctionCommands(source, ({ text }) => text.toUpperCase());
+  const uppercase = (source: string, joinsLines = true) =>
+    mapFunctionCommands(source, ({ text }) => text.toUpperCase(), { joinsLines });
 
   test('skips comments and blank lines and keeps line endings', () => {
     expect(uppercase('# a\r\n\r\nsay a\r\n')).toBe('# a\r\n\r\nSAY A\r\n');
@@ -119,16 +119,22 @@ describe('function files', () => {
 
   test('joins continued lines only if the command changes', () => {
     const source = 'say a \\\n   b\nsay c';
-    expect(mapFunctionCommands(source, ({ text }) => text)).toBe(source);
+    expect(mapFunctionCommands(source, ({ text }) => text, { joinsLines: true })).toBe(source);
     expect(uppercase(source)).toBe('SAY A B\nSAY C');
+  });
+
+  test('does not join lines before the game supported it', () => {
+    expect(uppercase('# art \\\nsay a', false)).toBe('# art \\\nSAY A');
   });
 
   test('reports the line where a command starts', () => {
     const lines: number[] = [];
-    mapFunctionCommands('# a\nsay \\\n b\nsay c', ({ text, line }) => {
+    const source = '# a\nsay \\\n b\nsay c';
+    const collect = ({ text, line }: { text: string; line: number }) => {
       lines.push(line);
       return text;
-    });
+    };
+    mapFunctionCommands(source, collect, { joinsLines: true });
     expect(lines).toEqual([2, 4]);
   });
 });
