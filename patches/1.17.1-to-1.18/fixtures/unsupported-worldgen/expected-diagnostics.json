@@ -1,11 +1,52 @@
 [
-  {"severity":"unsupported","file":"data/minecraft/worldgen/configured_feature/ore_coal.json","message":"They use these instead: minecraft:ore_coal_upper, minecraft:ore_coal_lower"},
-  {"severity":"unsupported","file":"data/unsupported_worldgen/worldgen/configured_feature/drip.json","message":"`lava_lake` was removed"},
-  {"severity":"unsupported","file":"data/unsupported_worldgen/worldgen/configured_feature/drip.json","message":"`small_dripstone` was removed"},
-  {"severity":"warning","file":"data/unsupported_worldgen/worldgen/configured_feature/drip.json","message":"random height"},
-  {"severity":"unsupported","file":"data/unsupported_worldgen/worldgen/configured_carver/water.json","message":"Underwater carvers"},
-  {"severity":"unsupported","file":"data/unsupported_worldgen/dimension/noises.json","message":"`humidity_noise`"},
-  {"severity":"warning","file":"data/unsupported_worldgen/dimension/noises.json","message":"`altitude`"},
-  {"severity":"unsupported","file":"data/unsupported_worldgen/worldgen/configured_surface_builder/sand.json","message":"Surface builders"},
-  {"severity":"unsupported","file":"data/unsupported_worldgen/worldgen/noise_settings/hills.json","message":"noise settings changed completely"}
+  {
+    "severity": "warning",
+    "file": "data/unsupported_worldgen/worldgen/noise_settings/hills.json",
+    "message": "`noise`: `min_y` is missing"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/minecraft/worldgen/configured_feature/ore_coal.json",
+    "message": "They use these instead: minecraft:ore_coal_upper, minecraft:ore_coal_lower"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported_worldgen/worldgen/configured_feature/drip.json",
+    "message": "`lava_lake` was removed"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported_worldgen/worldgen/configured_feature/drip.json",
+    "message": "`small_dripstone` was removed"
+  },
+  {
+    "severity": "warning",
+    "file": "data/unsupported_worldgen/worldgen/configured_feature/drip.json",
+    "message": "random height"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported_worldgen/worldgen/configured_carver/water.json",
+    "message": "Underwater carvers"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported_worldgen/dimension/noises.json",
+    "message": "`humidity_noise`"
+  },
+  {
+    "severity": "warning",
+    "file": "data/unsupported_worldgen/dimension/noises.json",
+    "message": "`altitude`"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported_worldgen/worldgen/configured_surface_builder/sand.json",
+    "message": "Surface builders"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported_worldgen/worldgen/noise_settings/hills.json",
+    "message": "noise settings changed completely"
+  }
 ]

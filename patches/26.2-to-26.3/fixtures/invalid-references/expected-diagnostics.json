@@ -1,5 +1,15 @@
 [
   {
+    "severity": "warning",
+    "file": "data/broken/loot_table/entry.json",
+    "message": "`pools[0].entries[1].value`: the loot table `minecraft:empty` does not exist"
+  },
+  {
+    "severity": "warning",
+    "file": "data/broken/predicate/missing.json",
+    "message": "`term.name`: the predicate `elsewhere:night` does not exist"
+  },
+  {
     "severity": "unsupported",
     "file": "data/broken/loot_table/loop.json",
     "message": "refers to itself"

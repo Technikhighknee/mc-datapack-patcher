@@ -21,10 +21,17 @@ import { composeOrigins, type FileChange, findChanges, type Origins } from './ch
 import { type Diagnostic, DiagnosticLog } from './diagnostics.ts';
 import { disableInactiveContent } from './inactive-files.ts';
 import {
+  KnownProblems,
+  reportExistingProblems,
+  reportNewProblems,
+} from './report-data-problems.ts';
+import {
   findInvalidCommands,
+  type InvalidCommands,
   reportCommandsThatBecameInvalid,
   reportInvalidSourceCommands,
 } from './verify-commands.ts';
+import { type DataProblem, findDataProblems } from './verify-data.ts';
 import { Workspace } from './workspace.ts';
 
 export interface MigrationRequest {
@@ -87,6 +94,7 @@ export function migrateDatapack(request: MigrationRequest): MigrationResult {
   let { files: current, origins }: { files: DatapackFiles; origins: Origins } = prepared;
   const steps: StepReport[] = [];
   let hasFailed = false;
+  let state: VerifiedState | undefined;
 
   for (const patch of path) {
     if (hasFailed) {
@@ -96,7 +104,8 @@ export function migrateDatapack(request: MigrationRequest): MigrationResult {
     onProgress?.({ patch: patch.id, completed: steps.length, total: path.length });
     const diagnostics = steps.length === 0 ? preparation : new DiagnosticLog();
     if (steps.length === 0) checkDeclaredFormat(files, patch, diagnostics);
-    const applied = applyPatch(current, patch, diagnostics, steps.length === 0);
+    const applied = applyPatch(current, patch, diagnostics, state);
+    state = applied?.state;
     hasFailed = applied === undefined;
     steps.push({
       ...describeStep(patch, applied ? 'applied' : 'failed'),
@@ -137,12 +146,19 @@ function describeStep(patch: Patch, status: StepReport['status']): StepReport {
   return { patch: id, from, to, compatibility, status, changes: [], diagnostics: [] };
 }
 
+/** What is wrong with a datapack in one version. */
+interface VerifiedState {
+  invalidCommands: InvalidCommands;
+  dataProblems: DataProblem[];
+}
+
+/** `before` is the verified result of the previous patch, or undefined for the first one. */
 function applyPatch(
   files: DatapackFiles,
   patch: Patch,
   diagnostics: DiagnosticLog,
-  isFirst: boolean,
-): { files: DatapackFiles; origins: Origins } | undefined {
+  before: VerifiedState | undefined,
+): { files: DatapackFiles; origins: Origins; state: VerifiedState } | undefined {
   const { overlays } = readPackMetadata(files);
   const active = overlays.filter((overlay) => includesFormat(overlay.range, patch.packFormat.from));
   const source = grammarOf(patch.from);
@@ -154,9 +170,16 @@ function applyPatch(
     grammars: [source, target].filter((grammar) => grammar !== undefined),
     diagnostics,
   });
+  let state: VerifiedState | undefined;
   try {
-    if (isFirst) reportInvalidSourceCommands(workspace, patch.from, source);
-    const invalidBefore = findInvalidCommands(workspace, source);
+    const invalidBefore = before?.invalidCommands ?? findInvalidCommands(workspace, source);
+    const known = new KnownProblems(
+      before?.dataProblems ?? findDataProblems(workspace, patch.from),
+    );
+    if (!before) {
+      reportInvalidSourceCommands(workspace, patch.from, source);
+      reportExistingProblems(known, patch.from, diagnostics);
+    }
     for (const operation of patch.operations) operation.apply(workspace);
     updateMetadata(workspace, patch);
     reportCommandsThatBecameInvalid(workspace, diagnostics, {
@@ -164,13 +187,16 @@ function applyPatch(
       grammar: target,
       invalidBefore,
     });
+    const dataProblems = findDataProblems(workspace, patch.to);
+    reportNewProblems(workspace, dataProblems, known, { version: patch.to, diagnostics });
+    state = { invalidCommands: findInvalidCommands(workspace, target), dataProblems };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     diagnostics.add({ severity: 'error', message: `The patch ${patch.id} failed: ${message}` });
   }
-  return diagnostics.hasErrors
+  return diagnostics.hasErrors || !state
     ? undefined
-    : { files: workspace.result, origins: workspace.origins };
+    : { files: workspace.result, origins: workspace.origins, state };
 }
 
 function updateMetadata(workspace: Workspace, patch: Patch): void {

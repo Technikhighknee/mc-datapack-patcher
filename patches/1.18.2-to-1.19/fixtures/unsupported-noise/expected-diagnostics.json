@@ -1,5 +1,10 @@
 [
   {
+    "severity": "warning",
+    "file": "data/unsupported_noise/dimension/inline.json",
+    "message": "`generator`: `seed` is missing"
+  },
+  {
     "severity": "unsupported",
     "file": "data/unsupported_noise/worldgen/density_function/unused.json",
     "message": "depends on noise settings"

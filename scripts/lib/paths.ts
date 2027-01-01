@@ -11,4 +11,6 @@ export const STORED_GRAMMARS_FILE = fromRoot('data/command-grammars.json');
 export const GRAMMARS_FILE = fromRoot('generated/command-grammars.json');
 export const STORED_REGISTRIES_FILE = fromRoot('data/registries.json');
 export const REGISTRIES_FILE = fromRoot('generated/registries.json');
+/** Third-party data, see `data/schema.LICENSE.txt`. `npm run schema:update` updates it. */
+export const SCHEMA_FILE = fromRoot('data/schema.json');
 export const CACHE_DIRECTORY = fromRoot('.cache');

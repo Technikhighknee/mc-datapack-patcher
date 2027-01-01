@@ -20,6 +20,15 @@ const CURRENT_NAMES = Object.fromEntries(
   Object.entries(LEGACY_NAMES).map(([current, legacy]) => [legacy, current]),
 );
 
+/** Later versions write `{}` or omit the loot table. */
+const FIRST_VERSION_WITHOUT_EMPTY_LOOT_TABLE = '1.21.2';
+
+/**
+ * The game itself has no files of these kinds in most versions. For other registries, a lack of
+ * entries means that the data generator of the version did not write them.
+ */
+const OFTEN_EMPTY = new Set(['predicate', 'item_modifier']);
+
 /** The name of a directory since Minecraft 1.21, which identifies a registry in all versions. */
 export function currentDirectoryName(directory: string): string {
   return CURRENT_NAMES[directory] ?? directory;
@@ -57,15 +66,27 @@ export class Registries {
       (source) => source !== undefined,
     );
     const sets = sources.map((source, position) => this.idsOf(`${name}#${position}`, source));
-    if (sets.every((ids) => ids.size === 0)) return undefined;
+    if (sets.every((ids) => ids.size === 0)) {
+      return OFTEN_EMPTY.has(name) && this.isExtensible(name) ? false : undefined;
+    }
     if (id.includes(':') && !id.startsWith('minecraft:')) return false;
-    return sets.some((ids) => ids.has(id.replace(/^minecraft:/, '')));
+    const path = id.replace(/^minecraft:/, '');
+    return this.isBuiltIn(name, path) || sets.some((ids) => ids.has(path));
   }
 
   /** Whether datapacks can add entries to the registry. */
   isExtensible(registry: string): boolean {
     const name = currentDirectoryName(registry);
     return this.readsDirectory(name) || this.readsDirectory(LEGACY_NAMES[name] ?? name);
+  }
+
+  /** The empty loot table was part of the code of the game and is not a file. */
+  private isBuiltIn(registry: string, id: string): boolean {
+    return registry === 'loot_table' && id === 'empty' && this.readsEmptyLootTable;
+  }
+
+  private get readsEmptyLootTable(): boolean {
+    return this.index < this.data.versions.indexOf(FIRST_VERSION_WITHOUT_EMPTY_LOOT_TABLE);
   }
 
   private idsOf(key: string, source: IdsByRange): ReadonlySet<string> {

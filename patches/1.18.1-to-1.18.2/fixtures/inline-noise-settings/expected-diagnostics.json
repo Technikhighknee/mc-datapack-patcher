@@ -1,5 +1,10 @@
 [
   {
+    "severity": "warning",
+    "file": "data/inline_noise_settings/dimension/custom.json",
+    "message": "`generator.settings.noise`: `size_horizontal` is missing"
+  },
+  {
     "severity": "unsupported",
     "file": "data/inline_noise_settings/dimension/custom.json",
     "message": "Move `settings` to a file"

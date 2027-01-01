@@ -26,6 +26,8 @@ export interface ResourceFile {
   registry: string;
   /** Resource identifier without file extension, e.g. `example:sword`. */
   id: string;
+  /** 0 for the main pack and higher numbers for overlays. Higher layers replace lower ones. */
+  layer: number;
 }
 
 /**

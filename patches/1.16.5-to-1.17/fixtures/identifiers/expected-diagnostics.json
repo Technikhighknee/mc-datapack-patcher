@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/ids/advancements/diamond.json",
+    "message": "`rewards.recipes[1]`: the recipe `ids:diamond` does not exist"
+  }
+]

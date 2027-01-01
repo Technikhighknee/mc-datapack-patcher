@@ -14,6 +14,7 @@
   "scripts": {
     "releases": "node scripts/sync-releases.ts && node scripts/sync-official-data.ts",
     "official-data:update": "node scripts/sync-releases.ts && node scripts/sync-official-data.ts --store",
+    "schema:update": "node scripts/sync-schema.ts",
     "dev": "npm run releases && vite",
     "build": "npm run releases && vite build && node scripts/generate-compatibility.ts dist",
     "preview": "vite preview",

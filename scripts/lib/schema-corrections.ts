@@ -1,0 +1,175 @@
+import type {
+  SchemaData,
+  SchemaField,
+  SchemaType,
+} from '../../src/minecraft/schema/schema-types.ts';
+
+/**
+ * The schema is maintained by a third party, and nobody guarantees that it is right. Where it
+ * contradicts the official servers, the servers win. Every correction states how this was
+ * observed. Correcting something that the schema no longer contains is an error, so outdated
+ * corrections are noticed.
+ */
+interface Correction {
+  type: string;
+  evidence: string;
+  correct: (type: SchemaType) => void;
+}
+
+const FIXTURES = 'The servers load this, as the server validation of the fixtures shows.';
+
+const ANY_RANGE: SchemaType = {
+  kind: 'struct',
+  fields: ['min', 'max'].map((key) => ({ key, type: { kind: 'any' }, optional: true })),
+};
+
+const CORRECTIONS: Correction[] = [
+  {
+    type: '::java::data::advancement::RootAdvancementDisplay',
+    evidence:
+      'The servers from 1.16.5 to 26.2 load advancements with neither `parent` nor `background`. 26.3 rejects them.',
+    correct: (type) => {
+      const background = fieldOf(type, 'background');
+      replaceField(type, background, [
+        { ...background, optional: true, until: '26.3' },
+        { ...background, since: '26.3' },
+      ]);
+    },
+  },
+  {
+    type: '::java::data::advancement::Advancement',
+    evidence: `${FIXTURES} An empty list of \`requirements\` means that all criteria are needed.`,
+    correct: (type) => removeMinimum(fieldOf(type, 'requirements').type),
+  },
+  {
+    type: '::java::data::advancement::trigger::RecipeCraftedTrigger',
+    evidence: FIXTURES,
+    correct: (type) => removeMinimum(fieldOf(argumentOf(type), 'ingredients').type),
+  },
+  {
+    type: '::java::data::advancement::trigger::BeeNestDestroyedTrigger',
+    evidence: FIXTURES,
+    correct: (type) => allow(fieldOf(argumentOf(type), 'num_bees_inside'), ANY_RANGE),
+  },
+  {
+    type: '::java::data::advancement::predicate::FluidPredicate',
+    evidence: `${FIXTURES} Ranges of states can be written as text, e.g. \`{"min": "2"}\`.`,
+    correct: (type) => {
+      const state = fieldOf(type, 'state').type as { fields: { type: SchemaType }[] };
+      allow(state.fields[0]!, ANY_RANGE);
+    },
+  },
+  {
+    type: '::java::data::loot::condition::BlockStateProperty',
+    evidence: `${FIXTURES} States can be ranges, e.g. \`{"min": 2, "max": 5}\`.`,
+    correct: (type) =>
+      allow(fieldOf(type, 'properties'), {
+        kind: 'struct',
+        fields: [
+          {
+            key: { kind: 'string' },
+            type: { kind: 'union', members: [{ kind: 'string' }, { kind: 'number' }, ANY_RANGE] },
+          },
+        ],
+      }),
+  },
+  {
+    type: '::java::data::item_modifier::ItemModifier',
+    evidence: `${FIXTURES} Lists of item modifiers can contain further lists before 1.20.5.`,
+    correct: (type) => {
+      const list = (type as { members: SchemaType[] }).members.find(({ kind }) => kind === 'list');
+      const { item } = list as { item: { members: SchemaType[] } };
+      item.members.push({
+        kind: 'reference',
+        path: '::java::data::item_modifier::ItemModifier',
+        until: '1.20.5',
+      });
+    },
+  },
+  {
+    type: '::java::data::chat_type::Narration',
+    evidence: FIXTURES,
+    correct: (type) => {
+      fieldOf(type, 'priority').optional = true;
+    },
+  },
+  {
+    type: '::java::data::worldgen::carver::CarverDebugSettings',
+    evidence: FIXTURES,
+    correct: (type) => {
+      for (const field of (type as { fields: SchemaField[] }).fields) {
+        if ('key' in field) field.optional = true;
+      }
+    },
+  },
+  {
+    type: '::java::data::worldgen::density_function::CubicSpline',
+    evidence:
+      'The server 1.18.2 loads splines whose `coordinate` refers to density functions. The schema allows this since 1.19.',
+    correct: (type) => {
+      const spline = (type as { members: SchemaType[] }).members.find(
+        ({ kind }) => kind === 'struct',
+      )!;
+      const coordinate = (fieldOf(spline, 'coordinate').type as { members: SchemaType[] }).members;
+      for (const member of coordinate) if (member.since === '1.19') member.since = '1.18.2';
+    },
+  },
+  {
+    type: '::java::data::worldgen::dimension::DimensionTypeRef',
+    evidence: `${FIXTURES} Dimensions can contain their type in all versions, without a name.`,
+    correct: (type) => {
+      const inline = (type as { members: SchemaType[] }).members[1]!;
+      delete inline.until;
+      fieldOf(inline, 'name').optional = true;
+    },
+  },
+  {
+    type: '::java::data::worldgen::noise_settings::NoiseGeneratorSettingsRef',
+    evidence: `${FIXTURES} Inline noise settings need no name, and 1.16.1 can already refer to presets.`,
+    correct: (type) => {
+      const [name, inline] = (type as { members: SchemaType[] }).members;
+      delete name!.since;
+      fieldOf(inline!, 'name').optional = true;
+    },
+  },
+];
+
+export function correctSchema(data: SchemaData): SchemaData {
+  const corrected = structuredClone(data);
+  for (const { type, correct } of CORRECTIONS) {
+    const target = corrected.types[type];
+    const before = JSON.stringify(target);
+    if (target) correct(target);
+    if (!target || JSON.stringify(target) === before) {
+      throw new Error(`The correction of ${type} no longer applies. Check whether it is needed.`);
+    }
+  }
+  return corrected;
+}
+
+function fieldOf(type: SchemaType, key: string): KeyedField {
+  const fields = type.kind === 'struct' ? type.fields : [];
+  const field = fields.find((candidate) => 'key' in candidate && candidate.key === key);
+  if (!field || !('key' in field)) throw new Error(`The schema has no field ${key}`);
+  return field as KeyedField;
+}
+
+type KeyedField = SchemaField & { type: SchemaType; optional?: boolean };
+
+function replaceField(type: SchemaType, field: SchemaField, replacements: SchemaField[]): void {
+  const { fields } = type as { fields: SchemaField[] };
+  fields.splice(fields.indexOf(field), 1, ...replacements);
+}
+
+function argumentOf(type: SchemaType): SchemaType {
+  return (type as { args: SchemaType[] }).args[0]!;
+}
+
+function removeMinimum(type: SchemaType): void {
+  delete (type as { min?: number }).min;
+}
+
+/** Accepts a further form of a value. */
+function allow(field: { type: SchemaType }, alternative: SchemaType): void {
+  field.type = { kind: 'union', members: [field.type, alternative] };
+}

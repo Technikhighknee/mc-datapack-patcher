@@ -28,6 +28,14 @@ export class DiagnosticLog {
     );
   }
 
+  /** Whether anything in one of the files already needs manual work. */
+  hasUnsupportedIn(files: readonly string[]): boolean {
+    return this.all.some(
+      ({ severity, file }) =>
+        severity === 'unsupported' && file !== undefined && files.includes(file),
+    );
+  }
+
   add(diagnostic: Diagnostic): void {
     const { severity, file, line, message } = diagnostic;
     const key = JSON.stringify([severity, file, line, message]);

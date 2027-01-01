@@ -1,7 +1,36 @@
 [
-  { "severity": "unsupported", "file": "data/removed/function/main.mcfunction", "line": 1, "message": "was removed together with the spawn chunks" },
-  { "severity": "unsupported", "file": "data/removed/function/main.mcfunction", "line": 2, "message": "was removed together with the spawn chunks" },
-  { "severity": "unsupported", "file": "data/removed/test_environment/loaded.json", "message": "was removed together with the spawn chunks" },
-  { "severity": "unsupported", "file": "data/removed/function/main.mcfunction", "line": 6, "message": "is not a type of block entity" },
-  { "severity": "unsupported", "file": "data/removed/function/main.mcfunction", "line": 4, "message": "is not a type of block entity" }
+  {
+    "severity": "warning",
+    "file": "data/removed/test_environment/loaded.json",
+    "message": "`bool_rules` is missing"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/removed/function/main.mcfunction",
+    "line": 1,
+    "message": "was removed together with the spawn chunks"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/removed/function/main.mcfunction",
+    "line": 2,
+    "message": "was removed together with the spawn chunks"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/removed/test_environment/loaded.json",
+    "message": "was removed together with the spawn chunks"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/removed/function/main.mcfunction",
+    "line": 6,
+    "message": "is not a type of block entity"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/removed/function/main.mcfunction",
+    "line": 4,
+    "message": "is not a type of block entity"
+  }
 ]

@@ -158,14 +158,14 @@ export class Workspace implements PatchContext {
   }
 
   private toResource(path: string, registry: string | undefined): ResourceFile | undefined {
-    for (const root of this.roots) {
+    for (const [layer, root] of this.roots.entries()) {
       const match = path.startsWith(root) && /^data\/([^/]+)\/(.+)$/.exec(path.slice(root.length));
       if (!match) continue;
       const [, namespace, location] = match as unknown as [string, string, string];
       const directory = registry ?? registryOf(location);
       if (!location.startsWith(`${directory}/`)) continue;
       const name = location.slice(directory.length + 1).replace(/\.[^./]+$/, '');
-      return { path, registry: directory, id: `${namespace}:${name}` };
+      return { path, registry: directory, id: `${namespace}:${name}`, layer };
     }
     return undefined;
   }
