@@ -32,6 +32,7 @@ const DEVIATIONS: Record<JsonDeviation, string> = {
   'unusual-separators': '`=` or `;` as separators',
   'trailing-commas': 'a comma after the last entry',
   'line-breaks': 'line breaks inside of quotes',
+  'escaped-apostrophes': "`\\\\'` instead of `'`",
   'trailing-content': 'something after the end of the data',
 };
 

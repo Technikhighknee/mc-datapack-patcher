@@ -27,15 +27,19 @@ const LENIENT: Tolerance = {
   registries: { until: '1.21.6' },
 };
 
+/** The JSON library of the game only rejects this if it is told to be strict. */
+const UNTIL_STRICT: Tolerance = {
+  resources: { until: '1.21.6' },
+  tags: { until: '1.21.6' },
+  registries: { until: '1.21.6' },
+};
+
 const TOLERANCES: Record<JsonDeviation, Tolerance> = {
   comments: LENIENT,
   'unusual-quotes': LENIENT,
   'unusual-separators': LENIENT,
-  'line-breaks': {
-    resources: { until: '1.21.6' },
-    tags: { until: '1.21.6' },
-    registries: { until: '1.21.6' },
-  },
+  'line-breaks': UNTIL_STRICT,
+  'escaped-apostrophes': UNTIL_STRICT,
   'trailing-content': { resources: { until: '1.21.2' }, tags: { until: '1.19' } },
   'trailing-commas': {},
 };

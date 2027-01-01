@@ -3,6 +3,7 @@ import {
   asNumber,
   type Change,
   type Command,
+  checksum,
   type DataObject,
   type DataValue,
   type Reporter,
@@ -129,7 +130,7 @@ function convertModifier(modifier: DataObject, usage: Usage): void {
 }
 
 function convertLootModifier(modifier: DataObject, { report }: Usage): void {
-  const id = uuidToModifierId(modifier.id) ?? idFromName(modifier, report);
+  const id = uuidToModifierId(modifier.id) ?? idFromContent(modifier, report);
   if (!id) {
     report.unsupported('An attribute modifier has no usable UUID. Give it an `id` manually.');
     return;
@@ -138,16 +139,23 @@ function convertLootModifier(modifier: DataObject, { report }: Usage): void {
   replaceProperties(modifier, [['id', id], ...entries]);
 }
 
-/** Loot functions could omit the UUID and received a random one for every item. */
-function idFromName(modifier: DataObject, report: Reporter): string | undefined {
-  if (modifier.id !== undefined || typeof modifier.name !== 'string') return undefined;
-  const path = modifier.name
+/**
+ * Loot functions could omit the UUID, and every item received a random one. The new id depends on
+ * everything that distinguishes the modifier. Otherwise, the pieces of an armor with a modifier of
+ * the same name would no longer add up.
+ */
+function idFromContent(modifier: DataObject, report: Reporter): string | undefined {
+  if (modifier.id !== undefined) return undefined;
+  const label = typeof modifier.name === 'string' ? modifier.name : '';
+  const name = /[a-z0-9]/i.test(label) ? label : String(modifier.attribute);
+  const path = name
+    .replace(/^minecraft:/, '')
     .toLowerCase()
     .replace(/[^a-z0-9_./-]+/g, '_')
     .replace(/^_+|_+$/g, '');
-  if (path === '') return undefined;
+  const id = `datapack_patcher:${path}_${checksum(JSON.stringify(modifier))}`;
   report.warning(
-    `The modifier "${modifier.name}" had a random UUID and now has the fixed id \`minecraft:${path}\`. Modifiers with equal ids do not stack.`,
+    `The modifier of \`${modifier.attribute}\` had a random UUID for every item and now has the fixed id \`${id}\`. If the same item receives it several times, it only counts once.`,
   );
-  return `minecraft:${path}`;
+  return id;
 }

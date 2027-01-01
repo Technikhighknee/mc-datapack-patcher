@@ -1088,8 +1088,13 @@ export class TypedEditor {
       : this.schema.placeOf('minecraft:entity');
   }
 
+  /** Selectors also occur in text components, so they have a name of their own for patches. */
   editSelector(text: string, usage: Usage, self?: DataPlace): string {
     if (!text.startsWith('@')) return text;
+    return this.edits.argument('selector', this.editSelectorOptions(text, usage, self), usage);
+  }
+
+  private editSelectorOptions(text: string, usage: Usage, self?: DataPlace): string {
     const selector = parseStructuredArgument(text);
     if (!selector.brackets) return text;
     const place = this.entityPlace(text, self);
@@ -1151,6 +1156,11 @@ export class TypedEditor {
         type = result.id;
         return result.isEmpty ? [] : [{ ...entry, value: negation + result.text }];
       }
+      // The excluded entities have another type now. An exact type already excludes them, and the
+      // game rejects selectors that exclude another type after it.
+      const isExcludedByType =
+        typed && type === typed.value.trim() && !this.editEntityType(type, usage).startsWith('#');
+      if (isExcludedByType) return [];
       if (result.isEmpty) return [{ ...entry, key: 'type', value: `!${result.id}` }];
       usage.report.unsupported(
         'This selector excludes entities by data that now depends on their type. Use `execute unless entity` with a separate selector.',

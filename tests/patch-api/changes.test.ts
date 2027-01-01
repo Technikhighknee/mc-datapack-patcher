@@ -593,7 +593,8 @@ describe('the type of an entity and its data', () => {
     ['summon pig ~ ~ ~ {Saddle:1b,Tags:["a"]}', 'summon minecraft:horse ~ ~ ~ {Tags:["a"]}'],
     ['summon pig ~ ~ ~ {Tags:["a"]}', 'summon pig ~ ~ ~ {Tags:["a"]}'],
     ['kill @e[nbt={Saddle:1b},type=pig,tag=a]', 'kill @e[type=minecraft:horse,tag=a]'],
-    ['kill @e[type=pig,nbt=!{Saddle:1b}]', 'kill @e[type=pig,type=!minecraft:horse]'],
+    ['kill @e[type=pig,nbt=!{Saddle:1b}]', 'kill @e[type=pig]'],
+    ['kill @e[type=pig,nbt=!{Saddle:1b,Age:1}]', 'kill @e[type=pig]'],
   ])('%s', (before, after) => {
     expect(migrate(before)).toBe(after);
   });
@@ -1227,8 +1228,8 @@ describe('data that a condition replaces', () => {
 });
 
 test('a type and the data of a selector can change together', () => {
-  const change = { at: reference('entity_type'), rename: { pig: 'hog' } };
+  const change = { at: reference('entity_type'), rename: { pig: 'cow' } };
   const { command, messages } = migrateCommand(change, 'kill @e[type=pig,nbt=!{OnGround:1b}]');
-  expect(command).toBe('kill @e[type=hog,nbt=!{OnGround:1b}]');
+  expect(command).toBe('kill @e[type=cow,nbt=!{OnGround:1b}]');
   expect(messages).toEqual([]);
 });

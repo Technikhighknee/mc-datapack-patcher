@@ -1,5 +1,6 @@
 import {
   applyChanges,
+  customOperation,
   type DataValue,
   definePatch,
   reference,
@@ -18,6 +19,7 @@ import { LOOT_CHANGES } from './loot-tables.ts';
 import { convertParticleJson } from './particles.ts';
 import { convertRecipe } from './recipes.ts';
 import { toJson } from './snbt.ts';
+import { convertStrongEffects } from './strong-effects.ts';
 import { unwrapNumberProvider } from './worldgen.ts';
 
 const flatten = (list: DataValue[]): DataValue[] =>
@@ -87,6 +89,10 @@ export default definePatch({
         },
       },
     ]),
+    customOperation(
+      'Players jump, levitate and dig as before with effect levels above 127',
+      convertStrongEffects,
+    ),
     convertCommands,
     updateJson({
       title: 'Convert recipe results to item stacks',

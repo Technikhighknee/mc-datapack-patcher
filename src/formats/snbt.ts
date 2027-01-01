@@ -107,6 +107,15 @@ export function parseSnbt(text: string): DataValue {
   return value;
 }
 
+export function isSnbt(text: string): boolean {
+  try {
+    parseSnbt(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function stringifySnbt(value: DataValue): string {
   if (value instanceof Literal) return value.text;
   if (value === null) throw new Error('SNBT cannot represent null');

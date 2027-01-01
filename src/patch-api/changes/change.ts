@@ -171,6 +171,12 @@ export function applyChanges(changes: readonly Change[]): Operation {
       references.set(registry, [...(references.get(registry) ?? []), change]);
     }
   }
+  const argumentChanges = new Map<string, Change[]>();
+  for (const change of changes) {
+    for (const parser of new Set(placesOf(change, 'argument').map((place) => place.parser))) {
+      argumentChanges.set(parser, [...(argumentChanges.get(parser) ?? []), change]);
+    }
+  }
   const expectations = new Set(
     changes.flatMap((change) => placesOf(change, 'tolerated').map(({ expected }) => expected)),
   );
@@ -246,11 +252,10 @@ export function applyChanges(changes: readonly Change[]): Operation {
           objectChanges.find(({ ifUnknown }) => ifUnknown && Object.hasOwn(ifUnknown, key))
             ?.ifUnknown?.[key],
         argument: (parser, text, usage) =>
-          changes
-            .filter((change) =>
-              placesOf(change, 'argument').some((place) => place.parser === parser),
-            )
-            .reduce((result, { rewrite }) => rewrite?.(result, usage) ?? result, text),
+          (argumentChanges.get(parser) ?? []).reduce(
+            (result, { rewrite }) => rewrite?.(result, usage) ?? result,
+            text,
+          ),
         pathKey: (key, owners, usage) =>
           objectChanges.reduce((name, change) => renamePathKey(change, name, owners, usage), key),
         pathValue(key, owners) {

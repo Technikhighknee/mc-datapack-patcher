@@ -56,6 +56,7 @@ Both create a `PatchCollection`, which rejects invalid metadata, conflicting pat
 | `repair-mistakes.ts` | Optional properties, blocks, entities, biomes and structures that the game ignored if they did not exist |
 | `repair-mistakes.ts` | Values outside of their limits, for which the game used a default until 26.1.2 |
 | `broken-content.ts` | Missing files that commands use, and invalid files that would prevent the world from loading |
+| `verify-commands.ts` | Commands that name something missing. The official command trees tell which versions look it up when they load a function |
 
 The version in which the game became strict is part of each repair and was measured on the official servers.
 

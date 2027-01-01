@@ -49,6 +49,13 @@ export class References {
     return this.registries.has(name, full);
   }
 
+  /** Whether the game provides the entry in any version. */
+  isKnown(registry: string, id: string): boolean {
+    const name = id.startsWith('#') ? `tags/${registry}` : registry;
+    const full = withNamespace(id.replace(/^#/, ''));
+    return full.startsWith('minecraft:') && this.registries.isKnownInAnyVersion(name, full);
+  }
+
   /**
    * What was probably meant by an identifier that does not exist. This only corrects obvious
    * typing errors: one letter differs, and nothing else has a similar name.

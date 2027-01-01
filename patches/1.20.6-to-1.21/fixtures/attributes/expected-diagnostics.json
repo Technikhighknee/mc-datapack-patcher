@@ -8,6 +8,6 @@
   {
     "severity": "warning",
     "file": "data/attributes/item_modifier/random.json",
-    "message": "had a random UUID and now has the fixed id `minecraft:bonus_speed`"
+    "message": "The modifier of `minecraft:generic.movement_speed` had a random UUID for every item and now has the fixed id `datapack_patcher:bonus_speed_75650d20`. If the same item receives it several times, it only counts once."
   }
 ]

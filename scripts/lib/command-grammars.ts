@@ -5,8 +5,8 @@ interface ReportNode {
   type: 'root' | 'literal' | 'argument';
   parser?: string;
   properties?: Record<string, unknown>;
-  /** Since 26.4, the parser and its properties are nested. */
-  argument?: { type: string; properties?: Record<string, unknown> };
+  /** Since 26.4, the parser is next to its properties, and some of them have other names. */
+  argument?: { type: string } & Record<string, unknown>;
   executable?: boolean;
   redirect?: string[];
   children?: Record<string, ReportNode>;
@@ -17,6 +17,19 @@ const RENAMED_PARSERS: Record<string, string> = {
   // Until 1.13.2. It always reads a compound, as in `summon` and `data merge`.
   'minecraft:nbt': 'minecraft:nbt_compound_tag',
 };
+
+/** Returns the properties of an argument in the form that they had before 26.4. */
+function propertiesOf({ properties, argument }: ReportNode): Record<string, unknown> | undefined {
+  if (!argument) return properties;
+  const { type: _, players_only, single_result, multiple, ...others } = argument;
+  const renamed = {
+    ...others,
+    ...(players_only === undefined ? {} : { type: players_only ? 'players' : 'entities' }),
+    ...(single_result === undefined ? {} : { amount: single_result ? 'single' : 'multiple' }),
+    ...(multiple === undefined ? {} : { amount: multiple ? 'multiple' : 'single' }),
+  };
+  return Object.keys(renamed).length > 0 ? renamed : undefined;
+}
 
 /**
  * Adds the command trees of further versions. Nodes that occur more than once, in any version,
@@ -37,7 +50,7 @@ export function addGrammars(
     const combined: GrammarNode = [
       node.type[0] as 'r' | 'l' | 'a',
       parser === undefined ? 0 : (RENAMED_PARSERS[parser] ?? parser),
-      node.properties ?? node.argument?.properties ?? 0,
+      propertiesOf(node) ?? 0,
       node.executable ? 1 : 0,
       node.redirect?.[0] ?? 0,
       children,

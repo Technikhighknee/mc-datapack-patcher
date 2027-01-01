@@ -1,4 +1,12 @@
-import { type DataObject, type DataValue, isObject, Literal } from '#patch-api';
+import {
+  type DataObject,
+  type DataValue,
+  isObject,
+  isSnbt,
+  Literal,
+  type Reporter,
+  type Usage,
+} from '#patch-api';
 
 const COLORS =
   'black dark_blue dark_green dark_aqua dark_red dark_purple gold gray dark_gray blue green aqua red light_purple yellow white'.split(
@@ -26,7 +34,7 @@ export function normalizeText(text: DataValue): DataValue {
  * Corrects mistakes in a text component that the game used to tolerate. The result looks the same
  * as before: numbers become text, and invalid styles, which had no effect, are removed.
  */
-export function normalizeComponent(component: DataObject): void {
+export function normalizeComponent(component: DataObject, { report }: Pick<Usage, 'report'>): void {
   for (const property of TEXT_PROPERTIES) {
     const value = component[property];
     if (value !== undefined) component[property] = toText(value);
@@ -42,7 +50,7 @@ export function normalizeComponent(component: DataObject): void {
 
   if (component.color !== undefined && !isValidColor(component.color)) delete component.color;
   if (isObject(component.clickEvent)) normalizeClickEvent(component, component.clickEvent);
-  if (isObject(component.hoverEvent)) normalizeHoverEvent(component, component.hoverEvent);
+  if (isObject(component.hoverEvent)) normalizeHoverEvent(component, component.hoverEvent, report);
 
   if (component.extra !== undefined) component.extra = normalizeText(component.extra);
   if (component.separator !== undefined) component.separator = normalizeText(component.separator);
@@ -66,7 +74,7 @@ function normalizeClickEvent(component: DataObject, event: DataObject): void {
   }
 }
 
-function normalizeHoverEvent(component: DataObject, event: DataObject): void {
+function normalizeHoverEvent(component: DataObject, event: DataObject, report: Reporter): void {
   const content = event.contents ?? event.value;
   if (!isKnownAction(event.action, HOVER_ACTIONS) || content === undefined || content === null) {
     delete component.hoverEvent;
@@ -79,6 +87,14 @@ function normalizeHoverEvent(component: DataObject, event: DataObject): void {
     }
   }
   const { contents } = event;
+  // The game showed the item without data that it could not read.
+  const tag = isObject(contents) ? contents.tag : undefined;
+  if (event.action === 'show_item' && typeof tag === 'string' && !isMacro(tag) && !isSnbt(tag)) {
+    delete (contents as DataObject).tag;
+    report.repaired(
+      `The item data \`${tag}\` is invalid, so the game showed the item without it. Now it would reject the whole text, so the data was removed.`,
+    );
+  }
   if (event.action === 'show_entity' && isObject(contents) && contents.name !== undefined) {
     contents.name = normalizeText(contents.name);
   }

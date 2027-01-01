@@ -6,7 +6,6 @@ import {
   updateCommands,
   withoutDefaultNamespace,
 } from '#patch-api';
-import { STRONG_EFFECT_MESSAGE } from './effects.ts';
 import { RENAMED_ITEMS } from './identifiers.ts';
 import { convertParticleOptions, optionCount } from './particles.ts';
 import { isMacro, stringifySnbt } from './snbt.ts';
@@ -20,7 +19,7 @@ const ATTRIBUTE_OPERATIONS: Record<string, string> = {
 /** Words and options of commands that are not data of the game. */
 export const convertCommands = updateCommands({
   title: 'Convert attribute operations, particle options, the slot `horse.armor` and statistics',
-  commands: ['attribute', 'effect', 'item', 'loot', 'particle', 'scoreboard'],
+  commands: ['attribute', 'item', 'loot', 'particle', 'scoreboard'],
   update: (command, location) =>
     convertCommand(command, { ...location, isPattern: false, hasFile: () => false, parents: [] }),
 });
@@ -31,11 +30,6 @@ function convertCommand({ name, args }: Command, usage: Usage): void {
       if (args[2] === 'modifier' && args[3] === 'add') {
         const operation = args.at(-1)!;
         args[args.length - 1] = ATTRIBUTE_OPERATIONS[operation] ?? operation;
-      }
-      break;
-    case 'effect':
-      if (args[0] === 'give' && (asNumber(new Literal(args[4] ?? '')) ?? 0) > 127) {
-        usage.report.unsupported(STRONG_EFFECT_MESSAGE);
       }
       break;
     case 'particle':

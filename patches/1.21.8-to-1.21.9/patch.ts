@@ -9,9 +9,9 @@ import {
   type,
   updateCommands,
 } from '#patch-api';
-import { removeUnknownBlockEntity } from './block-entity-data.ts';
 import { convertInitialDensity } from './noise-settings.ts';
 import { addPitch } from './spawn-rotation.ts';
+import { removeUnknownTypes } from './unknown-types.ts';
 import { changeAllBorders, findDimensions } from './world-border.ts';
 
 const REMOVED_GAME_RULE = 'spawnChunkRadius';
@@ -37,7 +37,6 @@ export default definePatch({
     '`/summon` now fails for monsters if the difficulty is Peaceful.',
     'The world border is changed in all dimensions of the game and of your datapack, but not in dimensions of other datapacks.',
     'If `/worldborder center` uses relative coordinates, it is assumed that the command runs in the Overworld.',
-    'Items with an unknown entity type in the `entity_data` component are now rejected and are not reported.',
     'Overrides of vanilla resources do not receive the changed content, such as the skylight of the End.',
   ],
   operations: [
@@ -83,10 +82,10 @@ export default definePatch({
         rename: { angle: 'yaw' },
       },
       {
-        title: 'Unknown types in the component `block_entity_data` are no longer ignored',
+        title: 'Unknown types in `block_entity_data` and `entity_data` are no longer ignored',
         at: components(),
-        updateComponents: removeUnknownBlockEntity,
-        mentions: ['block_entity_data'],
+        updateComponents: removeUnknownTypes,
+        mentions: ['block_entity_data', 'entity_data'],
       },
     ]),
     updateCommands({

@@ -1,0 +1,26 @@
+[
+  {
+    "severity": "repaired",
+    "file": "data/missing-entries/function/main.mcfunction",
+    "line": 2,
+    "message": "The advancement `missing-entries:unknown` does not exist, so this command always failed. Since 26.4, the game does not load a function with such a command, so it is a comment now. To use the command, correct `missing-entries:unknown`."
+  },
+  {
+    "severity": "repaired",
+    "file": "data/missing-entries/function/main.mcfunction",
+    "line": 3,
+    "message": "The recipe `missing-entries:unknown` does not exist, so this command always failed. Since 26.4, the game does not load a function with such a command, so it is a comment now. To use the command, correct `missing-entries:unknown`."
+  },
+  {
+    "severity": "repaired",
+    "file": "data/missing-entries/function/main.mcfunction",
+    "line": 4,
+    "message": "The structure tag `#missing-entries:unknown` does not exist, so this command always failed. Since 26.4, the game does not load a function with such a command, so it is a comment now. To use the command, correct `#missing-entries:unknown`."
+  },
+  {
+    "severity": "repaired",
+    "file": "data/missing-entries/function/main.mcfunction",
+    "line": 5,
+    "message": "The recipe `missing-entries:unknown` does not exist, so this command always failed. Since 26.4, the game does not load a function with such a command, so it was replaced by a function that fails as well. To use the command, correct `missing-entries:unknown`."
+  }
+]

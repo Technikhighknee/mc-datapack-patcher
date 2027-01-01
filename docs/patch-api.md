@@ -43,6 +43,7 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 | `reference('sound_event')` | Identifiers of a registry. Use `tags/block` for tags |
 | `item()` | The `tag` of any item, before it became components in 1.20.5 |
 | `argument('item_predicate')` | Command arguments whose syntax changed, by the name of their parser |
+| `argument('selector')` | Selectors such as `@e[type=pig]`, in commands and in text components |
 | `embedded('text-component')` | Strings with other content, such as JSON text in `CustomName`. Use `unwrap` |
 | `tolerated('boolean')` | Values in JSON files that only older versions accept, such as `"true"`. They are corrected |
 

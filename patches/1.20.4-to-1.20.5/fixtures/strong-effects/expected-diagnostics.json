@@ -1,0 +1,38 @@
+[
+  {
+    "severity": "info",
+    "file": "data/strong-effects/functions/main.mcfunction",
+    "line": 18,
+    "message": "Minecraft 1.20.4 read the effect level -1 in data as 0, and now it would be very strong. It is 0 now, so nothing changes."
+  },
+  {
+    "severity": "info",
+    "file": "data/strong-effects/functions/main.mcfunction",
+    "line": 19,
+    "message": "Minecraft 1.20.4 read the effect level -56 in data as 0, and now it would be very strong. It is 0 now, so nothing changes."
+  },
+  {
+    "severity": "info",
+    "file": "data/strong-effects/functions/main.mcfunction",
+    "line": 20,
+    "message": "Minecraft 1.20.4 read the effect level -56 in data as 0, and now it would be very strong. It is 0 now, so nothing changes."
+  },
+  {
+    "severity": "warning",
+    "file": "data/strong-effects/functions/main.mcfunction",
+    "line": 2,
+    "message": "Until 1.20.4, level 200 of `jump_boost` prevented players from jumping. Now players would jump very high with it, so attributes replace it for the same time. Meanwhile, players have the effect `unluck` instead of `jump_boost`."
+  },
+  {
+    "severity": "warning",
+    "file": "data/strong-effects/functions/main.mcfunction",
+    "line": 3,
+    "message": "Until 1.20.4, level 128 of `jump_boost` prevented players from jumping. Now players would jump very high with it, so attributes replace it for the same time. Meanwhile, players have the effect `unluck` instead of `jump_boost`."
+  },
+  {
+    "severity": "warning",
+    "file": "data/strong-effects/functions/main.mcfunction",
+    "line": 5,
+    "message": "Until 1.20.4, level 255 of `jump_boost` prevented damage from falling and hardly changed how players jump. Now players would jump very high with it, so attributes replace it for the same time. Meanwhile, players have the effect `unluck` instead of `jump_boost`."
+  }
+]

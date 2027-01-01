@@ -18,7 +18,14 @@ export {
   visitObjects,
 } from '../formats/data.ts';
 export { mapFunctionCommands } from '../formats/function-file.ts';
-export { stringifySnbt } from '../formats/snbt.ts';
+export { isSnbt, stringifySnbt } from '../formats/snbt.ts';
+export {
+  isValidSelector,
+  parseSelector,
+  renderSelector,
+  type Selector,
+  type SelectorOption,
+} from '../minecraft/selectors.ts';
 export {
   addPlayerLocation,
   checkEntity,
@@ -55,7 +62,7 @@ export {
 } from './command-argument.ts';
 export { type StoringCommand, splitAtStore } from './execute-store.ts';
 export type { CreateFunction, CreatePredicate } from './generated-files.ts';
-export type { CreateTag } from './generated-tags.ts';
+export { type CreateTag, checksum, defineTag } from './generated-tags.ts';
 export {
   createIdMapper,
   isKnownId,

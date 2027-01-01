@@ -16,6 +16,7 @@ export type JsonDeviation =
   | 'unusual-separators'
   | 'trailing-commas'
   | 'line-breaks'
+  | 'escaped-apostrophes'
   | 'trailing-content';
 
 export interface JsonParseOptions {
@@ -79,7 +80,9 @@ export function parseJson(text: string, options: JsonParseOptions = {}): JsonDoc
         if (digits === '') scanner.fail('invalid unicode escape');
         result += String.fromCharCode(Number.parseInt(digits, 16));
       } else {
-        const escaped = ESCAPES[scanner.current];
+        const isApostrophe = scanner.current === "'";
+        if (isApostrophe) deviations.add('escaped-apostrophes');
+        const escaped = isApostrophe ? "'" : ESCAPES[scanner.current];
         if (escaped === undefined) scanner.fail('invalid escape sequence');
         scanner.position++;
         result += escaped;

@@ -1,0 +1,8 @@
+[
+  {
+    "severity": "repaired",
+    "file": "data/unknown-entities/function/main.mcfunction",
+    "line": 1,
+    "message": "\"minecraft:unknown\" is not a type of entity, so the game ignored this `entity_data`. Now it rejects the whole item. The component was removed. If the data should have an effect, add it with the correct type, for example `minecraft:pig`."
+  }
+]

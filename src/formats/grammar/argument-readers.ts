@@ -1,3 +1,9 @@
+import {
+  findSelectorError,
+  type SelectorRules,
+  selectsOtherEntities,
+  selectsSeveral,
+} from '../../minecraft/selectors.ts';
 import { parseJson } from '../json.ts';
 import { findClosingQuote } from '../text-splitting.ts';
 
@@ -20,6 +26,7 @@ export interface TextRules {
   isJson: boolean;
   /** One character after a text component is ignored, as in `{"text":"a"}}`. */
   ignoresCharacterAfter: boolean;
+  selectors: SelectorRules;
 }
 
 /**
@@ -62,12 +69,14 @@ export function hasPlaceholder(text: string): boolean {
 }
 
 /** Reads one word that fulfils the condition, or that contains a macro placeholder. */
-function word(isValid: (text: string, properties: ArgumentProperties) => boolean): Reader {
-  return ({ text, start, properties }) => {
+function word(
+  isValid: (text: string, properties: ArgumentProperties, rules: TextRules) => boolean,
+): Reader {
+  return ({ text, start, properties, textRules }) => {
     const end = endOfWord(text, start);
     const value = text.slice(start, end);
     if (value === '') return [];
-    return hasPlaceholder(value) || isValid(value, properties) ? [end] : [];
+    return hasPlaceholder(value) || isValid(value, properties, textRules) ? [end] : [];
   };
 }
 
@@ -101,8 +110,12 @@ const identifier = word((value) => IDENTIFIER.test(value));
 const identifierOrTag = word((value) => IDENTIFIER.test(value.replace(/^#/, '')));
 const data = word((value) => !/^[{["']/.test(value) || isClosed(value));
 const resourceOrData = word((value) => isResourceOrData(value));
-const selector = word((value) =>
-  value.startsWith('@') ? /^@[a-z](?:\[[\s\S]*\])?$/.test(value) : !/[[\]{}]/.test(value),
+const selector = word((value, { amount, type }, { selectors }) =>
+  value.startsWith('@')
+    ? findSelectorError(value, selectors) === undefined &&
+      !(amount === 'single' && selectsSeveral(value)) &&
+      !(type === 'players' && selectsOtherEntities(value))
+    : value !== '*' && !/[[\]{}]/.test(value),
 );
 /** `stone[lit=true]{...}`: an identifier, pattern or tag with optional states, components and data. */
 const withOptions = word((value) => {
@@ -130,6 +143,13 @@ const simpleWord = word((value) => /^[0-9A-Za-z_\-.+]+$/.test(value));
 
 const integer = numberWord(/^-?\d+$/);
 const decimal = numberWord(NUMBER);
+/** `2.0000001` is 2 in this precision, and the limits apply to the rounded number. */
+const float = word((value, { min, max }) => {
+  const number = Math.fround(Number(value));
+  return (
+    NUMBER.test(value) && !(number < Number(min ?? -Infinity) || number > Number(max ?? Infinity))
+  );
+});
 const range = word((value) => {
   const [, minimum, maximum] = /^(.*?)(?:\.\.(.*))?$/.exec(value)!;
   const isBound = (bound: string) => bound === '' || NUMBER.test(bound);
@@ -202,7 +222,7 @@ function isTextComponent(value: string): boolean {
   if (!/^["{[]/.test(value)) return /^(?:true|false|null|-?\d+(?:\.\d+)?)$/.test(value);
   try {
     const { deviations } = parseJson(value);
-    return deviations.size === 0;
+    return [...deviations].every((deviation) => deviation === 'escaped-apostrophes');
   } catch {
     return false;
   }
@@ -211,7 +231,7 @@ function isTextComponent(value: string): boolean {
 const READERS: Record<string, Reader> = {
   'brigadier:bool': word((value) => value === 'true' || value === 'false'),
   'brigadier:double': decimal,
-  'brigadier:float': decimal,
+  'brigadier:float': float,
   'brigadier:integer': integer,
   'brigadier:long': integer,
   'brigadier:string': string,
@@ -234,7 +254,7 @@ const READERS: Record<string, Reader> = {
   'minecraft:entity_anchor': word((value) => value === 'eyes' || value === 'feet'),
   'minecraft:entity_summon': identifier,
   'minecraft:feature': resourceOrData,
-  'minecraft:float': decimal,
+  'minecraft:float': float,
   'minecraft:float_range': range,
   'minecraft:function': identifierOrTag,
   'minecraft:game_profile': selector,
@@ -263,7 +283,10 @@ const READERS: Record<string, Reader> = {
   'minecraft:resource_or_tag_key': identifierOrTag,
   'minecraft:rotation': words(2, coordinates),
   'minecraft:score_holder': word(
-    (value) => !value.startsWith('@') || /^@[a-z](?:\[[\s\S]*\])?$/.test(value),
+    (value, { amount }, { selectors }) =>
+      !value.startsWith('@') ||
+      (findSelectorError(value, selectors) === undefined &&
+        !(amount === 'single' && selectsSeveral(value))),
   ),
   // Slot ranges such as `container.*` are still allowed besides registered slot sources.
   'minecraft:slot_source': word((value) => /^[a-z_.]+\.\*$/.test(value) || isResourceOrData(value)),

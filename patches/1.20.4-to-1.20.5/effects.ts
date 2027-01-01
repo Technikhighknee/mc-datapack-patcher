@@ -1,10 +1,14 @@
-import { asNumber, type DataObject, type DataValue, type Usage, withNamespace } from '#patch-api';
+import {
+  asNumber,
+  type DataObject,
+  type DataValue,
+  Literal,
+  type Usage,
+  withNamespace,
+} from '#patch-api';
 import { fullId } from './identifiers.ts';
 import { reportOmittedDefault } from './omitted-defaults.ts';
 import { toInteger } from './snbt.ts';
-
-export const STRONG_EFFECT_MESSAGE =
-  'Effect levels above 127 no longer count as negative. Use an attribute instead, for example `generic.jump_strength` to prevent jumping, and check this effect.';
 
 const EFFECT_DEFAULTS: Record<string, number> = {
   amplifier: 0,
@@ -16,7 +20,21 @@ const EFFECT_DEFAULTS: Record<string, number> = {
 /** The format of effects did not change, but the game omits defaults. */
 export function convertEffect(effect: DataObject, usage: Usage): void {
   if (usage.isPattern) removeDefaults(effect, usage);
-  else if ((asNumber(effect.amplifier) ?? 0) < 0) usage.report.unsupported(STRONG_EFFECT_MESSAGE);
+  else if (effect.amplifier !== undefined) {
+    const level = readAsByte(effect.amplifier);
+    if (level >= 0) return;
+    effect.amplifier = 0;
+    usage.report.info(
+      `Minecraft 1.20.4 read the effect level ${level} in data as 0, and now it would be very strong. It is 0 now, so nothing changes.`,
+    );
+  }
+}
+
+/** Both versions only keep the last 8 bits of numbers. They ignore invalid ones such as `200b`. */
+function readAsByte(value: DataValue): number {
+  const number = asNumber(value) ?? 0;
+  const isInvalid = value instanceof Literal && /b$/i.test(value.text) && Math.abs(number) > 128;
+  return isInvalid ? 0 : (Math.trunc(number) << 24) >> 24;
 }
 
 function removeDefaults(effect: DataObject, usage: Usage): void {

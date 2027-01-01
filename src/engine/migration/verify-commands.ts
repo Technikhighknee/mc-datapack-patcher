@@ -2,7 +2,10 @@ import { commandBody } from '../../formats/command.ts';
 import type { CommandGrammar } from '../../formats/grammar/command-grammar.ts';
 import { skipsIncompleteCommands } from '../../minecraft/tolerances.ts';
 import { type CommandLocation, forEachCommandLine } from '../../patch-api/operations/commands.ts';
+import type { ResourceFile } from '../../patch-api/patch-context.ts';
+import type { CommandVerifier } from './command-verifier.ts';
 import type { DiagnosticLog } from './diagnostics.ts';
+import { describeRegistry, IsolatedCommands, wasMissingBefore } from './isolate-commands.ts';
 import type { Workspace } from './workspace.ts';
 
 const MAX_QUOTED_LENGTH = 60;
@@ -16,12 +19,12 @@ export type InvalidCommands = ReadonlySet<string>;
  */
 export function findInvalidCommands(
   workspace: Workspace,
-  grammar: CommandGrammar | undefined,
+  verifier: CommandVerifier | undefined,
 ): InvalidCommands {
   const invalid = new Set<string>();
-  if (!grammar) return invalid;
-  forEachVerifiedCommand(workspace, ({ body, position }) => {
-    if (grammar.findError(body)) invalid.add(position).add(body);
+  if (!verifier) return invalid;
+  forEachVerifiedCommand(workspace, verifier, ({ body, position }) => {
+    if (verifier.findProblem(body)) invalid.add(position).add(body);
   });
   return invalid;
 }
@@ -30,10 +33,11 @@ export function findInvalidCommands(
 export function reportInvalidSourceCommands(
   workspace: Workspace,
   version: string,
-  grammar: CommandGrammar | undefined,
+  verifier: CommandVerifier | undefined,
 ): void {
-  forEachVerifiedCommand(workspace, ({ body, location }) => {
-    const error = grammar?.findError(body);
+  if (!verifier) return;
+  forEachVerifiedCommand(workspace, verifier, ({ body, location }) => {
+    const error = verifier.findProblem(body);
     if (!error) return;
     const isFunctionCommand = location.line !== undefined && !location.isNested;
     const command = `\`${quote(body, error.position)}\``;
@@ -46,6 +50,17 @@ export function reportInvalidSourceCommands(
     const consequence = isFunctionCommand
       ? 'Otherwise, the function did not work before either.'
       : 'Otherwise, this command did not work before either.';
+    if (error.missing) {
+      const { id, isKnown, registry } = error.missing;
+      const advice =
+        isKnown || registry === 'particle_type'
+          ? 'Check that you selected the correct original version.'
+          : 'If a mod or another datapack provides it, you also need that for the new version.';
+      location.report.warning(
+        `Minecraft ${version} already rejects this command, because the ${describeRegistry(registry, id)} \`${id}\` does not exist: ${command}. ${advice} ${consequence}`,
+      );
+      return;
+    }
     location.report.warning(
       `Minecraft ${version} already rejects this command: ${command}. Check that you selected the correct original version. ${consequence}`,
     );
@@ -68,14 +83,16 @@ export function reportInsertedData(
   workspace: Workspace,
   grammar: CommandGrammar | undefined,
 ): void {
-  forEachVerifiedCommand(workspace, ({ body, location }) => {
-    if (!body.includes('$(')) return;
+  forEachCommandLine(workspace, (line, location) => {
+    const body = commandBody(line);
+    if (location.isCompared || !body.includes('$(')) return line;
     const [, command] = /(?:^|\brun )(\$\(\w+\))$/.exec(body) ?? [];
     const inserted = command ?? findInsertedData(body, grammar);
-    if (!inserted) return;
+    if (!inserted) return line;
     location.report.warning(
       `This macro inserts ${command ? 'a complete command' : 'data'} with \`${inserted}\`. The migration converts only what is written in the files of the datapack. If the inserted text comes from another datapack or is put together from parts, check that it is valid in the new version.`,
     );
+    return line;
   });
 }
 
@@ -104,28 +121,42 @@ export function disableCommandsThatBecameInvalid(
   diagnostics: DiagnosticLog,
   options: {
     version: string;
-    grammar: CommandGrammar | undefined;
+    verifier: CommandVerifier | undefined;
     invalidBefore: InvalidCommands;
   },
 ): void {
-  const { version, grammar, invalidBefore } = options;
-  forEachVerifiedCommand(workspace, ({ line, body, position, location, origin }) => {
+  const { version, verifier, invalidBefore } = options;
+  if (!verifier) return;
+  const isolated = new IsolatedCommands(version);
+  forEachVerifiedCommand(workspace, verifier, ({ body, position, location }) => {
+    const wasInvalid = invalidBefore.has(position) || invalidBefore.has(body);
+    isolated.plan(body, location, wasInvalid ? undefined : verifier.findProblem(body)?.missing);
+  });
+  forEachVerifiedCommand(workspace, verifier, ({ line, body, position, location, origin }) => {
     if (invalidBefore.has(position) || invalidBefore.has(body)) return;
-    const error = grammar?.findError(body);
+    const error = verifier.findProblem(body);
     if (!error) return;
+    if (error.missing && wasMissingBefore(error.missing)) {
+      if (location.line === undefined || location.isNested) return;
+      return isolated.replace(line, body, error.missing, location);
+    }
     const isReported = [location.file.path, origin].some((path) =>
       diagnostics.hasUnsupportedAt(path, location.line),
     );
     const isDisabled = location.line !== undefined && !location.isNested;
     if (isReported && !isDisabled) return;
+    const reason = error.missing
+      ? `, because the ${describeRegistry(error.missing.registry, error.missing.id)} \`${error.missing.id}\` does not exist`
+      : '';
     const consequence = isDisabled
       ? 'It is a comment now, because the game would not load the rest of the function.'
       : 'The patch does not cover it yet.';
     location.report[isReported ? 'warning' : 'unsupported'](
-      `Minecraft ${version} rejects this command: \`${quote(body, error.position)}\`. ${consequence}`,
+      `Minecraft ${version} rejects this command${reason}: \`${quote(body, error.position)}\`. ${consequence}`,
     );
     return isDisabled ? `# ${line.trimStart()}` : undefined;
   });
+  isolated.removeMovedLines(workspace);
 }
 
 interface VerifiedCommand {
@@ -142,12 +173,15 @@ interface VerifiedCommand {
 /** `visit` can return a line that replaces the command. */
 function forEachVerifiedCommand(
   workspace: Workspace,
+  verifier: CommandVerifier,
   // biome-ignore lint/suspicious/noConfusingVoidType: most visitors only look at the command
   visit: (command: VerifiedCommand) => string | undefined | void,
 ): void {
   const origins = workspace.origins;
   const counts = new Map<string, number>();
+  const overridden = findOverriddenFiles(workspace);
   forEachCommandLine(workspace, (line, location) => {
+    if (overridden.has(location.file.path) || !verifier.readsFile(location.file)) return line;
     const origin = origins.get(location.file.path) ?? location.file.path;
     const index = counts.get(origin) ?? 0;
     counts.set(origin, index + 1);
@@ -155,6 +189,24 @@ function forEachVerifiedCommand(
     const position = `${origin}#${index}`;
     return visit({ line, body: commandBody(line), position, origin, location }) ?? line;
   });
+}
+
+/** The game does not read a file if an active overlay contains one with the same name. */
+function findOverriddenFiles(workspace: Workspace): Set<string> {
+  const active = new Map<string, ResourceFile>();
+  const overridden = new Set<string>();
+  for (const file of workspace.resources()) {
+    const key = `${file.registry} ${file.id}`;
+    const other = active.get(key);
+    if (!other) {
+      active.set(key, file);
+      continue;
+    }
+    const [lower, upper] = other.layer < file.layer ? [other, file] : [file, other];
+    overridden.add(lower.path);
+    active.set(key, upper);
+  }
+  return overridden;
 }
 
 /** Shows the command up to the rejected argument, like the messages of the game. */

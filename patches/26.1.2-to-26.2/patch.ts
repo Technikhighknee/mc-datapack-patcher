@@ -10,6 +10,7 @@ import {
   type,
 } from '#patch-api';
 import { convertEntityPredicate } from './entity-predicates.ts';
+import { keepExactOption } from './selectors.ts';
 import { spellColor } from './team-colors.ts';
 import { convertFeature, convertWeirdScaledSampler } from './world-generation.ts';
 
@@ -53,6 +54,12 @@ export default definePatch({
         title: 'Team colors must be written with underscores',
         at: argument('color'),
         rewrite: spellColor,
+      },
+      {
+        title: 'An exact `type` or `team` cannot follow other ones in a selector',
+        at: argument('selector'),
+        rewrite: keepExactOption,
+        mentions: ['type', 'team'],
       },
       {
         title: 'Settings of features are no longer hard-coded, and dripstone became speleothem',

@@ -22,6 +22,7 @@ import { convertInstrument } from './instruments.ts';
 import { LOCK_CHANGES } from './locks.ts';
 import { replaceEmptyLootTable } from './loot-command.ts';
 import { convertRecipe } from './recipes.ts';
+import { removeInvalidSelector } from './text.ts';
 import { WORLD_GENERATION_CHANGES } from './world-generation.ts';
 
 const REPLACED_RECIPES = ['crafting_special_shulkerboxcoloring', 'crafting_special_suspiciousstew'];
@@ -45,7 +46,6 @@ export default definePatch({
     'Containers can only be locked with the exact text component of the key. Keys whose name has a color or another format no longer open them.',
     'Features that were placed with `carving_mask` appear in random blocks of caves instead of all of them.',
     'Overrides of the vanilla sheep loot tables are not adapted to the new dispatch through `entities/sheep`.',
-    'Invalid selectors in text components now prevent a function from loading and are not detected.',
     'Leash knots, fishing bobbers and lightning bolts can no longer be ridden with `/ride`. These commands are not detected.',
   ],
   operations: [
@@ -92,6 +92,12 @@ export default definePatch({
         at: components(),
         updateComponents: convertInstrument,
         mentions: ['instrument'],
+      },
+      {
+        title: 'Text components cannot contain invalid selectors',
+        at: type('TextObject'),
+        update: removeInvalidSelector,
+        mentions: ['selector'],
       },
       {
         title: 'The component `fire_resistant` is called `damage_resistant`',

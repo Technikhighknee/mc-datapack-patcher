@@ -1,0 +1,8 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/selectors/function/main.mcfunction",
+    "line": 11,
+    "message": "This selector never finds anything, because it requires and excludes the team `red`."
+  }
+]

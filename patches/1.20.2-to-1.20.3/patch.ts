@@ -37,7 +37,6 @@ export default definePatch({
   ],
   limitations: [
     'Text components that are assembled in a data storage or inserted by a function macro are not checked for mistakes that the game now rejects.',
-    'Invalid item data in the `show_item` hover event now makes the whole text invalid. This is not detected.',
     'Item predicates that compare names set by the loot function `set_name` can fail, because the game writes these names in a different form.',
     'Entities such as boats, minecarts and TNT now show their `CustomName` when players look at them. This is not reported.',
     'The limit of the game rule `maxCommandChainLength` is reached earlier, and `maxCommandForkCount` is a new limit. This is only reported if your datapack sets the first one.',

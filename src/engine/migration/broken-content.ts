@@ -255,6 +255,14 @@ function replaceMissingReferencesInFiles(
     );
     return createResource(context, registry, 'nothing', neutralContent(registry, step.to));
   });
+  // Functions look up their files for a longer time, so only the disabled ones are new to them.
+  const inFunctions = { files: isFunction, text: /\b(?:predicate|loot|modify)\b/ };
+  replaceReferences(context, inFunctions, (registry, id, { report }) => {
+    const isDisabled = disabled.has(referenceTo({ registry, id: withNamespace(id) }));
+    if (NEUTRAL_FILES[registry] && isDisabled)
+      missing.define(registry, id, report, 'this function');
+    return id;
+  });
   const references = References.of(context, step.to, new Set(disabled.keys()));
   if (!references) return;
   for (const { path } of context.resources('advancement')) {

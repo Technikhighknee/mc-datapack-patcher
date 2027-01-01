@@ -22,6 +22,7 @@ import {
 import { repairArchive } from '../repair-archive.ts';
 import { defineMissingContent, disableInvalidContent, repairTags } from './broken-content.ts';
 import { composeOrigins, type FileChange, findChanges, type Origins } from './changes.ts';
+import { CommandVerifier } from './command-verifier.ts';
 import { type Diagnostic, DiagnosticLog } from './diagnostics.ts';
 import { activeRoots, disableInactiveContent } from './inactive-files.ts';
 import { prepareContent } from './prepare-content.ts';
@@ -199,9 +200,11 @@ function applyPatch(
   });
   let state: VerifiedState | undefined;
   try {
-    const invalidBefore = before?.invalidCommands ?? findInvalidCommands(workspace, source);
+    const invalidBefore =
+      before?.invalidCommands ??
+      findInvalidCommands(workspace, CommandVerifier.of(workspace, patch.from));
     if (!before) {
-      reportInvalidSourceCommands(workspace, patch.from, source);
+      reportInvalidSourceCommands(workspace, patch.from, CommandVerifier.of(workspace, patch.from));
       reportInsertedData(workspace, source);
     }
     const step = { from: patch.from, to: patch.to, isFirst: before === undefined };
@@ -223,12 +226,15 @@ function applyPatch(
     updateMetadata(workspace, patch);
     disableCommandsThatBecameInvalid(workspace, diagnostics, {
       version: patch.to,
-      grammar: target,
+      verifier: CommandVerifier.of(result, patch.to),
       invalidBefore,
     });
     const dataProblems = disableInvalidContent(workspace, result, known, step);
     reportNewProblems(workspace, dataProblems, known, { version: patch.to, diagnostics });
-    state = { invalidCommands: findInvalidCommands(workspace, target), dataProblems };
+    state = {
+      invalidCommands: findInvalidCommands(workspace, CommandVerifier.of(result, patch.to)),
+      dataProblems,
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     diagnostics.add({ severity: 'error', message: `The patch ${patch.id} failed: ${message}` });

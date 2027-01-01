@@ -56,6 +56,9 @@ export class CommandSyntaxError extends Error {
   }
 }
 
+/** How many further arguments or keywords one placeholder can contain. */
+const MAX_INSERTED_WORDS = 3;
+
 const NO_PROPERTIES: ArgumentProperties = {};
 
 /** Every operation looks at every command. The cache is emptied when it is full. */
@@ -161,6 +164,29 @@ export class CommandGrammar {
             ? [[argument], ...rest]
             : [[argument, ...first], ...others];
         }
+      }
+      // A placeholder can also insert several words, as in `execute $(target) run say hi`.
+      if (!/^\$\(\w+\)$/.test(word)) return undefined;
+      const rest = children
+        .map(([, child]) => skipInserted(child, end, MAX_INSERTED_WORDS))
+        .find((found) => found !== undefined);
+      const inserted = { parser: undefined, properties: NO_PROPERTIES, isFreeText: false };
+      const argument = { ...inserted, name: word, start: position, end };
+      return rest && [[argument, ...(rest[0] ?? [])], ...rest.slice(1)];
+    };
+
+    /** Continues at the same position after one or more further parts of the command. */
+    const skipInserted = (
+      node: number,
+      end: number,
+      count: number,
+    ): ParsedCommand[] | undefined => {
+      if (this.startsCommand(node)) return undefined;
+      for (const [, child] of this.nodes[this.next(node)]![5]) {
+        const rest =
+          continueAfter(child, end) ??
+          (count > 1 ? skipInserted(child, end, count - 1) : undefined);
+        if (rest) return rest;
       }
       return undefined;
     };
