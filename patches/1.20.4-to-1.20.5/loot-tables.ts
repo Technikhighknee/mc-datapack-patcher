@@ -1,12 +1,4 @@
-import {
-  type Change,
-  type ConvertPath,
-  type DataObject,
-  isObject,
-  isSameId,
-  type,
-  type Usage,
-} from '#patch-api';
+import { type Change, type DataObject, isObject, isSameId, type, type Usage } from '#patch-api';
 import { convertItemTag, HIDE_FLAGS } from './item-tag.ts';
 import { dependsOnNumberTypes, parseData, stringifySnbt, toFlags, toJson } from './snbt.ts';
 
@@ -18,15 +10,15 @@ const ATTRIBUTE_OPERATIONS: Record<string, string> = {
 
 /** Block entity data that the game copied to items, by the component that replaced it. */
 const COPIED_BLOCK_DATA: Record<string, string> = {
-  Bees: 'bees',
+  bees: 'bees',
   CustomName: 'custom_name',
   Items: 'container',
   Lock: 'lock',
   LootTable: 'container_loot',
   LootTableSeed: 'container_loot',
-  Patterns: 'banner_patterns',
-  SkullOwner: 'profile',
   note_block_sound: 'note_block_sound',
+  patterns: 'banner_patterns',
+  profile: 'profile',
   sherds: 'pot_decorations',
 };
 
@@ -154,34 +146,24 @@ const CUSTOM_DATA = /^"?minecraft:custom_data"?\.(?=.)/;
  * Splits `copy_nbt` into functions for block entity components, names and custom data. The game
  * rejects files with `copy_nbt`, so everything that can be converted is kept without the rest.
  */
-function convertCopyNbt(
-  lootFunction: DataObject,
-  { report }: Usage,
-  convertPath: ConvertPath,
-): DataObject[] {
+function convertCopyNbt(lootFunction: DataObject, { report }: Usage): DataObject[] {
   const { function: _name, source, ops, ...common } = lootFunction;
   const operations = Array.isArray(ops) ? ops.filter(isObject) : [];
   const context = isObject(source) && isSameId(source.type, 'context') ? source.target : source;
-  const kind =
-    isObject(source) && isSameId(source.type, 'storage')
-      ? { storage: String(source.source) }
-      : context === 'block_entity'
-        ? 'block'
-        : 'entity';
+  const isBlock = context === 'block_entity';
+  const isStorage = isObject(source) && isSameId(source.type, 'storage');
 
   const copied = new Set<string>();
   const customOperations: DataObject[] = [];
   let copiesName = false;
   for (const operation of operations) {
-    // The target is a path in an item, so it was already converted.
+    // Both are paths, so they were already converted.
     const { source: from, target: to } = {
       source: String(operation.source),
       target: String(operation.target),
     };
     const component =
-      kind === 'block' && Object.hasOwn(COPIED_BLOCK_DATA, from)
-        ? COPIED_BLOCK_DATA[from]
-        : undefined;
+      isBlock && Object.hasOwn(COPIED_BLOCK_DATA, from) ? COPIED_BLOCK_DATA[from] : undefined;
     if (
       component &&
       [`"minecraft:${component}"`, `"minecraft:block_entity_data".${from}`].some((path) =>
@@ -191,29 +173,22 @@ function convertCopyNbt(
     ) {
       copied.add(`minecraft:${component}`);
       // The name of ominous banners used to be a custom name and is now stored separately.
-      if (from === 'Patterns') {
+      if (from === 'patterns') {
         copied.add('minecraft:item_name').add('minecraft:hide_additional_tooltip');
       }
       continue;
     }
-    if (kind === 'entity' && from === 'CustomName' && to === '"minecraft:custom_name"') {
+    if (!isBlock && !isStorage && from === 'CustomName' && to === '"minecraft:custom_name"') {
       copiesName = true;
-      continue;
-    }
-    const path = convertPath(from, kind);
-    if (path === undefined) {
-      report.unsupported(
-        `This loot function does not copy \`${from}\` to \`${to}\` anymore, because the value has another structure now.`,
-      );
       continue;
     }
     if (to === '{}') {
       // Custom data is all that can be copied from a whole item or from other data.
-      const isItem = /(?:^|\.)components$/.test(path);
+      const isItem = /(?:^|\.)components$/.test(from);
       report.unsupported(
         `This loot function only copies custom data from \`${from}\`, and no other components such as names or enchantments. The game has no function for them.`,
       );
-      const data = isItem ? `${path}."minecraft:custom_data"` : path;
+      const data = isItem ? `${from}."minecraft:custom_data"` : from;
       customOperations.push({ ...operation, source: data, target: to });
       continue;
     }
@@ -223,7 +198,7 @@ function convertCopyNbt(
       );
       continue;
     }
-    customOperations.push({ ...operation, source: path, target: to.replace(CUSTOM_DATA, '') });
+    customOperations.push({ ...operation, target: to.replace(CUSTOM_DATA, '') });
   }
 
   const functions: DataObject[] = [];

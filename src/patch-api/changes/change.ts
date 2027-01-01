@@ -1,4 +1,11 @@
-import { cloneData, type DataObject, isObject, Literal, renameKey } from '../../formats/data.ts';
+import {
+  cloneData,
+  type DataObject,
+  type DataValue,
+  isObject,
+  Literal,
+  renameKey,
+} from '../../formats/data.ts';
 import { stringifySnbt } from '../../formats/snbt.ts';
 import { defineTag } from '../generated-tags.ts';
 import { withoutDefaultNamespace } from '../identifiers.ts';
@@ -10,6 +17,7 @@ import {
   type Alternatives,
   type KnownPath,
   type Successors,
+  type TextFormat,
   TypedEditor,
   type Usage,
   type ValueChange,
@@ -20,7 +28,8 @@ export type Place =
   | { kind: 'type'; name: string; description: string }
   | { kind: 'reference'; registry: string }
   | { kind: 'tolerated'; expected: 'boolean' | 'string' }
-  | { kind: 'argument'; parser: string };
+  | { kind: 'argument'; parser: string }
+  | { kind: 'embedded'; format: TextFormat };
 
 /** The data of an entity: when it is summoned, changed, selected or read. */
 export function entity(id: string): Place {
@@ -65,6 +74,11 @@ export function argument(parser: string): Place {
   return { kind: 'argument', parser };
 }
 
+/** Strings with other content, such as the JSON of a `text-component` in `CustomName`. */
+export function embedded(format: TextFormat): Place {
+  return { kind: 'embedded', format };
+}
+
 /** One change of Minecraft. Everything refers to the format of the source version. */
 export interface Change {
   title: string;
@@ -82,6 +96,15 @@ export interface Change {
   becomes?: Record<string, Successors>;
   /** Tags that the game no longer has, with their last content. Datapacks define them if needed. */
   define?: Record<string, readonly string[]>;
+  /** What is different although identifiers were renamed, for the closest replacements. */
+  difference?: string;
+  /**
+   * Returns the content of an `embedded` string that the game no longer writes as text. What is
+   * inside of the text was already converted.
+   */
+  unwrap?: (text: string, usage: Usage) => DataValue;
+  /** Whether text of the author looks like such a string, e.g. in storages and custom data. */
+  recognize?: (text: string) => boolean;
   /** Identifiers without a replacement, and what the author of the datapack can do. */
   removed?: Record<string, string>;
   /**
@@ -101,7 +124,7 @@ export interface Change {
    */
   paths?: Record<string, KnownPath>;
   /** Like `update` for objects that can become several ones, which replace them in their list. */
-  split?: (object: DataObject, usage: Usage, convertPath: ConvertPath) => DataObject[];
+  split?: (object: DataObject, usage: Usage) => DataObject[];
   /** What to tell about properties in command storages whose content is not known. */
   ifUnknown?: Record<string, string>;
   /** Changes the syntax of an argument. Its content was already converted. */
@@ -119,12 +142,6 @@ export interface Change {
   noteForPaths?: string;
 }
 
-/** Converts a data path in a property that does not tell what the path belongs to. */
-export type ConvertPath = (
-  path: string,
-  kind: 'entity' | 'block' | { storage: string },
-) => string | undefined;
-
 /** Applies changes wherever their places occur: in files, commands, selectors, paths and text. */
 export function applyChanges(changes: readonly Change[]): Operation {
   const objectChanges = changes.filter((change) => placesOf(change, 'type').length > 0);
@@ -138,6 +155,7 @@ export function applyChanges(changes: readonly Change[]): Operation {
     changes.flatMap((change) => placesOf(change, 'tolerated').map(({ expected }) => expected)),
   );
 
+  const unwrapping = changes.filter(({ unwrap }) => unwrap);
   const names = namesIn(changes);
   const defined = new Set<string>();
 
@@ -151,10 +169,7 @@ export function applyChanges(changes: readonly Change[]): Operation {
         object(value, alternatives, usage) {
           let objects: DataObject[] | undefined;
           for (const change of objectChanges) {
-            objects =
-              applyToObject(change, value, alternatives, usage, (path, kind) =>
-                editor.convertPath(path, kind, usage),
-              ) ?? objects;
+            objects = applyToObject(change, value, alternatives, usage) ?? objects;
           }
           return objects;
         },
@@ -167,7 +182,10 @@ export function applyChanges(changes: readonly Change[]): Operation {
           ),
         reportDoubts(key, owners, { report }) {
           for (const change of objectChanges) {
-            const isMeant = change.mentions?.includes(key) && needsExample(change, key);
+            const { movedEntries, ...known } = change.paths?.[key] ?? {};
+            const isMeant =
+              Object.keys(known).length > 0 ||
+              (change.mentions?.includes(key) && needsExample(change, key));
             if (isMeant && matches(change, owners) === 'maybe')
               report.warning(describeDoubt(change));
           }
@@ -178,8 +196,16 @@ export function applyChanges(changes: readonly Change[]): Operation {
               paths && findPath(paths, path) && matches(rest, owners) === 'yes',
           );
           const known = findPath(change?.paths ?? {}, path);
-          return known && (known.isExact ? known.entry : { advice: known.entry.advice });
+          if (!known || known.isExact) return known?.entry;
+          const { advice, entries } = known.entry;
+          return { ...(advice && { advice }), ...(entries && { entries }) };
         },
+        movedEntries: (key, owners) =>
+          objectChanges.flatMap((change) =>
+            change.paths?.[key]?.movedEntries && matches(change, owners) !== 'no'
+              ? change.paths[key].movedEntries
+              : [],
+          ),
         unknownKey: (key) =>
           objectChanges.find(({ ifUnknown }) => ifUnknown && Object.hasOwn(ifUnknown, key))
             ?.ifUnknown?.[key],
@@ -204,13 +230,20 @@ export function applyChanges(changes: readonly Change[]): Operation {
           const text = value instanceof Literal ? value.text : String(value);
           return expected === 'string' ? text : text.toLowerCase() === 'true';
         },
+        unwrap: (format, text, usage) =>
+          unwrapping.find(({ at }) => isFormat(at, format))?.unwrap?.(text, usage) ?? text,
+        unwraps: (format) => unwrapping.some(({ at }) => isFormat(at, format)),
+        recognize: (text) =>
+          unwrapping.flatMap((change) =>
+            change.recognize?.(text) ? placesOf(change, 'embedded') : [],
+          )[0]?.format,
         word: (value, types) =>
           objectChanges.reduce((word, change) => {
             const name = change.rename?.[word];
             return name !== undefined && matches(change, [types]) === 'yes' ? name : word;
           }, value),
         id(registry, id, { report }) {
-          for (const { rename, removed, define } of references.get(registry) ?? []) {
+          for (const { rename, removed, define, difference } of references.get(registry) ?? []) {
             const name = withoutDefaultNamespace(id);
             const entries = define && Object.hasOwn(define, name) ? define[name] : undefined;
             if (entries && !defined.has(`${registry}/${name}`)) {
@@ -220,11 +253,19 @@ export function applyChanges(changes: readonly Change[]): Operation {
             const message = removed?.[name];
             if (message) report.unsupported(message);
             const replacement = rename?.[name];
-            if (replacement) return id === name ? replacement : `minecraft:${replacement}`;
+            if (!replacement) continue;
+            if (difference) report.warning(difference);
+            return id === name ? replacement : `minecraft:${replacement}`;
           }
           return id;
         },
         unknownText(text, { report }) {
+          if (unwrapping.length > 0 && /^\s*"(?:\\.|[^"\\])*"\s*$/.test(text)) {
+            report.warning(
+              `Text components are no longer stored as JSON, so ${text} is displayed with its quotes. Remove them if this is a text component.`,
+            );
+            return;
+          }
           // Short names such as `boat` or `stick` are too common to mean the game.
           if (!/^(?:minecraft:)?[a-z_]+(?:[./][a-z_]+)+$|^minecraft:/.test(text)) return;
           const name = withoutDefaultNamespace(text);
@@ -250,24 +291,27 @@ export function applyChanges(changes: readonly Change[]): Operation {
 
 /** Matches text that mentions anything that changed. Undefined if this cannot be told. */
 function namesIn(changes: readonly Change[]): RegExp | undefined {
-  const names = changes.flatMap(({ mentions, update, updateComponents, split, ...change }) =>
-    (update ?? updateComponents ?? split) && !mentions
-      ? [undefined]
-      : [
-          ...[
-            change.rename,
-            change.removed,
-            change.values,
-            change.replaced,
-            change.becomes,
-            change.define,
-          ].flatMap((record) => Object.keys(record ?? {})),
-          ...(mentions ?? []),
-        ],
+  const names = changes.flatMap(
+    ({ mentions, update, updateComponents, split, rewrite, unwrap, ...change }) =>
+      (update ?? updateComponents ?? split ?? rewrite ?? unwrap) && !mentions
+        ? [undefined]
+        : [
+            ...[
+              change.rename,
+              change.removed,
+              change.values,
+              change.replaced,
+              change.becomes,
+              change.define,
+            ].flatMap((record) => Object.keys(record ?? {})),
+            ...(mentions ?? []),
+          ],
   );
   if (names.includes(undefined)) return undefined;
   const escaped = names.map((name) => name!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  return new RegExp(`(?<![A-Za-z0-9_])(?:${escaped.join('|')})(?![A-Za-z0-9_])`);
+  // Text with other content is quoted twice, as in `'"Hello"'`.
+  const quotes = changes.some(({ unwrap }) => unwrap) ? `|'\\s*"|\\\\"` : '';
+  return new RegExp(`(?<![A-Za-z0-9_])(?:${escaped.join('|')})(?![A-Za-z0-9_])${quotes}`);
 }
 
 /** Files that replace a renamed entry of the game must follow it. */
@@ -314,26 +358,29 @@ function applyToObject(
   value: DataObject,
   alternatives: Alternatives,
   usage: Usage,
-  convertPath: ConvertPath,
 ): DataObject[] | undefined {
   const certainty = matches(change, alternatives);
-  if (certainty === 'yes') return modify(change, value, usage, convertPath);
+  const isA = (type: string) => alternatives.every((types) => types.includes(type));
+  if (certainty === 'yes') return modify(change, value, { ...usage, isA });
   if (certainty !== 'maybe') return undefined;
   const copy = cloneData(value);
   if (!isObject(copy)) return undefined;
-  modify(change, copy, { ...usage, report: SILENT, createTag: () => '' }, convertPath);
+  const trial: Usage = {
+    ...usage,
+    report: SILENT,
+    createTag: () => '',
+    createFunction: () => '',
+    createPredicate: () => '',
+    runFirst: () => true,
+  };
+  modify(change, copy, trial);
   if (stringifySnbt(copy) !== stringifySnbt(value)) {
     (usage.onDoubt ?? usage.report.unsupported)(describeDoubt(change));
   }
   return undefined;
 }
 
-function modify(
-  change: Change,
-  value: DataObject,
-  usage: Usage,
-  convertPath: ConvertPath,
-): DataObject[] | undefined {
+function modify(change: Change, value: DataObject, usage: Usage): DataObject[] | undefined {
   let isUnsupported = false;
   const report: Reporter = {
     ...usage.report,
@@ -349,7 +396,7 @@ function modify(
     change.updateComponents(components, { ...usage, report });
     components.writeTo(value);
   }
-  const objects = change.split?.(value, { ...usage, report }, convertPath);
+  const objects = change.split?.(value, { ...usage, report });
   if (isUnsupported && usage.onLoss && before !== stringifySnbt(value)) usage.onLoss();
   if (isUnsupported) return objects;
   for (const [name, { convert }] of Object.entries(change.values ?? {})) {
@@ -379,6 +426,10 @@ function renamePathKey(change: Change, key: string, owners: Alternatives, usage:
   if (certainty !== 'yes') return key;
   if (change.noteForPaths) usage.report.warning(change.noteForPaths);
   return name ?? key;
+}
+
+function isFormat(at: Change['at'], format: TextFormat): boolean {
+  return [at].flat().some((place) => place.kind === 'embedded' && place.format === format);
 }
 
 function placesOf<Kind extends Place['kind']>({ at }: Change, kind: Kind) {

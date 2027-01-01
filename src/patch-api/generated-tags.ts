@@ -77,7 +77,7 @@ function describeEntries(entries: readonly string[]): string {
 }
 
 /** A short FNV-1a hash, which is the same everywhere. */
-function checksum(text: string): string {
+export function checksum(text: string): string {
   let hash = 0x811c9dc5;
   for (let index = 0; index < text.length; index++) {
     hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193);

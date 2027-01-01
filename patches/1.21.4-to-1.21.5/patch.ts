@@ -1,33 +1,20 @@
-import { definePatch, reportCommands, reportObjects, updateCommands, updateJson } from '#patch-api';
-import { keepTemporaryClouds } from './area-effect-clouds.ts';
+import { applyChanges, argument, definePatch, updateCommands, updateJson } from '#patch-api';
 import { clearPlacedContainers } from './containers.ts';
-import { convertDataPaths } from './data-paths.ts';
-import { convertEntityData } from './entity-data.ts';
-import { updateGameData } from './game-data.ts';
-import { convertItemArguments, convertItemComponents } from './item-components.ts';
+import { ENTITY_CHANGES } from './entities.ts';
+import { EQUIPMENT_CHANGES } from './equipment.ts';
+import { PREDICATE_CHANGES } from './predicates.ts';
 import {
-  convertEntityPredicates,
-  convertPotionCommand,
-  convertPotionEntities,
-  convertPotionTag,
-} from './predicates.ts';
-import {
-  convertAdvancementBackground,
   convertTrimMaterial,
   convertWolfVariant,
   moveTrimPatternsToRecipes,
-  renameVanillaResources,
+  RESOURCE_CHANGES,
+  reportCatTags,
   reportIncompleteSmithing,
-  reportRemovedResources,
   swapBiomeFeatures,
 } from './resources.ts';
 import { quoteNumberLikeStrings, removeEscapedSlashes } from './snbt-syntax.ts';
-import {
-  inlineTextComponents,
-  inlineTextInStorage,
-  keepBooleanArguments,
-} from './text-components.ts';
-import { convertTextEvents } from './text-events.ts';
+import { TEXT_CHANGES } from './text.ts';
+import { TOOLTIP_CHANGES } from './tooltips.ts';
 
 export default definePatch({
   summary:
@@ -45,14 +32,14 @@ export default definePatch({
     },
   ],
   limitations: [
-    'Text components are only converted where the game defines them and in storages. Text in custom data is reported. Values that macros insert, and commands that read a name into a storage to insert it into another command, must be checked manually.',
+    'Values that macros insert, and commands that read a name into a storage to insert it into another command, must be checked manually.',
     'Commands that place a container without data now clear it with `{}`, which also resets its name and lock if the same block already exists.',
-    'Some entities have other defaults if a field is missing: goats have both horns, piglins pick up items, and wind charges accelerate. Add these fields explicitly if they matter.',
+    'Entities that are summoned without equipment now drop equipment that they get later with a chance of 8.5 %, which was 0 % before.',
+    'Zombie villagers that are summoned without `VillagerData` no longer have a random profession.',
     'The entity predicate `stepping_on` now requires that the entity is on the ground. This is not reported.',
     'Fields that `/data remove` could not remove before, such as `CustomName`, `LootTable` or `Owner`, are now removed.',
     'Text components in `/bossbar`, `/scoreboard` and `/team` now resolve selectors, scores and data immediately.',
     'Block states in entity data that are an empty object are now invalid and not detected.',
-    'Field names of entities in storages are not converted, for example after copying a whole entity into a storage.',
     'Resource packs are not migrated. Textures of advancement backgrounds and wolf variants keep their location.',
   ],
   operations: [
@@ -65,79 +52,25 @@ export default definePatch({
       update: removeEscapedSlashes,
     }),
 
-    updateGameData({
-      title: 'Convert text components from JSON strings to data',
-      update: inlineTextComponents,
-    }),
-    updateGameData({
-      title: 'Convert text components in storages from JSON strings to data',
-      update: inlineTextInStorage,
-    }),
-    updateGameData({
-      title: 'Convert `clickEvent` to `click_event` and `hoverEvent` to `hover_event`',
-      update: convertTextEvents,
-    }),
-    updateGameData({
-      title: 'Write boolean arguments of translated text as strings in commands',
-      update: keepBooleanArguments,
-    }),
-
-    updateGameData({
-      title: 'Replace `show_in_tooltip` and other tooltip components with `tooltip_display`',
-      update: convertItemComponents,
-    }),
-    updateCommands({
-      title: 'Replace `show_in_tooltip` and other tooltip components in item arguments',
-      update: convertItemArguments,
-    }),
-
-    updateCommands({
-      title: 'Keep area effect clouds without `Duration` temporary',
-      commands: ['summon', 'execute'],
-      update: keepTemporaryClouds,
-    }),
-    updateCommands({
-      title: 'Split the entity type `potion` in commands',
-      update: convertPotionCommand,
-    }),
-    updateGameData({
-      title: 'Split the entity type `potion` in predicates and entity data',
-      update: convertPotionEntities,
-    }),
-    updateJson({
-      title: 'Split the entity type `potion` in tags',
-      in: 'tags/entity_type',
-      update: convertPotionTag,
-    }),
-    updateGameData({
-      title: 'Convert equipment, positions and renamed fields of entities',
-      update: convertEntityData,
-    }),
-    convertDataPaths(),
-    updateGameData({
-      title: 'Replace entity variants in predicates with components',
-      update: convertEntityPredicates,
-    }),
-
-    updateCommands({
-      title: 'Rename the item slot `horse.saddle` to `saddle`',
-      commands: ['item', 'execute', 'loot'],
-      update: (command) => {
-        command.args = command.args.map((argument) =>
-          argument === 'horse.saddle' ? 'saddle' : argument,
-        );
+    applyChanges([
+      ...TEXT_CHANGES,
+      ...TOOLTIP_CHANGES,
+      ...EQUIPMENT_CHANGES,
+      ...ENTITY_CHANGES,
+      ...PREDICATE_CHANGES,
+      ...RESOURCE_CHANGES,
+      {
+        title: 'The slot `horse.saddle` is called `saddle`',
+        at: [argument('item_slot'), argument('item_slots')],
+        rewrite: (slot) => (slot === 'horse.saddle' ? 'saddle' : slot),
+        mentions: ['horse.saddle'],
       },
-    }),
+    ]),
+
     updateCommands({
       title: 'Clear containers that `/setblock` and `/fill` place without data',
       commands: ['setblock', 'fill'],
       update: clearPlacedContainers,
-    }),
-
-    updateJson({
-      title: 'Remove `textures/` and `.png` from advancement backgrounds',
-      in: 'advancement',
-      update: convertAdvancementBackground,
     }),
     updateJson({
       title: 'Convert wolf variants to `assets` and `spawn_conditions`',
@@ -160,19 +93,6 @@ export default definePatch({
       in: 'worldgen/biome',
       update: swapBiomeFeatures,
     }),
-    ...renameVanillaResources,
-    ...reportRemovedResources,
-    reportCommands({
-      pattern: /\bentity\.wolf\.howl\b/,
-      message: 'The sound `entity.wolf.howl` was removed. Use another sound.',
-    }),
-    reportObjects({
-      in: undefined,
-      where: (object) =>
-        Object.values(object).some((value) =>
-          /^(?:minecraft:)?entity\.wolf\.howl$/.test(String(value)),
-        ),
-      message: 'The sound `entity.wolf.howl` was removed. Use another sound.',
-    }),
+    reportCatTags,
   ],
 });

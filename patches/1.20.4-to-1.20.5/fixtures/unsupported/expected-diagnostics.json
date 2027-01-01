@@ -60,11 +60,6 @@
   {
     "severity": "unsupported",
     "file": "data/unsupported/loot_tables/copy.json",
-    "message": "This loot function does not copy `Patterns[0].Color` to `\"minecraft:custom_data\".color` anymore"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/loot_tables/copy.json",
     "message": "This loot function does not copy `CustomName` to `\"minecraft:lore\"` anymore"
   },
   {

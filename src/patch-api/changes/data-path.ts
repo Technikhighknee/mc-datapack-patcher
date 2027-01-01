@@ -4,7 +4,13 @@ import { findClosingQuote } from '../../formats/text-splitting.ts';
 export type PathStep =
   | { kind: 'key'; key: string; text: string }
   /** `[0]`, `[]` or `[{...}]`. The text has no brackets. */
-  | { kind: 'index'; text: string; filter?: string }
+  | {
+      kind: 'index';
+      text: string;
+      filter?: string;
+      /** Set if the position tells what the entry means, as in `HandItems[1]`. */
+      position?: number;
+    }
   /** `{...}` after a key or at the start. */
   | { kind: 'filter'; filter: string };
 

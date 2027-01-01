@@ -8,8 +8,8 @@ execute if data entity @s Inventory[{Slot:1b}] run say slot
 execute as @a[nbt={Inventory:[{Slot:0b}],equipment:{chest:{id:"minecraft:elytra"}}}] run say elytra
 execute as @e[type=zombie,nbt={equipment:{head:{id:"minecraft:iron_helmet"}}}] run say helmet
 execute as @e[nbt={equipment:{mainhand:{id:"minecraft:bow"}}}] run say bow
-execute as @e[type=!minecraft:splash_potion,type=!minecraft:lingering_potion,nbt=!{equipment:{saddle:{id:"minecraft:saddle"}}}] run say none
-data merge entity @s {equipment:{mainhand:{id:"stick",count:1}}}
+execute as @e[type=!#datapack_patcher:potion,nbt=!{equipment:{saddle:{id:"minecraft:saddle"}}}] run say none
+function datapack_patcher:entities/data_1
 item replace entity @s saddle with saddle
 tellraw @a {"nbt":"equipment.mainhand.id","entity":"@s"}
 execute if entity @s[advancements={minecraft:adventure/use_lodestone=true}] run say lodestone

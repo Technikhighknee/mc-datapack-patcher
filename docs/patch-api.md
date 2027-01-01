@@ -43,6 +43,7 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 | `reference('sound_event')` | Identifiers of a registry. Use `tags/block` for tags |
 | `item()` | The `tag` of any item, before it became components in 1.20.5 |
 | `argument('item_predicate')` | Command arguments whose syntax changed, by the name of their parser |
+| `embedded('text-component')` | Strings with other content, such as JSON text in `CustomName`. Use `unwrap` |
 | `tolerated('boolean')` | Values in JSON files that only older versions accept, such as `"true"`. They are corrected |
 
 | Property | Meaning |
@@ -50,12 +51,15 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 | `rename` | New names of properties, identifiers or fixed values such as `killer` in `EntityTarget`. Files that replace a renamed entry of the game move with it |
 | `becomes` | Identifiers that became several ones, such as `boat`. Lists get all of them, selectors and predicates a tag. Where only one is possible, `update` of the object around it chooses, or the author |
 | `define` | Tags that the game no longer has, with their last content. A datapack that uses such a tag gets a file that defines it |
+| `difference` | What is different although an identifier was renamed, if the new one is only the closest replacement |
 | `removed` | Identifiers without a replacement, with advice for the author |
 | `values` | Properties whose values changed, such as numbers that became identifiers. `convert` is also used for `data modify ... set value`. Commands that read the value are reported with `advice`. With `path`, they read the value there instead, e.g. in `floats[0]`. With `isStructure`, paths into the value follow as well |
 | `update` | Changes an object in any other way. `isPattern` tells that it is only compared, as in `@e[nbt={...}]`, `isPartial` that it is merged into existing data, and `parents` what surrounds it |
 | `updateComponents` | Like `update` for `components()`, for changes that move data from one component to another |
 | `split` | Like `update` for entries of a list that can disappear or become several ones |
-| `paths` | New paths that `update` cannot tell, or advice if there is none |
+| `paths` | New paths that `update` cannot tell, or advice if there is none. See [lists that became properties](#lists-that-became-properties) |
+| `unwrap` | Returns the content of an `embedded` string, if the game stores it as data now |
+| `recognize` | Whether text in data of the author looks like such a string. It is converted with a warning |
 | `ifUnknown` | What to tell about properties in command storages whose content is not known |
 | `rewrite` | Changes the syntax of an argument. Its content was already converted |
 | `replaced` | Properties that `update` replaces, with advice for commands that address them on their own |
@@ -81,7 +85,43 @@ If several entries have to become a single reference, `createTag('item', ['#mine
 
 For `data get entity @s SelectedItem.tag.RepairCost`, the change is tried on `{RepairCost:$(example)}`. Where the placeholder ends up is the new path. Values of `data modify ... set value` are converted in the same way. `update` therefore has to keep values that are placeholders, which it needs for macros anyway.
 
+### Lists that became properties
+
+If a list with a fixed length became separate properties, state where its entries are:
+
+```ts
+paths: { HandItems: { entries: ['equipment.mainhand', 'equipment.offhand'] } },
+```
+
+`HandItems[0].id` becomes `equipment.mainhand.id`. A command that copies the whole list becomes a generated function that copies every entry, so storages of the author keep their structure.
+
+If a list still exists but lost some entries, describe them with `movedEntries`:
+
+```ts
+paths: {
+  Inventory: {
+    movedEntries: [
+      {
+        path: 'equipment.head',
+        identity: { Slot: new Literal('103b') },
+        canMatch: ({ id }) => id === undefined || String(id).endsWith('_helmet'),
+      },
+    ],
+  },
+},
+```
+
+Copies then append the entries with their old identity, and tests such as `@s[nbt={Inventory:[{id:"iron_helmet"}]}]` become a generated predicate that looks in all places.
+
+### More than one command
+
+Sometimes one command is not enough. `usage.runFirst('data remove entity @s equipment.head')` runs a command before the one that contains the data. It returns `false` if that is impossible, for example because the result of the command is stored. `runFirst` is undefined if the data is not written by such a command. `usage.createFunction` and `usage.createPredicate` add files and return their identifiers. Generated files are in the namespace `datapack_patcher`.
+
+### Conditions for changes
+
 State independent changes separately: if `update` reports an object as unsupported, the other parts of the same change are not applied to it.
+
+Use `isA('ArmorStand')` of the usage if a default only applies to one of several types.
 
 All changes describe the **source** version and are applied together, from the inside to the outside. Some commands do not tell what they belong to, such as `data merge entity @s {...}`. Then the properties decide: only area effect clouds have a `Particle`. If several entities are possible and not all of them changed, the author gets a report instead of a guess.
 

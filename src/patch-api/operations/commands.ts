@@ -3,6 +3,12 @@ import { type DataObject, type DataValue, visitObjects } from '../../formats/dat
 import { mapFunctionCommands } from '../../formats/function-file.ts';
 import type { CommandGrammar } from '../../formats/grammar/command-grammar.ts';
 import { mapEmbeddedData } from '../command-argument.ts';
+import {
+  type CreateFunction,
+  type CreatePredicate,
+  createPredicate,
+  functionsFor,
+} from '../generated-files.ts';
 import { type CreateTag, createTag } from '../generated-tags.ts';
 import { withoutDefaultNamespace } from '../identifiers.ts';
 import { mapNestedCommands, mayContainCommands } from '../nested-commands.ts';
@@ -19,6 +25,10 @@ export interface CommandLocation {
   report: Reporter;
   /** Creates a tag with several entries and returns a reference to it. */
   createTag: CreateTag;
+  /** Creates a function with several commands and returns its identifier. */
+  createFunction: CreateFunction;
+  /** Creates a predicate and returns its identifier. */
+  createPredicate: CreatePredicate;
 }
 
 /**
@@ -88,6 +98,7 @@ export function forEachCommandLine(
   const [majorFormat] = [context.sourceFormat].flat();
   const joinsLines = majorFormat! >= FIRST_FORMAT_WITH_JOINED_LINES;
   for (const file of context.resources()) {
+    const createFunction = functionsFor(context, file);
     if (file.path.endsWith('.mcfunction')) {
       const source = context.readText(file.path);
       const updated = mapFunctionCommands(
@@ -100,6 +111,8 @@ export function forEachCommandLine(
               line,
               report: context.reportAt(file.path, line),
               createTag: (...tag) => createTag(context, ...tag),
+              createFunction,
+              createPredicate: (...predicate) => createPredicate(context, ...predicate),
             },
             transform,
             context.grammars,
@@ -114,6 +127,8 @@ export function forEachCommandLine(
         file,
         report: context.reportAt(file.path),
         createTag: (...tag) => createTag(context, ...tag),
+        createFunction,
+        createPredicate: (...predicate) => createPredicate(context, ...predicate),
       };
       const updated = mapNestedCommands(json, (line) =>
         transformLine(line, location, transform, context.grammars),

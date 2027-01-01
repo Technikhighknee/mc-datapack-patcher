@@ -6,9 +6,11 @@ import {
   type Change,
   component,
   components,
+  embedded,
   entity,
   isObject,
   item,
+  Literal,
   reference,
   renameKey,
   type,
@@ -470,4 +472,216 @@ test('datapacks define a removed tag only if they use it', () => {
   expect(tagAfter('clear @s #flowers', { [tag]: { values: ['a:tulip', 'poppy'] } })).toEqual({
     values: ['minecraft:dandelion', 'a:tulip', 'poppy'],
   });
+});
+
+describe('lists that became properties', () => {
+  const versions: [string, string] = ['1.21.4', '1.21.5'];
+  const files = (command: string) => ({ 'data/a/function/x.mcfunction': command });
+  const generated = 'data/datapack_patcher/function/a/x_1.mcfunction';
+  const split: Omit<Change, 'title'> = {
+    at: [type('MobBase'), type('ArmorStand')],
+    update: (mob) => {
+      if (!Array.isArray(mob.HandItems)) return;
+      const [mainhand, offhand] = mob.HandItems;
+      mob.equipment = { ...(mainhand && { mainhand }), ...(offhand && { offhand }) };
+      delete mob.HandItems;
+    },
+    paths: { HandItems: { entries: ['equipment.mainhand', 'equipment.offhand'] } },
+  };
+
+  test.each([
+    ['data get entity @s HandItems[0].id', 'data get entity @s equipment.mainhand.id'],
+    ['data get entity @s HandItems[-1]', 'data get entity @s equipment.offhand'],
+    ['data remove entity @s HandItems[1]', 'data remove entity @s equipment.offhand'],
+  ])('%s', (command, expected) => {
+    expect(migrateCommand(split, command, versions)).toEqual({ command: expected, messages: [] });
+  });
+
+  test('copies of the whole list keep its structure', () => {
+    const command = 'data modify storage a:b items set from entity @s HandItems';
+    const { text, messages } = migrate(split, files(command), versions);
+    expect(text('data/a/function/x.mcfunction')).toBe('function datapack_patcher:a/x_1');
+    expect(text(generated)).toContain('entity @s equipment.mainhand');
+    expect(text(generated)).toContain('entity @s equipment.offhand');
+    expect(messages).toEqual([]);
+  });
+
+  test('a list that not all possible entities lost is reported', () => {
+    const command = 'data get entity @s HandItems[0]';
+    const result = migrateCommand({ ...split, at: type('MobBase') }, command, versions);
+    expect(result).toEqual({ command, messages: [expect.stringContaining('This may be')] });
+  });
+
+  test('commands that cannot handle a list are reported', () => {
+    const { command, messages } = migrateCommand(split, 'data get entity @s HandItems', versions);
+    expect(command).toBe('data get entity @s HandItems');
+    expect(messages).toEqual([expect.stringContaining('`equipment.mainhand`')]);
+  });
+
+  const moved: Omit<Change, 'title'> = {
+    at: entity('player'),
+    paths: {
+      Inventory: {
+        movedEntries: [
+          {
+            path: 'equipment.head',
+            identity: { Slot: new Literal('103b') },
+            canMatch: ({ id }) => id === undefined || String(id).endsWith('_helmet'),
+          },
+        ],
+      },
+    },
+  };
+
+  test('copies append entries that the list lost', () => {
+    const command = 'data modify storage a:b items set from entity @s Inventory';
+    const { text, messages } = migrate(moved, files(command), versions);
+    expect(text('data/a/function/x.mcfunction')).toBe('function datapack_patcher:a/x_1');
+    expect(text(generated)?.trim()).toBe(
+      [
+        command,
+        'execute if data entity @s equipment.head run data modify storage a:b items append value {Slot:103b}',
+        'execute if data entity @s equipment.head run data modify storage a:b items[-1] merge from entity @s equipment.head',
+      ].join('\n'),
+    );
+    expect(messages).toEqual([]);
+  });
+
+  test.each([
+    'execute if data entity @s Inventory[{id:"iron_helmet"}] run say hi',
+    'execute if entity @s[nbt={Inventory:[{id:"iron_helmet"}]}] run say hi',
+  ])('%s becomes a predicate for all places', (command) => {
+    const { text, messages } = migrate(moved, files(command), versions);
+    const [, id] =
+      /^execute if entity @s\[predicate=datapack_patcher:(\w+)\] run say hi$/.exec(
+        text('data/a/function/x.mcfunction') ?? '',
+      ) ?? [];
+    const predicate = JSON.parse(text(`data/datapack_patcher/predicate/${id}.json`) ?? '');
+    expect(
+      predicate.terms.map((term: { predicate: { nbt: string } }) => term.predicate.nbt),
+    ).toEqual(['{Inventory:[{id:"iron_helmet"}]}', '{equipment:{head:{id:"iron_helmet"}}}']);
+    expect(messages).toEqual([]);
+  });
+
+  test('tests for entries that the list still contains stay the same', () => {
+    const command = 'execute if data entity @s Inventory[{id:"stick"}] run say hi';
+    expect(migrateCommand(moved, command, versions)).toEqual({ command, messages: [] });
+  });
+});
+
+describe('commands before a changed command', () => {
+  const change: Omit<Change, 'title'> = {
+    at: entity('zombie'),
+    update: (zombie, { runFirst, report }) => {
+      if (!('HandItems' in zombie) || runFirst?.('data remove entity @s HandItems')) return;
+      if (runFirst) report.unsupported('Remove the items first.');
+    },
+  };
+  const merge = 'data merge entity @s {HandItems:[]}';
+
+  test.each([
+    [`execute as @e[type=zombie] run ${merge}`, 'execute as @e[type=zombie] run function'],
+    ['data merge entity @n[type=zombie] {HandItems:[]}', 'execute as @n[type=zombie] run function'],
+  ])('%s', (command, expected) => {
+    const path = 'data/a/function/x.mcfunction';
+    const { text, messages } = migrate(change, { [path]: command });
+    expect(text(path)).toBe(`${expected} datapack_patcher:a/x_1`);
+    expect(text('data/datapack_patcher/function/a/x_1.mcfunction')?.trim()).toBe(
+      `data remove entity @s HandItems\n${merge}`,
+    );
+    expect(messages).toEqual([]);
+  });
+
+  test('a command whose result is stored stays a single one', () => {
+    const command = `execute as @e[type=zombie] store success score a b run ${merge}`;
+    expect(migrateCommand(change, command)).toEqual({
+      command,
+      messages: ['Remove the items first.'],
+    });
+  });
+});
+
+describe('text that became data', () => {
+  const change: Omit<Change, 'title'> = {
+    at: embedded('text-component'),
+    unwrap: (text) => JSON.parse(text),
+    recognize: (text) => text.startsWith('{"text"'),
+  };
+  const migrateText = (command: string) => migrateCommand(change, command, ['1.21.4', '1.21.5']);
+
+  test.each([
+    [`give @s stick[custom_name='{"text":"a"}']`, 'give @s stick[custom_name={text:"a"}]'],
+    [`summon pig ~ ~ ~ {CustomName:'"a"'}`, 'summon pig ~ ~ ~ {CustomName:"a"}'],
+    [
+      `data modify entity @s CustomName set value '{"text":"a"}'`,
+      'data modify entity @s CustomName set value {text:"a"}',
+    ],
+    [
+      'data modify storage a:b c set string entity @s CustomName',
+      'data modify storage a:b c set from entity @s CustomName',
+    ],
+  ])('%s', (command, expected) => {
+    expect(migrateText(command)).toEqual({ command: expected, messages: [] });
+  });
+
+  test('data of the author that looks like text is converted with a warning', () => {
+    const { command, messages } = migrateText(`data modify storage a:b c set value '{"text":"a"}'`);
+    expect(command).toBe('data modify storage a:b c set value {text:"a"}');
+    expect(messages).toEqual([expect.stringContaining('looks like a text component')]);
+  });
+
+  test('a storage that is interpreted contains text', () => {
+    const { command, messages } = migrateText(
+      `data modify storage a:b c set value '"a"'\ntellraw @a {"nbt":"c","storage":"a:b","interpret":true}`,
+    );
+    expect(command).toContain('data modify storage a:b c set value "a"\n');
+    expect(messages).toEqual([]);
+  });
+});
+
+describe('where conditions and loot functions read data', () => {
+  test('a condition tells the type of the entity', () => {
+    const change = { at: entity('phantom'), rename: { Size: 'size' } };
+    const command = (id: string, name: string) =>
+      `execute if entity @s[type=${id}] run data get entity @s ${name}`;
+    const versions = ['1.21.4', '1.21.5'];
+    for (const [id, name] of [
+      ['slime', 'Size'],
+      ['phantom', 'size'],
+    ] as const) {
+      const result = migrateCommand(change, command(id, 'Size'), versions);
+      expect(result).toEqual({ command: command(id, name), messages: [] });
+    }
+  });
+
+  test.each([
+    ['this', 'custom_particle'],
+    [{ type: 'context', target: 'this' }, 'custom_particle'],
+    ['block_entity', 'Particle'],
+    [{ type: 'storage', source: 'a:b' }, 'Particle'],
+  ])('copies of custom data from %j', (source, expected) => {
+    const path = 'data/a/item_modifier/x.json';
+    const copy = {
+      function: 'minecraft:copy_custom_data',
+      source,
+      ops: [{ source: 'Particle', target: 'a', op: 'replace' }],
+    };
+    const change = { at: entity('area_effect_cloud'), rename: { Particle: 'custom_particle' } };
+    const { text } = migrate(change, { [path]: copy });
+    expect(JSON.parse(text(path)!).ops[0].source).toBe(expected);
+  });
+});
+
+test('the closest replacement of an identifier is reported', () => {
+  const change = {
+    at: reference('sound_event'),
+    rename: { 'entity.wolf.howl': 'entity.wolf.growl' },
+    difference: 'The sound is a different one.',
+  };
+  const { command, messages } = migrateCommand(change, 'playsound entity.wolf.howl master @a', [
+    '1.21.4',
+    '1.21.5',
+  ]);
+  expect(command).toBe('playsound entity.wolf.growl master @a');
+  expect(messages).toEqual(['The sound is a different one.']);
 });

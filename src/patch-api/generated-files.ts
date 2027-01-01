@@ -1,0 +1,51 @@
+import type { DataValue } from '../formats/data.ts';
+import { compareVersions } from '../minecraft/versions.ts';
+import { checksum } from './generated-tags.ts';
+import type { PatchContext, ResourceFile } from './patch-context.ts';
+
+/** Functions that no author wrote are in a namespace of their own, like generated tags. */
+const NAMESPACE = 'datapack_patcher';
+
+/** Puts commands that replace a single one into a function and returns its identifier. */
+export type CreateFunction = (commands: readonly string[]) => string;
+
+/**
+ * Creates functions for the commands of one file, e.g. `datapack_patcher:example/tick_1`. Equal
+ * commands of the file share a function.
+ */
+export function functionsFor(context: PatchContext, file: ResourceFile): CreateFunction {
+  const known = new Map<string, string>();
+  let count = 0;
+  const directory = directoryOf(context, 'function');
+  return (commands) => {
+    const content = `${commands.join('\n')}\n`;
+    const existing = known.get(content);
+    if (existing) return existing;
+    const origin = file.id.replace(':', '/');
+    let name: string;
+    let path: string;
+    do {
+      name = `${origin}_${++count}`;
+      path = `data/${NAMESPACE}/${directory}/${name}.mcfunction`;
+    } while (context.exists(path));
+    context.writeText(path, content);
+    const id = `${NAMESPACE}:${name}`;
+    known.set(content, id);
+    return id;
+  };
+}
+
+/** Creates a predicate and returns its identifier, e.g. `createPredicate('has_stick', json)`. */
+export type CreatePredicate = (name: string, predicate: DataValue) => string;
+
+/** Equal predicates share a file, because their name depends on their content. */
+export function createPredicate(context: PatchContext, name: string, predicate: DataValue): string {
+  const id = `${name}_${checksum(JSON.stringify(predicate))}`;
+  context.writeJson(`data/${NAMESPACE}/${directoryOf(context, 'predicate')}/${id}.json`, predicate);
+  return `${NAMESPACE}:${id}`;
+}
+
+/** These directories had plural names before 1.21. */
+function directoryOf(context: PatchContext, registry: string): string {
+  return compareVersions(context.versions.to, '1.21') < 0 ? `${registry}s` : registry;
+}

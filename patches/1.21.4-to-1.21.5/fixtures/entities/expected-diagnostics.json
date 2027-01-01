@@ -1,4 +1,8 @@
 [
-  {"severity": "warning", "file": "data/entities/function/data.mcfunction", "line": 10, "message": "exact hand"},
-  {"severity": "warning", "file": "data/entities/function/data.mcfunction", "line": 12, "message": "keeps other equipment"}
+  {
+    "severity": "warning",
+    "file": "data/entities/function/data.mcfunction",
+    "line": 10,
+    "message": "exact hand"
+  }
 ]

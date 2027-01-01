@@ -2,10 +2,7 @@
   "condition": "minecraft:entity_properties",
   "entity": "this",
   "predicate": {
-    "type": [
-      "minecraft:splash_potion",
-      "minecraft:lingering_potion"
-    ],
+    "type": "#datapack_patcher:potion",
     "slots": {
       "saddle": {
         "items": "minecraft:saddle"

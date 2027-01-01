@@ -55,6 +55,18 @@ export class Examples {
     this.edit = edit;
   }
 
+  /** Whether no change concerns the data at a path, so it can stay as it is. */
+  isUnchanged(steps: readonly PathStep[], start: DataPlace, usage: Usage): boolean {
+    const last = steps.at(-1);
+    // A filter at the end describes an object, so nothing else can be in its place.
+    const leaf = last && readFilter(last) ? {} : new Literal(PLACEHOLDER);
+    const before = stringifySnbt(buildExample(steps, leaf));
+    return [true, false].every((isPattern) => {
+      const attempt = this.convert(steps, leaf, start, { ...usage, isPattern });
+      return attempt.problem === undefined && stringifySnbt(attempt.value) === before;
+    });
+  }
+
   /** Finds the new path to the value that `steps` led to, starting at `start`. */
   locate(steps: readonly PathStep[], start: DataPlace, usage: Usage): Outcome<Located> {
     return this.locateAny(steps, start, this.follow(steps, start), usage, 0);
@@ -149,6 +161,7 @@ export class Examples {
     const problems = new Set<string | undefined>();
     const warnings = new Set<string>();
     const parents = new Map<string, Located>();
+    const absorbed = new Map<string, Located>();
     for (const step of inner) {
       const next = this.schema.follow(target, step.kind === 'key' ? step.key : 0).places;
       const result = this.locateAny([...steps, step], start, next, usage, depth + 1);
@@ -159,11 +172,15 @@ export class Examples {
       }
       for (const warning of result.warnings) warnings.add(warning);
       // A list entry such as `[{id:"a"}]` can become the property `a` of an object.
-      const isAbsorbed = filter && countLists(result.value.steps) < countIndexes(steps);
-      const parent = isAbsorbed ? result.value : withoutLast(result.value);
-      if (!parent) return { problem: undefined };
-      parents.set(parent.text, parent);
+      const isAbsorbed =
+        filter && last?.kind === 'index' && countLists(result.value.steps) < countIndexes(steps);
+      if (isAbsorbed) absorbed.set(result.value.text, result.value);
+      const parent = withoutLast(result.value);
+      if (parent) parents.set(parent.text, parent);
+      else if (!isAbsorbed) return { problem: undefined };
     }
+    const [property] = absorbed.values();
+    if (property && absorbed.size === 1) return { value: property, warnings: [...warnings] };
     const [parent, ...others] = parents.values();
     if (parent && others.length === 0) return { value: parent, warnings: [...warnings] };
     return { problem: problems.size === 1 ? [...problems][0] : undefined };
@@ -211,6 +228,9 @@ export class Examples {
       ...usage,
       isExample: true,
       createTag: () => '',
+      createFunction: () => '',
+      createPredicate: () => '',
+      runFirst: undefined,
       report,
       onDoubt: (message) => warnings.push(message),
     });
@@ -241,7 +261,8 @@ function buildExample(steps: readonly PathStep[], leaf: DataValue): DataValue {
     if (step.kind === 'key') return { [step.key]: inner };
     const filter = readFilter(step);
     const value = filter && isObject(inner) ? merge(filter, inner) : inner;
-    return step.kind === 'index' ? [value] : value;
+    if (step.kind !== 'index') return value;
+    return [...Array.from({ length: step.position ?? 0 }, () => ({})), value];
   }, leaf);
 }
 
@@ -312,7 +333,7 @@ function render(
       continue;
     }
     // Entries that became properties have no index anymore.
-    while (indexes.length > countLists(steps.slice(position)) && indexes[0]?.filter) {
+    while (indexes.length > countLists(steps.slice(position)) && canDisappear(indexes[0]!)) {
       indexes.shift();
     }
     const index = indexes.shift();
@@ -324,7 +345,12 @@ function render(
     }
     text += `[${index.filter !== undefined && Object.keys(filter).length > 0 ? stringifySnbt(filter) : index.filter === undefined ? index.text : ''}]`;
   }
-  return indexes.some(({ filter }) => filter === undefined) ? undefined : text;
+  return indexes.every(canDisappear) ? text : undefined;
+}
+
+/** Whether an entry can have become a property, because more than its index is known. */
+function canDisappear(index: PathStep): boolean {
+  return index.kind === 'index' && (index.filter !== undefined || index.position !== undefined);
 }
 
 function renderProperty(key: string): string {

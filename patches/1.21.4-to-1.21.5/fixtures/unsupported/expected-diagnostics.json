@@ -10,34 +10,22 @@
     "message": "`base` is missing"
   },
   {
-    "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 3,
-    "message": "cannot be read"
-  },
-  {
     "severity": "warning",
     "file": "data/unsupported/function/main.mcfunction",
     "line": 1,
-    "message": "in a storage was converted"
+    "message": "Text that looks like a text component was converted from JSON to data, because the game no longer reads JSON in strings. Check the commands that use it."
   },
   {
     "severity": "warning",
     "file": "data/unsupported/function/main.mcfunction",
     "line": 2,
-    "message": "Custom data contains a text component"
-  },
-  {
-    "severity": "warning",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 20,
-    "message": "is displayed with its quotes"
+    "message": "Text that looks like a text component was converted from JSON to data, because the game no longer reads JSON in strings. Check the commands that use it."
   },
   {
     "severity": "unsupported",
     "file": "data/unsupported/function/main.mcfunction",
-    "line": 17,
-    "message": "must not contain `§`"
+    "line": 3,
+    "message": "cannot be read"
   },
   {
     "severity": "unsupported",
@@ -48,32 +36,8 @@
   {
     "severity": "unsupported",
     "file": "data/unsupported/function/main.mcfunction",
-    "line": 15,
-    "message": "`show_in_tooltip` of the component `unbreakable`"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 11,
-    "message": "used to disappear immediately"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 4,
-    "message": "was split into `splash_potion`"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 7,
-    "message": "cannot remove items by merging"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 9,
-    "message": "requires all three coordinates"
+    "line": 6,
+    "message": "The list `HandItems` was split into `equipment.mainhand`, `equipment.offhand`. Use them instead."
   },
   {
     "severity": "unsupported",
@@ -82,10 +46,40 @@
     "message": "`CanDuplicate` was removed"
   },
   {
+    "severity": "unsupported",
+    "file": "data/unsupported/function/main.mcfunction",
+    "line": 11,
+    "message": "used to disappear immediately"
+  },
+  {
     "severity": "warning",
     "file": "data/unsupported/function/main.mcfunction",
-    "line": 12,
-    "message": "maximum health"
+    "line": 13,
+    "message": "The sound `entity.wolf.howl` was removed. The closest sound that remains is `entity.wolf.growl`. Add the old sound to a resource pack if you need it."
+  },
+  {
+    "severity": "warning",
+    "file": "data/unsupported/function/main.mcfunction",
+    "line": 14,
+    "message": "This uses a feature of the game that was replaced by one that also places leaf litter. Add the old feature to your datapack if you do not want it."
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/function/main.mcfunction",
+    "line": 15,
+    "message": "`show_in_tooltip` of the component `unbreakable`"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/function/main.mcfunction",
+    "line": 16,
+    "message": "The data at `\"minecraft:can_break\".predicates[0]` has another structure now. Adapt this path by hand."
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/function/main.mcfunction",
+    "line": 17,
+    "message": "must not contain `§`"
   },
   {
     "severity": "unsupported",
@@ -94,22 +88,10 @@
     "message": "Write each slot separately"
   },
   {
-    "severity": "unsupported",
+    "severity": "warning",
     "file": "data/unsupported/function/main.mcfunction",
-    "line": 6,
-    "message": "`HandItems` no longer exists"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 8,
-    "message": "can no longer be read with `string`"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 16,
-    "message": "without a list if there is only one"
+    "line": 20,
+    "message": "is displayed with its quotes"
   },
   {
     "severity": "unsupported",
@@ -133,19 +115,7 @@
   },
   {
     "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 14,
-    "message": "\"oak_bees_0002\" was removed"
-  },
-  {
-    "severity": "unsupported",
     "file": "data/minecraft/tags/cat_variant/default_spawns.json",
     "message": "no longer uses this tag"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 13,
-    "message": "`entity.wolf.howl` was removed"
   }
 ]

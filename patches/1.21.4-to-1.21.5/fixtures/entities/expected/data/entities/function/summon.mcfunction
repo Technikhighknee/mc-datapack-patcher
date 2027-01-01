@@ -1,4 +1,4 @@
-summon zombie ~ ~ ~ {equipment:{mainhand:{id:"iron_sword",count:1},feet:{id:"iron_boots",count:1},head:{id:"iron_helmet",count:1}},drop_chances:{mainhand:0.0f,feet:0.0f,legs:0.0f,chest:0.0f,head:1.0f}}
+summon zombie ~ ~ ~ {equipment:{mainhand:{id:"iron_sword",count:1},feet:{id:"iron_boots",count:1},head:{id:"iron_helmet",count:1}},drop_chances:{feet:0.0f,legs:0.0f,chest:0.0f,head:1.0f,mainhand:0.0f}}
 summon minecraft:armor_stand ~ ~ ~ {Invisible:1b,equipment:{head:{id:"stone",count:1}}}
 summon horse ~ ~ ~ {Tame:1b,equipment:{body:{id:"iron_horse_armor",count:1},saddle:{id:"saddle",count:1}},drop_chances:{body:1.0f,saddle:2.0f}}
 summon pig ~ ~ ~ {equipment:{saddle:{id:"minecraft:saddle",count:1}},drop_chances:{saddle:2.0f}}
@@ -14,7 +14,7 @@ summon area_effect_cloud ~ ~ ~ {Duration:0,Radius:0.0f,WaitTime:0}
 summon minecraft:lingering_potion ~ ~ ~ {Item:{id:"minecraft:lingering_potion",count:1}}
 execute summon minecraft:splash_potion run say hi
 summon item ~ ~ ~ {Item:{id:"potion",count:1}}
-setblock ~ ~ ~ spawner{SpawnData:{entity:{id:"zombie",equipment:{mainhand:{id:"stick",count:1}},drop_chances:{mainhand:0.0f}}}}
+setblock ~ ~ ~ spawner{SpawnData:{entity:{id:"zombie",equipment:{mainhand:{id:"stick",count:1}},drop_chances:{mainhand:0.0f}}},Delay:0s}
 give @s zombie_spawn_egg[entity_data={id:"zombie",equipment:{mainhand:{id:"stick",count:1}}}]
 give @s stick[custom_data={HandItems:[{id:"stick"}],FallDistance:1f}]
 summon marker ~ ~ ~ {data:{HandItems:[1,2]}}

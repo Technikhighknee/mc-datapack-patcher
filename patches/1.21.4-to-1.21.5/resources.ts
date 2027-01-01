@@ -1,27 +1,58 @@
 import {
-  type Command,
+  type Change,
   customOperation,
   type DataObject,
   type DataValue,
   isObject,
   isSameId,
-  moveResources,
   type Operation,
   type Reporter,
-  renameKey,
+  reference,
   replaceProperties,
-  updateCommands,
-  updateJson,
+  type,
+  type Usage,
   withNamespace,
 } from '#patch-api';
 
+export const RESOURCE_CHANGES: Change[] = [
+  {
+    title: 'Backgrounds of advancements have no `textures/` and `.png`',
+    at: type('RootAdvancementDisplay'),
+    update: convertBackground,
+    mentions: ['background'],
+  },
+  {
+    title: 'The block tag `dead_bush_may_place_on` is called `dry_vegetation_may_place_on`',
+    at: reference('tags/block'),
+    rename: { dead_bush_may_place_on: 'dry_vegetation_may_place_on' },
+  },
+  {
+    title: 'The advancement `nether/use_lodestone` is called `adventure/use_lodestone`',
+    at: reference('advancement'),
+    rename: { 'nether/use_lodestone': 'adventure/use_lodestone' },
+  },
+  {
+    title: 'Some trees of the game also place leaf litter',
+    at: [reference('worldgen/placed_feature'), reference('worldgen/configured_feature')],
+    rename: {
+      fancy_oak_bees_0002: 'fancy_oak_bees_0002_leaf_litter',
+      oak_bees_0002: 'oak_bees_0002_leaf_litter',
+      trees_birch_and_oak: 'trees_birch_and_oak_leaf_litter',
+    },
+    difference:
+      'This uses a feature of the game that was replaced by one that also places leaf litter. Add the old feature to your datapack if you do not want it.',
+  },
+  {
+    title: 'The sound `entity.wolf.howl` was removed',
+    at: reference('sound_event'),
+    rename: { 'entity.wolf.howl': 'entity.wolf.growl' },
+    difference:
+      'The sound `entity.wolf.howl` was removed. The closest sound that remains is `entity.wolf.growl`. Add the old sound to a resource pack if you need it.',
+  },
+];
+
 /** `minecraft:textures/gui/stone.png` becomes `minecraft:gui/stone`. */
-export function convertAdvancementBackground(
-  advancement: DataValue,
-  { report }: { report: Reporter },
-): void {
-  if (!isObject(advancement) || !isObject(advancement.display)) return;
-  const { display } = advancement;
+function convertBackground(display: DataObject, { report }: Usage): void {
   if (typeof display.background !== 'string') return;
   const match = /^([^:]*:)?textures\/(.+)\.png$/.exec(display.background);
   if (match) display.background = `${match[1] ?? ''}${match[2]}`;
@@ -182,127 +213,10 @@ export function swapBiomeFeatures(biome: DataValue): void {
   }
 }
 
-const RENAMED_TAG = /^#(minecraft:)?dead_bush_may_place_on$/;
-const OLD_LODESTONE_ADVANCEMENT = 'nether/use_lodestone';
-const NEW_LODESTONE_ADVANCEMENT = 'adventure/use_lodestone';
-
-export const renameVanillaResources: Operation[] = [
-  moveResources('tags/block', {
-    'minecraft:dead_bush_may_place_on': 'minecraft:dry_vegetation_may_place_on',
-  }),
-  updateJson({
-    title: 'Rename the block tag `dead_bush_may_place_on` to `dry_vegetation_may_place_on`',
-    in: undefined,
-    update: (json) => mapStrings(json, renameTag),
-  }),
-  updateCommands({
-    title: 'Rename the block tag `dead_bush_may_place_on` in commands',
-    commands: ['execute', 'fill', 'clone'],
-    update: (command) => {
-      command.args = command.args.map(renameTag);
-    },
-  }),
-  moveResources('advancement', {
-    [`minecraft:${OLD_LODESTONE_ADVANCEMENT}`]: `minecraft:${NEW_LODESTONE_ADVANCEMENT}`,
-  }),
-  updateJson({
-    title: 'Rename the advancement `nether/use_lodestone` to `adventure/use_lodestone`',
-    in: undefined,
-    update: (json, { file }) => {
-      renameLodestoneAdvancement(json, file.registry === 'advancement');
-    },
-  }),
-  updateCommands({
-    title: 'Rename the advancement `nether/use_lodestone` in commands',
-    update: renameLodestoneInCommand,
-  }),
-];
-
-function renameTag(text: string): string {
-  return text.replace(RENAMED_TAG, '#$1dry_vegetation_may_place_on');
-}
-
-function mapStrings(value: DataValue, transform: (text: string) => string): DataValue {
-  if (typeof value === 'string') return transform(value);
-  if (Array.isArray(value)) return value.map((item) => mapStrings(item, transform));
-  if (isObject(value)) {
-    for (const [key, child] of Object.entries(value)) value[key] = mapStrings(child!, transform);
-  }
-  return value;
-}
-
-function renameLodestoneAdvancement(value: DataValue, isAdvancement: boolean): void {
-  if (Array.isArray(value)) for (const item of value) renameLodestoneAdvancement(item, false);
-  if (!isObject(value)) return;
-  if (isAdvancement && isSameId(value.parent, OLD_LODESTONE_ADVANCEMENT)) {
-    value.parent = `minecraft:${NEW_LODESTONE_ADVANCEMENT}`;
-  }
-  if (isObject(value.advancements)) {
-    for (const prefix of ['', 'minecraft:']) {
-      if (prefix + NEW_LODESTONE_ADVANCEMENT in value.advancements) continue;
-      renameKey(
-        value.advancements,
-        prefix + OLD_LODESTONE_ADVANCEMENT,
-        prefix + NEW_LODESTONE_ADVANCEMENT,
-      );
-    }
-  }
-  for (const child of Object.values(value)) renameLodestoneAdvancement(child!, false);
-}
-
-function renameLodestoneInCommand(command: Command): void {
-  const isAdvancementCommand = /^(?:minecraft:)?advancement$/.test(command.name);
-  command.args = command.args.map((argument, index) => {
-    if (index >= command.freeTextStart) return argument;
-    if (isAdvancementCommand) {
-      return argument.replace(
-        /^(minecraft:)?nether\/use_lodestone$/,
-        `$1${NEW_LODESTONE_ADVANCEMENT}`,
-      );
-    }
-    if (!argument.startsWith('@')) return argument;
-    return argument.replace(
-      /(advancements=\{[^@]*?(?<![a-z0-9_:/.-]))(minecraft:)?nether\/use_lodestone(?==)/,
-      `$1$2${NEW_LODESTONE_ADVANCEMENT}`,
-    );
-  });
-}
-
-const REMOVED_FEATURES = ['fancy_oak_bees_0002', 'oak_bees_0002', 'trees_birch_and_oak'];
-
-/** Reports identifiers that other files and commands may still use. */
-export const reportRemovedResources: Operation[] = [
-  customOperation('Report uses of removed vanilla features', (context) => {
-    for (const registry of ['worldgen/configured_feature', 'worldgen/placed_feature']) {
-      const defined = new Set(context.resources(registry).map((file) => file.id));
-      const users =
-        registry === 'worldgen/placed_feature'
-          ? ['worldgen/biome', 'worldgen/configured_feature', 'tags/worldgen/placed_feature']
-          : ['worldgen/placed_feature', 'tags/worldgen/configured_feature'];
-      for (const { path } of users.flatMap((user) => context.resources(user))) {
-        const json = context.readJson(path);
-        if (json === undefined) continue;
-        mapStrings(json, (text) => {
-          const isRemoved = REMOVED_FEATURES.some((name) => isSameId(text, name));
-          if (isRemoved && !defined.has(withNamespace(text))) {
-            context.reportAt(path).unsupported(removedFeatureMessage(text));
-          }
-          return text;
-        });
-      }
-    }
-  }),
-  updateCommands({
-    title: 'Report removed vanilla features in `/place`',
-    commands: 'place',
-    update: ({ args }, { report }) => {
-      const id = args[0] === 'feature' ? args[1] : undefined;
-      if (REMOVED_FEATURES.some((name) => isSameId(id, name))) {
-        report.unsupported(removedFeatureMessage(id!));
-      }
-    },
-  }),
-  customOperation('Report changed cat variant tags', (context) => {
+/** The game has no tags for the variants of cats anymore. */
+export const reportCatTags: Operation = customOperation(
+  'Report tags that decided where cats spawn',
+  (context) => {
     for (const { path, id } of context.resources('tags/cat_variant')) {
       if (id !== 'minecraft:default_spawns' && id !== 'minecraft:full_moon_spawns') continue;
       context
@@ -311,9 +225,5 @@ export const reportRemovedResources: Operation[] = [
           'The game no longer uses this tag. Set `spawn_conditions` in the files of `cat_variant` instead.',
         );
     }
-  }),
-];
-
-function removedFeatureMessage(id: string): string {
-  return `The vanilla feature "${id}" was removed. Use "${id}_leaf_litter", which also places leaf litter, or add the old feature to your datapack.`;
-}
+  },
+);
