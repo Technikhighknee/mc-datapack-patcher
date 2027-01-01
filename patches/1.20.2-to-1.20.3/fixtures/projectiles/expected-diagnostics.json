@@ -1,8 +1,0 @@
-[
-  {
-    "severity": "unsupported",
-    "file": "data/projectiles/functions/main.mcfunction",
-    "line": 11,
-    "message": "This may be the entity `tnt`, but the command does not tell. If it is, this change applies: Primed TNT stores its `fuse` in lower case."
-  }
-]

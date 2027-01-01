@@ -200,8 +200,12 @@ export function applyChanges(changes: readonly Change[]): Operation {
               paths && findPath(paths, path) && matches(rest, owners) === 'yes',
           );
           const known = findPath(change?.paths ?? {}, path);
-          if (!known || known.isExact) return known?.entry;
-          const { advice, entries } = known.entry;
+          if (!known) return undefined;
+          // Entries that moved do not change the path of the list.
+          const { movedEntries, ...entry } = known.entry;
+          if (Object.keys(entry).length === 0) return undefined;
+          if (known.isExact) return entry;
+          const { advice, entries } = entry;
           return { ...(advice && { advice }), ...(entries && { entries }) };
         },
         movedEntries: (key, owners) =>

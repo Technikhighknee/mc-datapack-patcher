@@ -10,4 +10,3 @@ execute store success score #last results run function results:empty
 execute store result score #last results run function results:nested_cond
 execute store result score #last results run function results:macro {n:3}
 execute store result score #last results run function results:recurse
-execute store result score #last results run function #results:two

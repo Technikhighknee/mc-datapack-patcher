@@ -37,6 +37,7 @@ import {
   renderStart,
 } from './data-path.ts';
 import { Examples, type Located, readFilter } from './example.ts';
+import { ExecutorFlow } from './executor-flow.ts';
 import { type PlainPath, readCopy, StorageFlow, toPlainPath } from './storage-flow.ts';
 
 /** How data is used at the current position. */
@@ -274,6 +275,8 @@ export class TypedEditor {
   private edits: Edits;
   /** What the command storages of the datapack contain. */
   readonly storages: StorageFlow;
+  /** Who executes the functions of the datapack, and which entities have a tag. */
+  private readonly executors: ExecutorFlow;
   private readonly examples: Examples;
   private readonly createTag: CreateTag;
   private readonly createPredicate: CreatePredicate;
@@ -284,6 +287,7 @@ export class TypedEditor {
     this.createPredicate = (...predicate) => createPredicate(context, ...predicate);
     this.schema = schemaOf(context.versions.from);
     this.storages = new StorageFlow(this.schema);
+    this.executors = new ExecutorFlow(context);
     this.examples = new Examples(this.schema, (value, place, usage) =>
       this.editData(value, place, usage),
     );
@@ -294,12 +298,13 @@ export class TypedEditor {
     this.edits = edits;
   }
 
-  private observeCopies({ path }: ResourceFile): void {
+  private observeCopies({ id, path }: ResourceFile): void {
     if (!path.endsWith('.mcfunction')) return;
     const text = this.context.readText(path);
     if (!text.includes('storage')) return;
+    const self = this.executorOf(id);
     for (const line of text.split('\n')) {
-      if (TELLS_STORAGE.test(line)) this.editCommandLine(line, OBSERVATION);
+      if (TELLS_STORAGE.test(line)) this.editCommandLine(line, OBSERVATION, self);
     }
   }
 
@@ -308,22 +313,38 @@ export class TypedEditor {
     else if (file.path.endsWith('.json')) this.editJson(file);
   }
 
+  /** The entity that executes a function, if the datapack tells it. */
+  private executorOf(functionId: string): DataPlace | undefined {
+    return this.entityOf(this.executors.typesInFunction(functionId));
+  }
+
+  private entityOf(types: readonly string[] | undefined): DataPlace | undefined {
+    return this.schema.anyOf(
+      (types ?? []).map((type) => this.schema.placeOf('minecraft:entity', type)),
+    );
+  }
+
   private editFunction(file: ResourceFile): void {
     const { path } = file;
     const source = this.context.readText(path);
     const [format] = [this.context.sourceFormat].flat();
     const createFunction = functionsFor(this.context, file);
+    const self = this.executorOf(file.id);
     const updated = mapFunctionCommands(
       source,
       ({ text, line }) =>
-        this.editCommandLine(text, {
-          report: this.context.reportAt(path, line),
-          isPattern: false,
-          createTag: this.createTag,
-          createFunction,
-          createPredicate: this.createPredicate,
-          parents: [],
-        }),
+        this.editCommandLine(
+          text,
+          {
+            report: this.context.reportAt(path, line),
+            isPattern: false,
+            createTag: this.createTag,
+            createFunction,
+            createPredicate: this.createPredicate,
+            parents: [],
+          },
+          self,
+        ),
       // Minecraft 1.20.2 introduced `\` at the end of a line.
       { joinsLines: format! >= 18 },
     );
@@ -859,13 +880,13 @@ export class TypedEditor {
   // ---- Commands ----
 
   /** Edits a command chain. Text that is not a valid command stays as it is. */
-  editCommandLine(line: string, usage: Usage): string {
+  editCommandLine(line: string, usage: Usage, self?: DataPlace): string {
     if (!this.edits.mayAffect(line, false)) return line;
     const { prefix, body, suffix } = splitLine(line);
     for (const grammar of this.context.grammars) {
       const commands = grammar.tryParse(body);
       if (!commands) continue;
-      const editor = new ChainEditor(body, this, commands);
+      const editor = new ChainEditor(body, this, commands, self);
       let result = '';
       let position = 0;
       for (const command of commands) {
@@ -884,6 +905,13 @@ export class TypedEditor {
     const isKnown = type !== undefined && /^[a-z0-9_:]+$/.test(type);
     if (isKnown) return this.schema.placeOf('minecraft:entity', type);
     if (head === '@s' && self) return self;
+    if (/^@[ens]$/.test(head)) {
+      const tags = (brackets ?? []).flatMap(({ key, value }) =>
+        key.trim() === 'tag' && /^\s*[^!\s]/.test(value) ? [value.trim()] : [],
+      );
+      const tagged = this.entityOf(this.executors.typesWithTags(tags));
+      if (tagged) return tagged;
+    }
     const isPlayer = /^@[apr]$/.test(head) || !/^@|^[0-9a-f]+(-[0-9a-f]+){4}$|\$\(/i.test(head);
     return isPlayer && this.schema.hasEntry('minecraft:entity', 'player')
       ? this.schema.placeOf('minecraft:entity', 'player')
@@ -1314,8 +1342,14 @@ class ChainEditor {
   private instead: ((target: string) => string[]) | undefined;
   private readonly commands: readonly ParsedCommand[];
 
-  constructor(body: string, editor: TypedEditor, commands: readonly ParsedCommand[]) {
+  constructor(
+    body: string,
+    editor: TypedEditor,
+    commands: readonly ParsedCommand[],
+    self: DataPlace | undefined,
+  ) {
     this.body = body;
+    this.self = self;
     this.editor = editor;
     this.commands = commands;
   }

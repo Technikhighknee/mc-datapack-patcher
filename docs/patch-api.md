@@ -125,6 +125,8 @@ Use `isA('ArmorStand')` of the usage if a default only applies to one of several
 
 All changes describe the **source** version and are applied together, from the inside to the outside. Some commands do not tell what they belong to, such as `data merge entity @s {...}`. Then the properties decide: only area effect clouds have a `Particle`. If several entities are possible and not all of them changed, the author gets a report instead of a guess.
 
+`@s` in a function is whatever calls it: if the only caller is `execute as @e[type=tnt] run function a:b`, `@s` is primed TNT in `a:b` and in the functions that it calls. In the same way, `summon tnt ~ ~ ~ {Tags:["bomb"]}` tells what `@e[tag=bomb]` selects. If command blocks or unknown entities call the function as well, nothing is assumed.
+
 The content of command storages is known if it was copied: after `data modify storage a:b temp set from entity @s`, `temp` has the format of an entity everywhere in the datapack. This also works for chains of copies, for data that is copied back and for items that commands write into a storage. Paths such as `x.tag.Enchantments` tell that `x` is an item.
 
 ## Choose an operation

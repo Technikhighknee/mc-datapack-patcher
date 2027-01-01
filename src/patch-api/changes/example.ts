@@ -339,8 +339,11 @@ function render(
     const index = indexes.shift();
     if (!index) return undefined;
     const filter = siblings[position + 1] ?? {};
+    const hasConditions = siblings
+      .slice(position + 1)
+      .some((required) => Object.keys(required).length > 0);
     // Without its conditions, the path would lead to more than before.
-    if (index.filter && !/^\{\s*\}$/.test(index.filter) && Object.keys(filter).length === 0) {
+    if (index.filter && !/^\{\s*\}$/.test(index.filter) && !hasConditions) {
       return undefined;
     }
     text += `[${index.filter !== undefined && Object.keys(filter).length > 0 ? stringifySnbt(filter) : index.filter === undefined ? index.text : ''}]`;

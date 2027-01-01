@@ -16,11 +16,5 @@
     "file": "data/names/functions/main.mcfunction",
     "line": 4,
     "message": "An empty text no longer removes a custom name"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/names/functions/main.mcfunction",
-    "line": 7,
-    "message": "The game now stores text components in a different form, so this comparison fails. Look up the new form with `/data get`, or use a tag or the selector argument `name` instead."
   }
 ]

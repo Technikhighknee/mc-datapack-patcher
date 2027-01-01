@@ -173,6 +173,102 @@ test('an object that cannot be converted keeps its original content', () => {
   expect(messages).toEqual(['This cannot be compared.']);
 });
 
+describe('who executes a function', () => {
+  const change = { at: entity('tnt'), rename: { Fuse: 'fuse' } };
+  const merge = 'data merge entity @s {Fuse:5s}';
+  const converted = 'data merge entity @s {fuse:5s}';
+  const run = (files: Record<string, string>, command = merge) => {
+    const all = Object.entries({ x: command, ...files }).map(([name, text]) => [
+      name.includes('/') ? name : `data/a/functions/${name}.mcfunction`,
+      text,
+    ]);
+    const versions: [string, string] = ['1.20.2', '1.20.3'];
+    const { text, messages } = migrate(change, Object.fromEntries(all), versions);
+    return { command: text('data/a/functions/x.mcfunction'), count: messages.length };
+  };
+
+  test.each([
+    ['a selector', { caller: 'execute as @e[type=tnt] at @s run function a:x' }],
+    ['a macro', { caller: 'execute as @e[type=tnt] run function a:x {n:1}' }],
+    ['a macro name', { caller: '$execute as @e[type=tnt] run function a:$(n)' }],
+    [
+      'entities of which only one has the data',
+      { b: 'execute as @e[type=tnt] run function a:x\nexecute as @e[type=pig] run function a:x' },
+    ],
+    ['a condition', { caller: 'execute if entity @s[type=tnt] run function a:x' }],
+    ['`execute summon`', { caller: 'execute summon tnt run function a:x' }],
+    ['another function', { b: 'function a:x', c: 'execute as @e[type=tnt] run function a:b' }],
+    ['a loop', { caller: 'execute as @e[type=tnt] run function a:x', x: `${merge}\nfunction a:x` }],
+    [
+      'a function tag',
+      {
+        'data/a/tags/functions/all.json': '{"values":[{"id":"a:x"}]}',
+        caller: 'execute as @e[type=tnt] run function #a:all',
+      },
+    ],
+    [
+      'the tag of a summoned entity',
+      { b: 'summon tnt ~ ~ ~ {Tags:["bomb"]}', c: 'execute as @e[tag=bomb] run function a:x' },
+    ],
+    [
+      'the tag of a passenger',
+      {
+        b: 'summon pig ~ ~ ~ {Tags:["p"],Passengers:[{id:"tnt",Tags:["bomb"]}]}',
+        c: 'execute as @e[tag=bomb,tag=!p] run function a:x',
+      },
+    ],
+    [
+      'a tag that was added',
+      { b: 'tag @e[type=tnt] add bomb', c: 'execute as @e[tag=bomb] run function a:x' },
+    ],
+  ])('is known from %s', (_name, files) => {
+    expect(run(files).command.split('\n')[0]).toBe(converted);
+    expect(run(files).count).toBe(0);
+  });
+
+  test.each([
+    ['another entity', { caller: 'execute as @e[type=creeper] run function a:x' }],
+    ['a player', { 'data/a/advancements/r.json': '{"rewards":{"function":"a:x"}}' }],
+  ])('leaves %s alone', (_name, files) => {
+    expect(run(files)).toEqual({ command: merge, count: 0 });
+  });
+
+  test.each([
+    ['nobody calls it', {}],
+    ['only the game calls it', { b: 'schedule function a:x 1t' }],
+    [
+      'several entities call it',
+      {
+        b: 'execute as @e[type=tnt] run function a:x\nexecute as @e[type=creeper] run function a:x',
+      },
+    ],
+    ['one caller is unknown', { b: 'execute as @e[type=tnt] on origin run function a:x' }],
+    [
+      'a command block calls it',
+      {
+        b: 'execute as @e[type=tnt] run function a:x',
+        c: 'setblock ~ ~ ~ command_block{Command:"execute as @e run function a:x"}',
+      },
+    ],
+    [
+      'an enchantment calls it',
+      {
+        b: 'execute as @e[type=tnt] run function a:x',
+        'data/a/other/x.json': '{"type":"run_function","function":"a:x"}',
+      },
+    ],
+  ])('is unknown if %s', (_name, files) => {
+    expect(run(files)).toEqual({ command: merge, count: 1 });
+  });
+
+  test('a tag tells what a command selects', () => {
+    const files = { b: 'summon tnt ~ ~ ~ {Tags:["bomb"]}' };
+    expect(run(files, 'data get entity @e[tag=bomb,limit=1] Fuse').command).toBe(
+      'data get entity @e[tag=bomb,limit=1] fuse',
+    );
+  });
+});
+
 describe('command storages', () => {
   const change = { at: entity('area_effect_cloud'), rename: { Particle: 'custom_particle' } };
 
@@ -626,6 +722,13 @@ describe('lists that became properties', () => {
       predicate.terms.map((term: { predicate: { nbt: string } }) => term.predicate.nbt),
     ).toEqual(['{Inventory:[{id:"iron_helmet"}]}', '{equipment:{head:{id:"iron_helmet"}}}']);
     expect(messages).toEqual([]);
+  });
+
+  test.each([
+    'execute as @a run data get entity @s Inventory[{Slot: 0b}]',
+    'execute as @a run data get entity @s Inventory[{components:{a:{b:1b}}}].components.a.c',
+  ])('a path to a single entry stays the same: %s', (command) => {
+    expect(migrateCommand(moved, command, versions)).toEqual({ command, messages: [] });
   });
 
   test('tests for entries that the list still contains stay the same', () => {
