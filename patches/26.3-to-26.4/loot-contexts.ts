@@ -1,4 +1,5 @@
 import {
+  type Change,
   type Command,
   customOperation,
   type DataObject,
@@ -9,9 +10,8 @@ import {
   type Operation,
   type PatchContext,
   type Reporter,
-  updateCommandData,
+  reference,
   updateCommands,
-  updateObjects,
   withNamespace,
 } from '#patch-api';
 
@@ -34,17 +34,13 @@ const UNCHECKED_PROPERTIES = new Set(['components', 'condition', 'item_filter', 
 const MESSAGE =
   'Commands do not provide the tool, attacker, block or enchantment level that this element needs. The game now rejects commands that use it.';
 
-export const convertLootContexts: Operation[] = [
-  updateObjects({
-    title: 'Replace the loot table type `command` with `command_modifier`',
-    in: 'loot_table',
-    update: convertLootTableType,
-  }),
-  updateCommandData({
-    title: 'Replace the loot table type `command` in commands',
-    commands: ['loot'],
-    update: convertLootTableType,
-  }),
+export const lootTableTypeChange: Change = {
+  title: 'The loot table type `command` is called `command_modifier`',
+  at: reference('context_key_set'),
+  rename: { command: 'command_modifier' },
+};
+
+export const reportMissingContexts: Operation[] = [
   updateCommands({
     title: 'Report inline predicates and item modifiers that commands cannot evaluate',
     commands: ['execute', 'item'],
@@ -66,12 +62,6 @@ export const convertLootContexts: Operation[] = [
     },
   ),
 ];
-
-function convertLootTableType(table: DataObject): void {
-  if (Array.isArray(table.pools) && isSameId(table.type, 'command')) {
-    table.type = 'minecraft:command_modifier';
-  }
-}
 
 function findLootArguments({ args, name }: Command): string[] {
   return name.endsWith('execute')

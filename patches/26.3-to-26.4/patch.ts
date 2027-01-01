@@ -1,12 +1,12 @@
-import { definePatch } from '#patch-api';
-import { convertEntityTags } from './entity-tags.ts';
-import { convertFluids } from './fluids.ts';
-import { convertLootContexts } from './loot-contexts.ts';
-import { convertParticles } from './particles.ts';
-import { convertPlacements } from './placements.ts';
-import { convertSounds } from './sounds.ts';
-import { convertTerrain } from './terrain.ts';
-import { reportLongTimes } from './time-arguments.ts';
+import { applyChanges, definePatch } from '#patch-api';
+import { copyImmunityToPoison, entityTagChange } from './entity-tags.ts';
+import { convertFluidTags, fluidChanges } from './fluids.ts';
+import { lootTableTypeChange, reportMissingContexts } from './loot-contexts.ts';
+import { particleChange } from './particles.ts';
+import { placementChanges, reportDistantPlacements } from './placements.ts';
+import { soundChanges } from './sounds.ts';
+import { completeVanillaRules, terrainChanges } from './terrain.ts';
+import { timeArgumentChange } from './time-arguments.ts';
 
 export default definePatch({
   summary:
@@ -28,13 +28,20 @@ export default definePatch({
     'Placed features with horizontal offsets from unknown int providers are not checked for positions outside of the neighboring chunks.',
   ],
   operations: [
-    ...convertTerrain,
-    ...convertPlacements,
-    ...convertFluids,
-    ...convertSounds,
-    ...convertParticles,
-    ...convertEntityTags,
-    ...convertLootContexts,
-    reportLongTimes,
+    copyImmunityToPoison,
+    applyChanges([
+      ...terrainChanges,
+      ...placementChanges,
+      ...fluidChanges,
+      ...soundChanges,
+      particleChange,
+      entityTagChange,
+      lootTableTypeChange,
+      timeArgumentChange,
+    ]),
+    completeVanillaRules,
+    reportDistantPlacements,
+    convertFluidTags,
+    ...reportMissingContexts,
   ],
 });

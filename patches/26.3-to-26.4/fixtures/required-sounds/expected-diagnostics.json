@@ -1,7 +1,0 @@
-[
-  {
-    "severity": "unsupported",
-    "file": "data/quiet/instrument/none.json",
-    "message": "`intentionally_empty` was removed"
-  }
-]

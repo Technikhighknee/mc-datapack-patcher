@@ -1,17 +1,14 @@
 import {
   asNumber,
+  type Change,
   customOperation,
   type DataObject,
   type DataValue,
   isObject,
   isSameId,
-  type Operation,
-  type PatchContext,
   type Reporter,
   replaceProperties,
-  reportObjects,
-  updateCommandData,
-  updateObjects,
+  type,
   withNamespace,
 } from '#patch-api';
 
@@ -26,47 +23,47 @@ const CLIMATE_PARAMETERS = [
   'weirdness',
 ];
 
-const WORLD_GENERATION = [
-  'worldgen',
-  // Dimensions may contain noise settings.
-  'dimension',
+export const terrainChanges: Change[] = [
+  {
+    title: 'The density function `upscale` replaces `interpolated`',
+    at: type('Interpolated'),
+    update: (density, { report }) => convertInterpolation(density, report),
+  },
+  {
+    title: 'The material rule of noise settings places the default block',
+    at: type('NoiseGeneratorSettings'),
+    update: moveDefaultBlock,
+  },
+  {
+    title: 'The feature `large_dripstone` is called `large_speleothem` and has a block',
+    at: type('ConfiguredFeature'),
+    update: convertLargeDripstone,
+    mentions: ['large_dripstone'],
+  },
+  {
+    title: 'Biome sources cannot assign different biomes to the same climate',
+    at: type('DirectMultiNoise'),
+    update: (source, { report }) => {
+      if (!hasOverlappingBiomes(source)) return;
+      report.unsupported(
+        'This biome source assigns different biomes to overlapping climate parameters with the same offset, which the game no longer accepts. Change the parameters or the offset of one of the biomes.',
+      );
+    },
+  },
 ];
 
-export const convertTerrain: Operation[] = [
-  updateObjects({
-    title: 'Replace the density function `interpolated` with `upscale`',
-    in: WORLD_GENERATION,
-    update: (density, { report }) => convertInterpolation(density, report),
-  }),
-  updateObjects({
-    title: 'Move the default block of noise settings into the material rule',
-    in: WORLD_GENERATION,
-    update: moveDefaultBlock,
-  }),
-  customOperation(
-    'Place the default block in datapack versions of vanilla material rules',
-    completeVanillaRules,
-  ),
-  updateObjects({
-    title: 'Rename the feature `large_dripstone` and set its block',
-    in: 'worldgen',
-    update: convertLargeDripstone,
-  }),
-  updateCommandData({
-    title: 'Rename the feature `large_dripstone` in commands',
-    commands: ['place'],
-    update: convertLargeDripstone,
-  }),
-  reportObjects({
-    in: WORLD_GENERATION,
-    where: hasOverlappingBiomes,
-    message:
-      'This biome source assigns different biomes to overlapping climate parameters with the same offset, which the game no longer accepts. Change the parameters or the offset of one of the biomes.',
-  }),
-];
+export const completeVanillaRules = customOperation(
+  'Place the default block in datapack versions of vanilla material rules',
+  (context) => {
+    for (const { id, path } of context.resources('worldgen/material_rule')) {
+      const block = DEFAULT_BLOCKS_OF_VANILLA_RULES[id];
+      const rule = block && context.readJson(path);
+      if (rule) context.writeJson(path, withFallback(rule, block));
+    }
+  },
+);
 
 function convertInterpolation(density: DataObject, report: Reporter): void {
-  if (!isSameId(density.type, 'interpolated')) return;
   const { cell_size_xz, cell_size_y, input = 0 } = density;
   const horizontal = asNumber(cell_size_xz);
   const vertical = asNumber(cell_size_y);
@@ -93,7 +90,7 @@ function convertInterpolation(density: DataObject, report: Reporter): void {
 /** Terrain is made of air now unless the material rule sets another block. */
 function moveDefaultBlock(settings: DataObject): void {
   const { default_block: block, material_rule: rule } = settings;
-  if (block === undefined || rule === undefined || !isObject(settings.noise_router)) return;
+  if (block === undefined || rule === undefined) return;
   delete settings.default_block;
   const id = isObject(block) ? block.id : block;
   settings.material_rule = isSameId(id, 'air') ? rule : withFallback(rule, block);
@@ -133,14 +130,6 @@ const DEFAULT_BLOCKS_OF_VANILLA_RULES: Record<string, string> = {
   'minecraft:overworld_floating_islands': 'minecraft:stone',
 };
 
-function completeVanillaRules(context: PatchContext): void {
-  for (const { id, path } of context.resources('worldgen/material_rule')) {
-    const block = DEFAULT_BLOCKS_OF_VANILLA_RULES[id];
-    const rule = block && context.readJson(path);
-    if (rule) context.writeJson(path, withFallback(rule, block));
-  }
-}
-
 interface ClimateEntry {
   biome: string;
   offset: number;
@@ -148,7 +137,7 @@ interface ClimateEntry {
 }
 
 function hasOverlappingBiomes(source: DataObject): boolean {
-  if (!isSameId(source.type, 'multi_noise') || !Array.isArray(source.biomes)) return false;
+  if (!Array.isArray(source.biomes)) return false;
   const entries = source.biomes.flatMap((entry) => readClimateEntry(entry) ?? []);
   return entries.some((entry, index) =>
     entries

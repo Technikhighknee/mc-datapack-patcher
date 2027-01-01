@@ -202,7 +202,7 @@ export class DataSchema {
   follow(
     places: readonly DataPlace[],
     step: string | number,
-  ): { owners: (readonly string[])[]; places: DataPlace[]; keyRegistry?: string } {
+  ): { owners: (readonly string[])[]; places: DataPlace[]; keyRegistry?: string | undefined } {
     if (typeof step === 'number') {
       const lists = places.flatMap(({ type, scope }) => this.resolve(type, scope));
       const items = lists.flatMap(({ type, scope }) =>
@@ -234,7 +234,10 @@ export class DataSchema {
     };
   }
 
-  /** Follows a property that is named after an entry of a registry, e.g. an item component. */
+  /**
+   * Follows a property that is named after an entry of a registry, e.g. an item component, or after
+   * one of several words, e.g. an equipment slot.
+   */
   private followEntry(structs: readonly KnownStruct[], key: string) {
     const owners: (readonly string[])[] = [];
     const places: DataPlace[] = [];
@@ -243,14 +246,16 @@ export class DataSchema {
       for (const entry of entries) {
         const scope = { ...entry.scope, key };
         const { typed, cost } = this.match(key, entry.key, scope, 0);
-        if (cost > 0 || !typed.registry || !this.acceptsKey(key, entry.key)) continue;
+        if (cost > 0 || !this.acceptsKey(key, entry.key)) continue;
+        const isWord = this.resolve(entry.key, scope).every(({ type }) => type.kind === 'enum');
+        if (!typed.registry && !isWord) continue;
         owners.push(names);
         places.push({ type: entry.type, scope });
         keyRegistry = typed.registry;
         break;
       }
     }
-    return keyRegistry === undefined
+    return owners.length === 0
       ? undefined
       : { owners, places: distinctPlaces(places), keyRegistry };
   }

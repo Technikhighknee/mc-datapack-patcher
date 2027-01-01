@@ -5,7 +5,8 @@
       "fluids": "minecraft:water",
       "state": {
         "level": {
-          "min": "2"
+          "min": "2",
+          "max": "7"
         },
         "source": "false"
       }

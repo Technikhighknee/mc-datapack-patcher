@@ -1,15 +1,14 @@
 import {
+  type Change,
   customOperation,
   type DataObject,
   type DataValue,
   isObject,
   isSameId,
-  type Operation,
   type PatchContext,
   type Reporter,
   replaceProperties,
-  updateCommandData,
-  updateObjects,
+  type,
   visitObjects,
   withNamespace,
 } from '#patch-api';
@@ -26,33 +25,48 @@ interface Domain {
   max: number;
 }
 
-export const convertPlacements: Operation[] = [
-  updateObjects({
-    title: 'Convert the placement modifiers `cuboid` and `fixed_placement`',
-    in: 'worldgen',
-    update: (modifier, { report }) => convertModifier(modifier, report),
-  }),
-  updateCommandData({
-    title: 'Convert these placement modifiers in commands',
-    commands: ['place'],
-    update: (modifier, { report }) => convertModifier(modifier, report),
-  }),
-  customOperation(
-    'Report placed features that choose positions outside of the neighboring chunks',
-    reportDistantPlacements,
-  ),
+export const placementChanges: Change[] = [
+  {
+    title: 'The size of `cuboid` placements includes the last block',
+    at: type('CuboidModifier'),
+    update: (cuboid, { report }) => {
+      for (const size of ['xz_size', 'y_size']) increaseSize(cuboid, size, report);
+    },
+  },
+  {
+    title: 'The list of a `fixed_placement` must not be empty',
+    at: type('PlacementModifier'),
+    update: (modifier) => {
+      const { positions, type } = modifier;
+      if (!isSameId(type, 'fixed_placement')) return;
+      if (!Array.isArray(positions) || positions.length > 0) return;
+      // Both place nothing.
+      replaceProperties(modifier, Object.entries({ type: 'minecraft:count', count: 0 }));
+    },
+    mentions: ['positions'],
+  },
 ];
 
-function convertModifier(modifier: DataObject, report: Reporter): void {
-  if (isSameId(modifier.type, 'cuboid')) {
-    for (const size of ['xz_size', 'y_size']) increaseSize(modifier, size, report);
-  }
-  const { positions, type } = modifier;
-  if (isSameId(type, 'fixed_placement') && Array.isArray(positions) && positions.length === 0) {
-    // An empty list is no longer allowed. Both place nothing.
-    replaceProperties(modifier, Object.entries({ type: 'minecraft:count', count: 0 }));
-  }
-}
+export const reportDistantPlacements = customOperation(
+  'Report placed features that choose positions outside of the neighboring chunks',
+  (context) => {
+    const usedByBiomes = findFeaturesOfBiomes(context);
+    for (const { id, path } of context.resources('worldgen/placed_feature')) {
+      const feature = context.readJson(path);
+      if (!isObject(feature) || !Array.isArray(feature.placement)) continue;
+      const domain = findDomain(feature.placement);
+      if (!domain || (domain.min >= ALLOWED_DOMAIN.min && domain.max <= ALLOWED_DOMAIN.max)) {
+        continue;
+      }
+      const message =
+        'This placed feature can choose positions outside of the neighboring chunks. The game no longer loads biomes that contain such features. Reduce the horizontal offsets.';
+      const report = context.reportAt(path);
+      // Vanilla biomes contain the vanilla features.
+      if (usedByBiomes.has(id) || id.startsWith('minecraft:')) report.unsupported(message);
+      else report.warning(message);
+    }
+  },
+);
 
 /** Cuboids used to be one block larger than their size. */
 function increaseSize(cuboid: DataObject, field: string, report: Reporter): void {
@@ -65,22 +79,6 @@ function increaseSize(cuboid: DataObject, field: string, report: Reporter): void
     return;
   }
   cuboid[field] = size;
-}
-
-function reportDistantPlacements(context: PatchContext): void {
-  const usedByBiomes = findFeaturesOfBiomes(context);
-  for (const { id, path } of context.resources('worldgen/placed_feature')) {
-    const feature = context.readJson(path);
-    if (!isObject(feature) || !Array.isArray(feature.placement)) continue;
-    const domain = findDomain(feature.placement);
-    if (!domain || (domain.min >= ALLOWED_DOMAIN.min && domain.max <= ALLOWED_DOMAIN.max)) continue;
-    const message =
-      'This placed feature can choose positions outside of the neighboring chunks. The game no longer loads biomes that contain such features. Reduce the horizontal offsets.';
-    const report = context.reportAt(path);
-    // Vanilla biomes contain the vanilla features.
-    if (usedByBiomes.has(id) || id.startsWith('minecraft:')) report.unsupported(message);
-    else report.warning(message);
-  }
 }
 
 function findFeaturesOfBiomes(context: PatchContext): Set<string> {

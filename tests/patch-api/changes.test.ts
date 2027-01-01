@@ -1058,3 +1058,40 @@ test('text in properties that the game ignores needs no warning', () => {
   const { messages } = migrate(change, { [path]: feature }, ['26.2', '26.3']);
   expect(messages.filter(({ message }) => message.includes('may refer'))).toEqual([]);
 });
+
+describe('particles are typed objects in every command', () => {
+  const change = {
+    at: [type('Particle'), reference('particle_type')],
+    update: (particle: DataObject) => {
+      if (particle.type !== 'item_snowball') return;
+      particle.type = 'item';
+      particle.item = 'snowball';
+    },
+    becomes: { item_snowball: { ids: ['item'] } },
+  };
+  const versions: [string, string] = ['26.3', '26.4'];
+
+  test.each([
+    ['particle item_snowball ~ ~ ~', 'particle item{item:"snowball"} ~ ~ ~'],
+    ['particle item{item: "stone"} ~ ~ ~', 'particle item{item: "stone"} ~ ~ ~'],
+  ])('%s', (command, expected) => {
+    expect(migrateCommand(change, command, versions).command).toBe(expected);
+  });
+
+  test('a command that only writes the type is reported', () => {
+    const { messages } = migrateCommand(
+      change,
+      'data modify entity @e[type=area_effect_cloud,limit=1] custom_particle.type set value "item_snowball"',
+      versions,
+    );
+    expect(messages).toHaveLength(1);
+  });
+});
+
+test('paths lead through equipment slots', () => {
+  const { command } = migrateCommand(
+    { at: component('equippable'), rename: { asset_id: 'model' } },
+    'data get entity @s equipment.head.components."minecraft:equippable".asset_id',
+  );
+  expect(command).toBe('data get entity @s equipment.head.components."minecraft:equippable".model');
+});

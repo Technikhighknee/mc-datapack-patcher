@@ -1,13 +1,9 @@
 [
   {
-    "severity": "unsupported",
-    "file": "data/mixed/predicate/mixed.json",
-    "message": "Split it into several predicates"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/mixed/predicate/not_falling.json",
-    "message": "property `falling` was removed"
+    "severity": "warning",
+    "file": "data/mixed/function/main.mcfunction",
+    "line": 2,
+    "message": "This fluid predicate never matches, because source blocks neither fall nor have a level. Add flowing fluids if that is not intended."
   },
   {
     "severity": "warning",

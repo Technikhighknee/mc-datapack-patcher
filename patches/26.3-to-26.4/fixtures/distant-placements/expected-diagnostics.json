@@ -1,13 +1,13 @@
 [
   {
     "severity": "unsupported",
-    "file": "data/far/worldgen/density_function/coarse.json",
-    "message": "limited to 64 blocks"
+    "file": "data/far/dimension/overlap.json",
+    "message": "overlapping climate parameters"
   },
   {
     "severity": "unsupported",
-    "file": "data/far/dimension/overlap.json",
-    "message": "overlapping climate parameters"
+    "file": "data/far/worldgen/density_function/coarse.json",
+    "message": "limited to 64 blocks"
   },
   {
     "severity": "unsupported",

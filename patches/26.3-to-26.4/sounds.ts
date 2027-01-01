@@ -1,88 +1,55 @@
-import {
-  type DataObject,
-  type DataValue,
-  isObject,
-  isSameId,
-  type Operation,
-  reportObjects,
-  updateItemComponent,
-  updateObjects,
-} from '#patch-api';
+import { type Change, type DataValue, isObject, isSameId, type } from '#patch-api';
 
-const EMPTY_SOUND = 'intentionally_empty';
+const EMPTY_SOUND = 'minecraft:intentionally_empty';
 
-/** Registries whose sounds became optional, so that silence needs no sound event. */
-const REGISTRIES_WITH_OPTIONAL_SOUNDS = [
-  'cat_sound_variant',
-  'chicken_sound_variant',
-  'cow_sound_variant',
-  'pig_sound_variant',
-  'sulfur_cube_archetype',
-  'wolf_sound_variant',
+/** Objects whose sounds became optional, so that silence needs no sound event. */
+const WITH_OPTIONAL_SOUNDS = [
+  'Consumable',
+  'Equippable',
+  'CatSounds',
+  'ChickenSounds',
+  'CowSounds',
+  'ExplodeEntityEffect',
+  'PigSounds',
+  'SoundSettings',
+  'WolfSounds',
 ];
 
-export const convertSounds: Operation[] = [
-  updateItemComponent({
-    title: 'Set the sound that `consumable` no longer has by default',
-    component: 'consumable',
-    update: (components) => {
-      const consumable = components.get('consumable');
-      if (!isObject(consumable)) return;
-      components.set(
-        'consumable',
-        withDefaultSounds(consumable, { sound: 'minecraft:entity.generic.eat' }),
-      );
+export const soundChanges: Change[] = [
+  {
+    title: 'The component `consumable` no longer has a sound by default',
+    at: type('Consumable'),
+    update: (consumable, { isPartial }) => {
+      if (!isPartial) consumable.sound ??= 'minecraft:entity.generic.eat';
     },
-  }),
-  updateItemComponent({
-    title: 'Set the sounds that `equippable` no longer has by default',
-    component: 'equippable',
-    update: (components) => {
-      const equippable = components.get('equippable');
-      if (!isObject(equippable)) return;
-      components.set(
-        'equippable',
-        withDefaultSounds(equippable, {
-          equip_sound: 'minecraft:item.armor.equip_generic',
-          ...(equippable.can_be_sheared && { shearing_sound: 'minecraft:item.shears.snip' }),
-        }),
-      );
+  },
+  {
+    title: 'The component `equippable` no longer has sounds by default',
+    at: type('Equippable'),
+    update: (equippable, { isPartial }) => {
+      if (isPartial) return;
+      equippable.equip_sound ??= 'minecraft:item.armor.equip_generic';
+      if (equippable.can_be_sheared) equippable.shearing_sound ??= 'minecraft:item.shears.snip';
     },
-  }),
-  updateObjects({
-    title: 'Remove the sound event `intentionally_empty` where sounds are optional now',
-    in: REGISTRIES_WITH_OPTIONAL_SOUNDS,
-    update: removeEmptySounds,
-  }),
-  updateObjects({
-    title: 'Remove the sound event `intentionally_empty` from explosions of enchantments',
-    in: 'enchantment',
-    update: (effect) => {
-      if (isSameId(effect.type, 'explode')) removeEmptySounds(effect);
+  },
+  {
+    // The identifier still works in this form, although no sound event has it.
+    title: 'The sound event `intentionally_empty` was removed',
+    at: type('SoundEventRef'),
+    replace: (sound) => (isEmptySound(sound) ? { sound_id: EMPTY_SOUND } : sound),
+    mentions: ['intentionally_empty'],
+  },
+  {
+    title: 'Silence needs no sound event where sounds are optional',
+    at: WITH_OPTIONAL_SOUNDS.map(type),
+    update: (owner) => {
+      for (const [key, value] of Object.entries(owner)) {
+        if (isEmptySound(isObject(value) ? value.sound_id : value)) delete owner[key];
+      }
     },
-  }),
-  reportObjects({
-    in: undefined,
-    where: (object) =>
-      Object.entries(object).some(
-        ([key, value]) => key !== 'sound_id' && key !== 'id' && isEmptySound(value),
-      ),
-    message:
-      'The sound event `intentionally_empty` was removed, and a sound is required here. Use the sound `{"sound_id": "<your namespace>:empty"}` or another sound instead.',
-  }),
+    mentions: ['intentionally_empty'],
+  },
 ];
-
-function withDefaultSounds(component: DataObject, defaults: Record<string, string>): DataObject {
-  const result = { ...defaults, ...component };
-  removeEmptySounds(result);
-  return result;
-}
-
-function removeEmptySounds(object: DataObject): void {
-  for (const [key, value] of Object.entries(object)) {
-    if (isEmptySound(value)) delete object[key];
-  }
-}
 
 function isEmptySound(value: DataValue | undefined): boolean {
   return typeof value === 'string' && isSameId(value, EMPTY_SOUND);

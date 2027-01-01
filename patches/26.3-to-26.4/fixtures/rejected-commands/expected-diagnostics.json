@@ -2,6 +2,12 @@
   {
     "severity": "unsupported",
     "file": "data/bad/function/main.mcfunction",
+    "line": 6,
+    "message": "This predicate mixes source blocks and flowing fluids in a way that a single predicate can no longer express. Split it into several predicates."
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/bad/function/main.mcfunction",
     "line": 1,
     "message": "Commands do not provide"
   },
@@ -20,11 +26,5 @@
     "severity": "unsupported",
     "file": "data/bad/item_modifier/bonus.json",
     "message": "Commands do not provide"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/bad/function/main.mcfunction",
-    "line": 5,
-    "message": "limited to 2147483647 ticks"
   }
 ]

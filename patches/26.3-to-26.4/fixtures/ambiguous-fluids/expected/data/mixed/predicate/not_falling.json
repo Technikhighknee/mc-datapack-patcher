@@ -1,10 +1,28 @@
 {
-  "type": "minecraft:location_check",
-  "predicate": {
-    "fluid": {
-      "state": {
-        "falling": "false"
+  "type": "minecraft:any_of",
+  "terms": [
+    {
+      "type": "minecraft:location_check",
+      "predicate": {
+        "fluid": {
+          "state": {
+            "source": "true"
+          }
+        }
+      }
+    },
+    {
+      "type": "minecraft:location_check",
+      "predicate": {
+        "fluid": {
+          "state": {
+            "level": {
+              "max": "7"
+            },
+            "source": "false"
+          }
+        }
       }
     }
-  }
+  ]
 }

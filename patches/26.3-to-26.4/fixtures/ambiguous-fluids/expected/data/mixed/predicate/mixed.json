@@ -1,11 +1,27 @@
 {
-  "type": "minecraft:location_check",
-  "predicate": {
-    "fluid": {
-      "fluids": [
-        "minecraft:water",
-        "minecraft:flowing_lava"
-      ]
+  "type": "minecraft:any_of",
+  "terms": [
+    {
+      "type": "minecraft:location_check",
+      "predicate": {
+        "fluid": {
+          "fluids": "minecraft:water",
+          "state": {
+            "source": "true"
+          }
+        }
+      }
+    },
+    {
+      "type": "minecraft:location_check",
+      "predicate": {
+        "fluid": {
+          "fluids": "minecraft:lava",
+          "state": {
+            "source": "false"
+          }
+        }
+      }
     }
-  }
+  ]
 }

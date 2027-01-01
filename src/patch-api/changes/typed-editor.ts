@@ -221,6 +221,7 @@ const REGISTRY_OF_PARSER: Record<string, string> = {
 /** Arguments that are either an identifier or the content of such a file. */
 const RESOURCE_OF_PARSER: Record<string, string> = {
   'minecraft:dialog': 'dialog',
+  'minecraft:feature': 'worldgen/feature',
   'minecraft:loot_modifier': 'item_modifier',
   'minecraft:loot_predicate': 'predicate',
   'minecraft:loot_table': 'loot_table',
@@ -284,6 +285,7 @@ const NO_EDITS: Edits = {
 };
 
 const TEXT = '::java::util::text::Text';
+const PARTICLE = '::java::util::particle::Particle';
 const COMPONENTS = '::java::world::component::DataComponentPatch';
 const ITEM_STACK = '::java::world::item::ItemStack';
 
@@ -517,6 +519,12 @@ export class TypedEditor {
     }
     if (typed.expected && usage.isFile) return this.edits.tolerated(value, typed.expected);
     if (typeof value === 'string') {
+      // Only a value on its own gets here, as in `data modify ... set value "boat"`.
+      const successors = this.successorsOf(typed);
+      if (successors && typed.tags === 'allowed') {
+        return this.tagOf(registry!, value, successors, usage);
+      }
+      if (successors) reportSplit(value, successors, usage);
       if (registry) return this.editId(registry, value, usage, typed.tags === 'implicit');
       if (!holds) return this.edits.word(value, typed.types);
       return this.edits.unwrap(holds.format, this.editText(value, holds, usage), usage);
@@ -1367,14 +1375,18 @@ export class TypedEditor {
       const edited = isItem ? this.editItem(content, usage) : this.editBlock(content, usage);
       return this.editId('particle_type', id, usage) + space + edited;
     }
-    const place = this.schema.placeOf('minecraft:particle', id);
-    const name = this.editId('particle_type', id, usage);
-    if (/^(?:\{\s*\})?$/.test(options)) {
-      // A particle without options can have got some.
-      const added = this.editData({}, place, usage);
-      return isObject(added) && Object.keys(added).length > 0 ? name + stringifySnbt(added) : text;
+    const values = options.trim() === '' ? {} : tryParseSnbt(options);
+    if (!isObject(values)) {
+      const place = this.schema.placeOf('minecraft:particle', id);
+      return this.editId('particle_type', id, usage) + this.editEmbedded(options, place, usage);
     }
-    return name + this.editEmbedded(options, place, usage);
+    const before = stringifySnbt(values);
+    const particle: DataObject = { type: id, ...values };
+    const edited = this.editData(particle, this.schema.placeOfType(PARTICLE), usage);
+    if (!isObject(edited) || typeof edited.type !== 'string') return text;
+    const { type, ...rest } = edited;
+    if (stringifySnbt(rest) === before) return type + options;
+    return Object.keys(rest).length === 0 ? type : type + stringifySnbt(rest);
   }
 
   /** Edits criteria of statistics such as `minecraft.mined:minecraft.stone`. */
