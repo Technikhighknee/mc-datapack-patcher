@@ -104,7 +104,7 @@ export function renderStructuredArgument(argument: StructuredArgument): string {
 
 function parseBracketEntries(text: string): BracketEntry[] {
   if (text.trim() === '') return [];
-  return splitTopLevel(text, ',|').map((part) => {
+  return splitTopLevel(text, ',|', '=~! ').map((part) => {
     const match = /^(\s*!?[^=~{["']+?)(\s*[=~]\s*)([\s\S]*)$/.exec(part.text);
     return match
       ? { separator: part.separator, key: match[1]!, operator: match[2]!, value: match[3]! }

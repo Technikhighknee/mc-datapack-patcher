@@ -85,9 +85,9 @@
     "message": "The particle `gust_emitter` was removed"
   },
   {
-    "severity": "unsupported",
+    "severity": "warning",
     "file": "data/unsupported/functions/commands.mcfunction",
     "line": 6,
-    "message": "The particle `entity_effect` now needs a color, and `ambient_entity_effect` was removed"
+    "message": "These particles had random colors. Now one command can only create particles of a single color, so they are white. Repeat the command with other values of `color` for more colors."
   }
 ]

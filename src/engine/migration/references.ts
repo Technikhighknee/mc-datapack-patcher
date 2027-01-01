@@ -1,0 +1,88 @@
+import { registriesOf } from '../../minecraft/official-registries.ts';
+import { currentDirectoryName, type Registries } from '../../minecraft/registries.ts';
+import { withNamespace } from '../../patch-api/identifiers.ts';
+import type { PatchContext, ResourceFile } from '../../patch-api/patch-context.ts';
+import { isTypingError } from './typing-errors.ts';
+
+/** Knows what the game and the datapack provide. */
+export class References {
+  private readonly registries: Registries;
+  private readonly own: ReadonlySet<string>;
+  private readonly namespaces: ReadonlySet<string>;
+
+  private readonly missing: ReadonlySet<string>;
+
+  /** `missing` are files that do not count, such as `recipe minecraft:bread`. */
+  constructor(
+    context: PatchContext,
+    registries: Registries,
+    missing: ReadonlySet<string> = new Set(),
+  ) {
+    this.registries = registries;
+    this.missing = missing;
+    const files = context.resources();
+    this.own = new Set(files.map(referenceTo));
+    this.namespaces = new Set(files.map(({ id }) => namespaceOf(id)));
+  }
+
+  static of(
+    context: PatchContext,
+    version: string,
+    missing?: ReadonlySet<string>,
+  ): References | undefined {
+    const registries = registriesOf(version);
+    return registries && new References(context, registries, missing);
+  }
+
+  /**
+   * Whether something exists, e.g. `('item', 'stick')` or `('block', '#logs')`. Undefined if it
+   * cannot be decided, for example for values of macros.
+   */
+  exists(registry: string, id: string): boolean | undefined {
+    const isTag = id.startsWith('#');
+    const name = isTag ? `tags/${registry}` : registry;
+    const plain = id.replace(/^[#!]/, '');
+    if (!/^(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+$/.test(plain)) return undefined;
+    const full = plain.includes(':') ? plain : `minecraft:${plain}`;
+    if (this.missing.has(`${name} ${full}`)) return false;
+    if (this.own.has(`${name} ${full}`)) return true;
+    return this.registries.has(name, full);
+  }
+
+  /**
+   * What was probably meant by an identifier that does not exist. This only corrects obvious
+   * typing errors: one letter differs, and nothing else has a similar name.
+   */
+  findSimilar(registry: string, id: string): string | undefined {
+    const isTag = id.startsWith('#') || registry.startsWith('tags/');
+    const name = isTag && !registry.startsWith('tags/') ? `tags/${registry}` : registry;
+    const full = withNamespace(id.replace(/^#/, ''));
+    const namespace = namespaceOf(full);
+    // The identifier may be correct in another version.
+    if (this.exists(registry, id) !== false || this.registries.isKnownInAnyVersion(name, full)) {
+      return undefined;
+    }
+    const prefix = `${name} ${namespace}:`;
+    const own = [...this.own].filter((entry) => entry.startsWith(prefix));
+    const names = own.map((entry) => entry.slice(prefix.length));
+    if (namespace === 'minecraft') names.push(...this.registries.names(name));
+    const path = full.slice(namespace.length + 1);
+    const similar = [...new Set(names)].filter((other) => isTypingError(path, other));
+    return similar.length === 1 ? `${namespace}:${similar[0]}` : undefined;
+  }
+
+  /** Whether neither the game nor the datapack uses the namespace. */
+  isExternal(id: string): boolean {
+    const namespace = namespaceOf(id);
+    return namespace !== 'minecraft' && !this.namespaces.has(namespace);
+  }
+}
+
+/** Names a file as references do, e.g. `recipe example:sword`. */
+export function referenceTo({ registry, id }: Pick<ResourceFile, 'registry' | 'id'>): string {
+  return `${currentDirectoryName(registry)} ${id}`;
+}
+
+function namespaceOf(id: string): string {
+  return /^[#!]?([^:]+):/.exec(id)?.[1] ?? 'minecraft';
+}

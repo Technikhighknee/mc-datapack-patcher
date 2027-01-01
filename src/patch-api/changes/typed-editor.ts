@@ -306,6 +306,38 @@ class Several {
   }
 }
 
+/**
+ * Replaces references wherever they occur, e.g. `('tags/block', 'example:stones')`. Only reads files
+ * and commands that match the pattern.
+ */
+export function replaceReferences(
+  context: PatchContext,
+  only: { files: (registry: string) => boolean; text: RegExp; except?: ReadonlySet<string> },
+  replace: (registry: string, id: string, usage: Usage, file: ResourceFile) => string,
+): void {
+  const files = context
+    .resources()
+    .filter(
+      ({ path, registry }) =>
+        /\.(?:json|mcfunction)$/.test(path) &&
+        only.files(registry) &&
+        !only.except?.has(path) &&
+        only.text.test(context.readText(path)),
+    );
+  if (files.length === 0) return;
+  const mayAffect = (text: string) => only.text.test(text);
+  let current: ResourceFile;
+  const editor = new TypedEditor(context, {
+    ...NO_EDITS,
+    mayAffect,
+    id: (registry, id, usage) => replace(registry, id, usage, current),
+  });
+  for (const file of files) {
+    current = file;
+    editor.editFile(file);
+  }
+}
+
 /** Visits everything in a datapack whose meaning is known, wherever it is written. */
 export class TypedEditor {
   private readonly context: PatchContext;

@@ -83,13 +83,11 @@ function convertEffectParticle(args: string[], id: string, { report }: Usage): v
   const [red, green, blue, speed, count] = args
     .slice(4, 9)
     .map((argument) => asNumber(new Literal(argument)));
-  const color = [red, green, blue].map((channel) => (channel ?? 0) * (speed ?? 0));
-  if (count !== 0 || color.some((channel) => channel < 0 || channel > 1)) {
-    report.unsupported(
-      `The particle \`${id}\` now needs a color, and \`ambient_entity_effect\` was removed. Write for example \`entity_effect{color:[1.0,0.0,0.0,1.0]}\`. With a count, the offsets used to vary the color.`,
-    );
-    return;
-  }
+  // With a count, the speed was multiplied with random numbers instead of the offsets.
+  const isRandom = (count ?? 0) !== 0 && speed !== 0;
+  const color = [red, green, blue].map((channel) =>
+    isRandom ? 1 : Math.min(Math.max((channel ?? 0) * (speed ?? 0), 0), 1),
+  );
   // The former ambient particle was the same with an opacity of 15 percent.
   const alpha = id === 'entity_effect' ? 1 : 0.15;
   const channels = [...color, alpha].map((channel) => {
@@ -98,6 +96,8 @@ function convertEffectParticle(args: string[], id: string, { report }: Usage): v
   });
   args[0] = `entity_effect${stringifySnbt({ color: channels })}`;
   report.warning(
-    'The color of this particle was taken from its offsets and speed. Check that it still looks the same.',
+    isRandom
+      ? 'These particles had random colors. Now one command can only create particles of a single color, so they are white. Repeat the command with other values of `color` for more colors.'
+      : 'The color of this particle was taken from its offsets and speed. Check that it still looks the same.',
   );
 }

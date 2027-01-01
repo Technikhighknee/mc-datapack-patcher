@@ -9,7 +9,7 @@ export interface ReadRequest {
   start: number;
   properties: ArgumentProperties;
   /** Before 1.20.5, the options of particles were separate arguments instead of `{...}`. */
-  hasLegacyParticles: boolean;
+  isBeforeComponents: boolean;
   /** Which mistakes the version forgives and how it writes text. */
   textRules: TextRules;
 }
@@ -159,16 +159,31 @@ function skipWords(text: string, start: number, count: number): number | undefin
   return position;
 }
 
+/** Particles that need options in braces since 1.20.5. */
+const PARTICLES_WITH_OPTIONS = new Set([
+  ...Object.keys(LEGACY_PARTICLE_OPTIONS),
+  'dust_pillar',
+  'entity_effect',
+]);
+
 const particle: Reader = (request) => {
-  const { text, hasLegacyParticles } = request;
+  const { text, isBeforeComponents } = request;
   const ends = withOptions(request);
   const end = ends[0];
-  if (!hasLegacyParticles || end === undefined) return ends;
+  if (end === undefined) return ends;
   const name = text.slice(request.start, end).replace(/^minecraft:/, '');
+  if (!isBeforeComponents) return PARTICLES_WITH_OPTIONS.has(name) ? [] : ends;
   return [LEGACY_PARTICLE_OPTIONS[name] ?? 0]
     .flat()
     .map((count) => skipWords(text, end, count))
     .filter((position) => position !== undefined);
+};
+
+/** Items have components in brackets since 1.20.5, and no longer data in braces. */
+const item: Reader = (request) => {
+  const { text, start, isBeforeComponents } = request;
+  const hasData = /^[^[{]*(?:\[[\s\S]*\])?\{/.test(text.slice(start, endOfWord(text, start)));
+  return hasData && !isBeforeComponents ? [] : withOptions(request);
 };
 
 const coordinates = /^(?:[~^]-?[\d.]*|-?[\d.]+)$/;
@@ -229,8 +244,8 @@ const READERS: Record<string, Reader> = {
   'minecraft:int_range': range,
   'minecraft:integer': integer,
   'minecraft:item_enchantment': identifier,
-  'minecraft:item_predicate': withOptions,
-  'minecraft:item_stack': withOptions,
+  'minecraft:item_predicate': item,
+  'minecraft:item_stack': item,
   'minecraft:loot_modifier': resourceOrData,
   'minecraft:loot_predicate': resourceOrData,
   'minecraft:loot_table': resourceOrData,

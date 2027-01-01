@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "info",
+    "file": "data/icons/advancements/hidden.json",
+    "message": "Air can no longer be an icon, so this invisible icon became a glass pane. From 1.21.2 on, it can be invisible again."
+  }
+]

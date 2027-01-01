@@ -1,0 +1,219 @@
+import { cloneData, type DataValue, isObject } from '../../formats/data.ts';
+import { parseJson } from '../../formats/json.ts';
+import { currentDirectoryName } from '../../minecraft/registries.ts';
+import { schemaOf } from '../../minecraft/schema/official-schema.ts';
+import { compareVersions } from '../../minecraft/versions.ts';
+import { applyChanges, type } from '../../patch-api/changes/change.ts';
+import { replaceReferences } from '../../patch-api/changes/typed-editor.ts';
+import { checksum, createOptionalTag } from '../../patch-api/generated-tags.ts';
+import { withNamespace } from '../../patch-api/identifiers.ts';
+import type { PatchContext } from '../../patch-api/patch-context.ts';
+import { References } from './references.ts';
+
+/**
+ * Until 1.20.4, the game ignored optional properties that it could not read, and used a default for
+ * unknown blocks and entities. Since 1.20.5, such data prevents the world from loading. Measured on
+ * the official servers.
+ */
+const FIRST_STRICT_VERSION = '1.20.5';
+
+const LONGEST_NAME = 80;
+
+interface Step {
+  from: string;
+  to: string;
+}
+
+const crosses = ({ from, to }: Step, version: string) =>
+  compareVersions(from, version) < 0 && compareVersions(version, to) <= 0;
+const becomesStrict = (step: Step) => crosses(step, FIRST_STRICT_VERSION);
+
+/** Surface rules compared the names of biomes before. Measured on the official servers. */
+const FIRST_VERSION_THAT_LOOKS_UP_SURFACE_BIOMES = '26.2';
+
+/** Corrects identifiers that do not exist if it is obvious what was meant. */
+export function correctTypingErrors(context: PatchContext, version: string): void {
+  const references = References.of(context, version);
+  if (!references) return;
+  const corrections = new Map<string, string | undefined>();
+  const unreadable = new Set(
+    context.resources().flatMap(({ path }) => (isReadable(context, path) ? [] : [path])),
+  );
+  const everything = { files: () => true, text: /./, except: unreadable };
+  replaceReferences(context, everything, (registry, id, { report }) => {
+    const key = `${registry} ${id}`;
+    if (!corrections.has(key)) corrections.set(key, references.findSimilar(registry, id));
+    const correction = corrections.get(key);
+    if (!correction) return id;
+    const kind = registry
+      .replace(/^tags\/(.*)$/, '$1 tag')
+      .replace(/^worldgen\//, '')
+      .replaceAll('_', ' ');
+    report.warning(
+      `The ${kind} \`${id}\` does not exist, so this had no effect. It looks like a typing error and was corrected to \`${correction}\`. If you meant something else, change it.`,
+    );
+    return correction;
+  });
+}
+
+/** Removes what the game already ignored in the data of worlds. Runs before the patch. */
+export function repairWorldData(context: PatchContext, step: Step): void {
+  if (!becomesStrict(step)) return;
+  removeUnreadableProperties(context, step);
+  replaceUnknownDefaults(context, step);
+}
+
+function removeUnreadableProperties(context: PatchContext, { from, to }: Step): void {
+  const schema = schemaOf(from);
+  for (const { path, registry } of context.resources()) {
+    if (!isWorldData(registry) || !path.endsWith('.json')) continue;
+    if (!schema.hasEntry('minecraft:resource', registry)) continue;
+    const type = schema.entry('minecraft:resource', registry);
+    if (!isReadable(context, path)) continue;
+    const original = context.readJson(path) ?? null;
+    if (original === null) continue;
+    let value: DataValue = original;
+    const removed: string[] = [];
+    const problemsOf = (data: DataValue) => schema.check(data, type).problems;
+    for (let problems = problemsOf(value); problems.length > 0; problems = problemsOf(value)) {
+      const repaired = withoutOptional(value, problems[0]!.path, (data) => {
+        return problemsOf(data).length < problems.length;
+      });
+      if (!repaired) break;
+      value = repaired.value;
+      removed.push(`\`${repaired.path}\` (${problems[0]!.message})`);
+    }
+    if (removed.length === 0) continue;
+    context.writeJson(path, value);
+    context
+      .reportAt(path)
+      .warning(
+        `Minecraft ${from} ignored ${removed.join(', ')}. Since ${to}, this would prevent the world from loading, so it was removed. Nothing changes in the game, but check whether the property was important to you.`,
+      );
+  }
+}
+
+/**
+ * Removes the innermost property around a problem that the game can do without. Without a property
+ * that is required, the object around it would have a problem instead.
+ */
+function withoutOptional(
+  value: DataValue,
+  path: readonly (string | number)[],
+  isBetter: (value: DataValue) => boolean,
+): { value: DataValue; path: string } | undefined {
+  for (let length = path.length; length > 0; length--) {
+    const key = path[length - 1]!;
+    if (typeof key !== 'string') continue;
+    const candidate = cloneData(value);
+    let parent: DataValue | undefined = candidate;
+    for (const step of path.slice(0, length - 1)) {
+      if (Array.isArray(parent)) parent = parent[Number(step)];
+      else parent = isObject(parent) ? parent[step] : undefined;
+    }
+    if (!isObject(parent) || !Object.hasOwn(parent, key)) continue;
+    delete parent[key];
+    if (isBetter(candidate)) return { value: candidate, path: path.slice(0, length).join('.') };
+  }
+  return undefined;
+}
+
+/** What the game used for unknown identifiers. */
+const DEFAULTS: Record<string, string> = {
+  block: 'minecraft:air',
+  entity_type: 'minecraft:pig',
+};
+
+function replaceUnknownDefaults(context: PatchContext, { from, to }: Step): void {
+  const references = References.of(context, from);
+  if (!references) return;
+  const only = { files: isWorldData, text: /./ };
+  replaceReferences(context, only, (registry, id, { report }) => {
+    const replacement = DEFAULTS[registry];
+    if (!replacement || id.startsWith('#') || references.exists(registry, id) !== false) return id;
+    report.warning(
+      `The ${registry.replace('_', ' ')} \`${id}\` does not exist. Minecraft ${from} used \`${replacement}\` instead, but since ${to}, this would prevent the world from loading. The file now contains \`${replacement}\`. Replace it with what you need.`,
+    );
+    return replacement;
+  });
+}
+
+/**
+ * Conditions could ask for biomes and structures that do not exist, for example those of another
+ * datapack. Now, only tags may contain them. Runs after the patch.
+ */
+export function keepUnknownPlaces(context: PatchContext, step: Step): void {
+  if (crosses(step, FIRST_VERSION_THAT_LOOKS_UP_SURFACE_BIOMES)) keepUnknownSurfaceBiomes(context);
+  if (!becomesStrict(step)) return;
+  const references = References.of(context, step.to);
+  if (!references) return;
+  const only = { files: (registry: string) => !isWorldData(registry), text: /biomes|structures/ };
+  replaceReferences(context, only, (registry, id, { report, parents }) => {
+    if (registry !== 'worldgen/biome' && registry !== 'worldgen/structure') return id;
+    const isCondition = parents.at(-1)?.types.includes('LocationPredicate');
+    if (!isCondition || id.startsWith('#') || references.exists(registry, id) !== false) return id;
+    const full = withNamespace(id);
+    const tag = createOptionalTag(context, registry, [full], nameOf(full));
+    report.warning(
+      `The ${registry.replace('worldgen/', '')} \`${id}\` does not exist, so this condition is never fulfilled${references.isExternal(id) ? ' unless another datapack contains it' : ''}. Since ${step.to}, the game would not load the file, so it now uses the tag \`${tag}\`, which may contain missing entries.`,
+    );
+    return tag;
+  });
+}
+
+function keepUnknownSurfaceBiomes(context: PatchContext): void {
+  const registry = 'worldgen/biome';
+  const { to } = context.versions;
+  const references = References.of(context, to);
+  if (!references) return;
+  applyChanges([
+    {
+      title: 'Surface rules ask for missing biomes with a tag',
+      at: type('BiomeCondition'),
+      update: (condition, { report }) => {
+        const biomes = [condition.biome_is].flat();
+        if (!biomes.every((biome) => typeof biome === 'string')) return;
+        const missing = biomes.filter(
+          (biome) => !biome.startsWith('#') && references.exists(registry, biome) === false,
+        );
+        if (missing.length === 0) return;
+        const ids = biomes.map(withNamespace);
+        const tag = createOptionalTag(context, registry, ids, nameOf(ids.join('_or_')));
+        condition.biome_is = tag;
+        report.warning(
+          `This surface rule asks for biomes that do not exist: ${missing.map((id) => `\`${id}\``).join(', ')}. Since ${to}, this would prevent the world from loading, so the rule now uses the tag \`${tag}\`, which may contain missing entries. Nothing changes in the game.`,
+        );
+      },
+    },
+  ]).apply(context);
+}
+
+/** Invalid files are reported elsewhere. */
+function isReadable(context: PatchContext, path: string): boolean {
+  if (!path.endsWith('.json')) return true;
+  try {
+    parseJson(context.readText(path), { isTolerant: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function nameOf(id: string): string {
+  return `${id.replace(/[:/]/g, '_').slice(0, LONGEST_NAME)}_${checksum(id)}`;
+}
+
+/** The game loads these files together with the world, in contrast to recipes or functions. */
+function isWorldData(registry: string): boolean {
+  const name = currentDirectoryName(registry);
+  return name.startsWith('worldgen/') || WORLD_REGISTRIES.has(name);
+}
+
+const WORLD_REGISTRIES = new Set([
+  'chat_type',
+  'damage_type',
+  'dimension',
+  'dimension_type',
+  'trim_material',
+  'trim_pattern',
+]);

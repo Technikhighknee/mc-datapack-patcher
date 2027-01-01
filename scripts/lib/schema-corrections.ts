@@ -53,6 +53,14 @@ const RENAMED_ARMOR =
 const BEFORE_1_14 = 'The official server of 1.14 converts these properties of older worlds';
 
 const CORRECTIONS: Correction[] = [
+  ...['IngredientItem', 'ItemResult'].map((name) => ({
+    type: `::java::data::recipe::${name}`,
+    evidence:
+      'All servers from 1.19.4 to 1.21.1 ignore crafting recipes with air, as an ingredient and as a result.',
+    correct: (type: SchemaType) => {
+      fieldOf(type, 'item').type.excluded = ['air'];
+    },
+  })),
   {
     type: '::java::world::item::ItemBase',
     evidence:

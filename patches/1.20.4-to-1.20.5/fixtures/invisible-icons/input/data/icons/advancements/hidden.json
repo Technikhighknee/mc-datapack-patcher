@@ -1,0 +1,15 @@
+{
+  "display": {
+    "icon": {
+      "item": "air"
+    },
+    "title": "Hidden",
+    "description": "Invisible icon",
+    "background": "minecraft:textures/block/stone.png"
+  },
+  "criteria": {
+    "x": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

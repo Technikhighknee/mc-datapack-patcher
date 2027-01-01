@@ -96,7 +96,6 @@ function readPatch(config: DataObject): Patch | undefined {
   const tries = asNumber(config.tries) ?? 128;
   const xzSpread = asNumber(config.xz_spread) ?? 7;
   const ySpread = asNumber(config.y_spread) ?? 3;
-  if (tries > MAX_TRIES) return undefined;
   const placement = isObject(feature) && Array.isArray(feature.placement) ? feature.placement : [];
   return { tries, xzSpread, ySpread, placement: placement as DataObject[] };
 }
@@ -106,13 +105,23 @@ function repetition({ tries, xzSpread, ySpread }: Patch): DataObject[] {
   const vertical = offsets(ySpread);
   const length = Math.max(horizontal.length, vertical.length);
   return [
-    { type: 'minecraft:count', count: tries },
+    ...counts(tries),
     ...Array.from({ length }, (_, index) => ({
       type: 'minecraft:random_offset',
       xz_spread: horizontal[index] ?? 0,
       y_spread: vertical[index] ?? 0,
     })),
   ];
+}
+
+/** Two modifiers multiply their numbers if one does not allow that many. */
+function counts(tries: number): DataObject[] {
+  const count = (number: number) => ({ type: 'minecraft:count', count: number });
+  if (tries <= MAX_TRIES) return [count(tries)];
+  const smallest = Math.ceil(tries / MAX_TRIES);
+  const factors = Array.from({ length: smallest }, (_, index) => smallest + index);
+  const factor = factors.find((candidate) => tries % candidate === 0) ?? smallest;
+  return [count(factor), count(Math.round(tries / factor))];
 }
 
 /**

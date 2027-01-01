@@ -46,6 +46,10 @@ A migration ends in one of three ways:
 
 The patcher aims to report constructs it cannot safely migrate. It cannot recognize every unsupported or incorrectly converted construct yet. A completed migration does not certify the result, so always test it.
 
+## Mistakes that were already there
+
+Newer versions of Minecraft often refuse to start a world because of a mistake that older versions ignored. If it is clear what to do, the patcher repairs such mistakes, for example a typing error in a name or a file that commands use but that does not exist. The report lists every repair, so you can check whether you meant something else.
+
 ## Your files stay on your computer
 
 Your datapack is processed in your browser and never uploaded. There is no server, no account and no tracking. The website's security policy blocks connections to other servers. Your original file is not changed.

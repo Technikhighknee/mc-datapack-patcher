@@ -24,12 +24,8 @@ describe('reading', () => {
     expect(includesFormat(parsePackMetadata(pack(properties)).range, format)).toBe(expected);
   });
 
-  test('explains missing, nested and malformed metadata', () => {
-    expect(() => readPackMetadata(new Map())).toThrow(/not a datapack/);
-    const nested = new Map(
-      [...createPack({})].map(([path, content]) => [`Folder/${path}`, content]),
-    );
-    expect(() => readPackMetadata(nested)).toThrow(/inside the folder "Folder"/);
+  test('explains missing and malformed metadata', () => {
+    expect(() => readPackMetadata(new Map())).toThrow(/does not contain/);
     expect(() => readPackMetadata(createPack({ 'pack.mcmeta': '{' }))).toThrow(/not valid JSON/);
     expect(() => readPackMetadata(createPack({ 'pack.mcmeta': {} }))).toThrow(/no "pack" section/);
     expect(() => readPackMetadata(createPack({ 'pack.mcmeta': { pack: {} } }))).toThrow(

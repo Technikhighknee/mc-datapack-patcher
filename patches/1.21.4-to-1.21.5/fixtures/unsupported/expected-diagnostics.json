@@ -78,12 +78,6 @@
   {
     "severity": "unsupported",
     "file": "data/unsupported/function/main.mcfunction",
-    "line": 17,
-    "message": "must not contain `§`"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
     "line": 19,
     "message": "Write each slot separately"
   },
@@ -92,11 +86,6 @@
     "file": "data/unsupported/function/main.mcfunction",
     "line": 20,
     "message": "is displayed with its quotes"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/predicate/cats.json",
-    "message": "only matches one variant"
   },
   {
     "severity": "unsupported",

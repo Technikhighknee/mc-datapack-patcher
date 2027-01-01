@@ -6,7 +6,7 @@ import { carverChange } from './carvers.ts';
 import { featureChanges } from './features.ts';
 import { itemAndBlockChanges } from './items-and-blocks.ts';
 import { lootChanges } from './loot.ts';
-import { reportInvalidLootReferences } from './loot-references.ts';
+import { reportRecursiveReferences } from './loot-references.ts';
 import { convertNoiseSettingsAndDensityFunctions } from './noise-settings.ts';
 import { noiseChange } from './noises.ts';
 import { moveTagDirectories, reportTagsWithoutEffect, tagChanges } from './tags.ts';
@@ -55,7 +55,7 @@ export default definePatch({
       'worldgen/configured_carver': 'worldgen/carver',
     }),
     moveTagDirectories,
-    reportInvalidLootReferences,
+    reportRecursiveReferences,
     reportCommands({
       pattern: /\bschedule clear \S*#/,
       message:

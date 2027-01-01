@@ -3,7 +3,7 @@ give @s stick{broken
 effect give @s jump_boost 10 200
 effect give @s speed 10 127
 particle gust_emitter ~ ~ ~
-particle entity_effect ~ ~ ~ 1 1 1 1 10
+particle entity_effect{color:[1.0,1.0,1.0,1.0]} ~ ~ ~ 1 1 1 1 10
 data get entity @s SelectedItem.tag.HideFlags
 data get entity @s SelectedItem.tag.Enchantments[0].id
 execute as @a[nbt={SelectedItem:{tag:{Damage:0}}}] run say a

@@ -83,15 +83,20 @@ export function cloneData(value: DataValue): DataValue {
   return copy;
 }
 
-/** Renames a property in place while keeping its position. Returns false if it does not exist. */
+/**
+ * Renames a property in place while keeping its position. Returns false if it does not exist.
+ *
+ * It replaces a property that already has the new name. The source version ignores such a property:
+ * it is a mistake, or the datapack was written for both versions.
+ */
 export function renameKey(target: DataObject, from: string, to: string): boolean {
   if (!Object.hasOwn(target, from)) return false;
-  if (Object.hasOwn(target, to)) {
-    throw new Error(`Cannot rename "${from}" to "${to}" because "${to}" already exists`);
-  }
+  if (from === to) return true;
   replaceProperties(
     target,
-    Object.entries(target).map(([key, value]) => [key === from ? to : key, value]),
+    Object.entries(target)
+      .filter(([key]) => key !== to)
+      .map(([key, value]) => [key === from ? to : key, value]),
   );
   return true;
 }

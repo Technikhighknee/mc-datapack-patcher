@@ -73,7 +73,7 @@ function isFreeText(parser: string | 0, properties: ArgumentProperties | 0): boo
 export class CommandGrammar {
   private readonly nodes: readonly GrammarNode[];
   private readonly root: number;
-  private readonly hasLegacyParticles: boolean;
+  private readonly isBeforeComponents: boolean;
   private readonly textRules: TextRules;
   private readonly cache = new Map<string, ParsedCommand[] | CommandSyntaxError>();
 
@@ -82,7 +82,7 @@ export class CommandGrammar {
     this.root = root;
     this.textRules = textRules;
     // Structured particles and inline loot arrived together in 1.20.5.
-    this.hasLegacyParticles = !this.hasCommandWithParser('minecraft:loot_modifier');
+    this.isBeforeComponents = !this.hasCommandWithParser('minecraft:loot_modifier');
   }
 
   /** Two versions with the same grammar accept the same commands. */
@@ -141,7 +141,7 @@ export class CommandGrammar {
               text,
               start,
               properties: properties || NO_PROPERTIES,
-              hasLegacyParticles: this.hasLegacyParticles,
+              isBeforeComponents: this.isBeforeComponents,
               textRules: this.textRules,
             })
           : [end];

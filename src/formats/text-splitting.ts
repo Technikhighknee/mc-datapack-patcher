@@ -9,15 +9,20 @@ export interface TextPart {
   separator: string;
 }
 
-/** Splits text at separator characters that are not nested in quotes or brackets. */
-export function splitTopLevel(text: string, separators: string): TextPart[] {
+/**
+ * Splits text at separator characters that are not nested in quotes or brackets. A quote only opens
+ * a string at the start of a part or after one of the `operators`, because words such as `Bob's`
+ * can contain it.
+ */
+export function splitTopLevel(text: string, separators: string, operators = ''): TextPart[] {
   const parts: TextPart[] = [];
   let depth = 0;
   let start = 0;
   let separator = '';
   for (let index = 0; index < text.length; index++) {
     const character = text[index]!;
-    const opensString = (character === '"' || character === "'") && (depth > 0 || index === start);
+    const canOpenString = depth > 0 || index === start || operators.includes(text[index - 1]!);
+    const opensString = (character === '"' || character === "'") && canOpenString;
     if (opensString) index = findClosingQuote(text, index);
     else if ('{['.includes(character)) depth++;
     else if ('}]'.includes(character)) depth = Math.max(0, depth - 1);

@@ -2,12 +2,13 @@ import {
   type DataObject,
   type DataValue,
   isObject,
+  isTrue,
   type Usage,
   withoutDefaultNamespace,
 } from '#patch-api';
 import { fullId } from './identifiers.ts';
 import { convertItemTag } from './item-tag.ts';
-import { parseData, toInteger } from './snbt.ts';
+import { isMacro, parseData, toInteger } from './snbt.ts';
 
 /** Tests that replace the partial comparison of an item's former `tag`. */
 /** Data that could not be converted has no tests. This was already reported. */
@@ -51,6 +52,7 @@ export function convertTagTests(
 ): ItemTests {
   const tests: ItemTests = { exact: {}, partial: {}, existing: [], excluded: {} };
   const { Enchantments, StoredEnchantments, Damage, RepairCost, display, ...rest } = tag;
+  separateDefaults(tests, rest, usage);
 
   addEnchantments(tests, 'enchantments', Enchantments);
   addEnchantments(tests, 'stored_enchantments', StoredEnchantments);
@@ -74,6 +76,26 @@ export function convertTagTests(
   return tests;
 }
 
+/** Tests for values that the game no longer stores, such as `{Unbreakable:0b}`. */
+function separateDefaults(tests: ItemTests, tag: DataObject, { report }: Usage): void {
+  const { Unbreakable, Charged, ChargedProjectiles } = tag;
+  if (Unbreakable !== undefined && !isTrue(Unbreakable) && !isMacro(Unbreakable)) {
+    // Ordinary items never had this value, so the test has to remain one that never matches.
+    tests.partial['minecraft:custom_data'] = { Unbreakable };
+    delete tag.Unbreakable;
+    report.warning(
+      'This check only matches items whose `Unbreakable` was explicitly false, and the game no longer stores that. It matches nothing now. To accept all items that can break, use `[!unbreakable]`.',
+    );
+  }
+  if (Charged !== undefined && !isTrue(Charged) && !isMacro(Charged) && !ChargedProjectiles) {
+    tests.exact['minecraft:charged_projectiles'] = [];
+    delete tag.Charged;
+    report.warning(
+      'This check now matches all crossbows that are not charged. It used to ignore those that were never charged before.',
+    );
+  }
+}
+
 function addEnchantments(
   tests: ItemTests,
   name: string,
@@ -88,8 +110,10 @@ function addEnchantments(
 
 function addTest(tests: ItemTests, component: string, value: DataValue, { report }: Usage): void {
   const id = `minecraft:${component}`;
-  if (component === 'custom_data') tests.partial[id] = value;
-  else if (component === 'unbreakable' || component === 'hide_additional_tooltip')
+  if (component === 'custom_data') {
+    const known = tests.partial[id];
+    tests.partial[id] = isObject(known) && isObject(value) ? { ...known, ...value } : value;
+  } else if (component === 'unbreakable' || component === 'hide_additional_tooltip')
     tests.existing.push(id);
   else if (component === 'charged_projectiles' && isAnyItem(value)) tests.excluded[id] = [];
   else if (component === 'trim' && isObject(value)) {

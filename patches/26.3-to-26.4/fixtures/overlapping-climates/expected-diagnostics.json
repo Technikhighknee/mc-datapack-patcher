@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/climates/dimension/overlap.json",
+    "message": "This biome source assigned different biomes to the same climate, which the game no longer accepts. Where both fit equally well, the one that comes first in the list is now used. For this, the offset of `minecraft:desert`, `minecraft:taiga`, `minecraft:savanna` changed by the smallest possible step. Borders of these biomes may move slightly."
+  }
+]

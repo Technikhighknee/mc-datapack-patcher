@@ -44,15 +44,21 @@ export function toBoolean(value: DataValue): DataValue {
   return typeof value === 'boolean' || asNumber(value) !== undefined ? isTrue(value) : value;
 }
 
+/** Properties of components that only accept `true` or `false` in JSON. */
+const BOOLEANS = new Set(['ambient', 'show_particles', 'show_icon', 'has_trail', 'has_twinkle']);
+/** Components with data of the author, where any name can occur. */
+const CUSTOM_DATA = /^minecraft:(?:custom|entity|block_entity|bucket_entity)_data$/;
+
 /** Converts SNBT values to JSON, which has no typed numbers and arrays. */
-export function toJson(value: DataValue): DataValue {
-  if (Array.isArray(value)) return value.map(toJson);
+export function toJson(value: DataValue, isCustom = false): DataValue {
+  if (Array.isArray(value)) return value.map((item) => toJson(item, isCustom));
   if (isObject(value)) {
     return Object.fromEntries(
-      Object.entries(value).map(([key, child]) => [
-        key,
-        child === undefined ? undefined : toJson(child),
-      ]),
+      Object.entries(value).map(([key, child]) => {
+        if (child === undefined) return [key, undefined];
+        if (!isCustom && BOOLEANS.has(key)) return [key, toBoolean(child)];
+        return [key, toJson(child, isCustom || CUSTOM_DATA.test(key))];
+      }),
     );
   }
   if (!(value instanceof Literal) || isMacro(value)) return value;

@@ -1,5 +1,6 @@
 import {
   type Change,
+  cloneData,
   type DataObject,
   type DataValue,
   isObject,
@@ -7,6 +8,17 @@ import {
   type,
   type Usage,
 } from '#patch-api';
+
+const SEAGRASS = 'minecraft:seagrass_simple';
+const SEAGRASS_FEATURE: DataObject = {
+  type: 'minecraft:simple_block',
+  config: {
+    to_place: {
+      type: 'minecraft:simple_state_provider',
+      state: { Name: 'minecraft:seagrass' },
+    },
+  },
+};
 
 export const WORLD_GENERATION_CHANGES: Change[] = [
   {
@@ -21,13 +33,24 @@ export const WORLD_GENERATION_CHANGES: Change[] = [
   {
     title: 'The placed feature `seagrass_simple`, which placed nothing since 1.18, was removed',
     at: type('Biome'),
-    update: (biome) => {
+    update: (biome, { hasFile }) => {
       if (!Array.isArray(biome.features)) return;
+      if (hasFile('worldgen/placed_feature', SEAGRASS)) return;
       biome.features = biome.features.map((step) =>
         Array.isArray(step)
           ? step.filter((feature) => !isSameId(feature, 'seagrass_simple'))
           : step,
       );
+    },
+    mentions: ['seagrass_simple'],
+  },
+  {
+    title: 'The configured feature `seagrass_simple` was removed, so placed features contain it',
+    at: type('PlacedFeature'),
+    update: (placed, { hasFile }) => {
+      if (!isSameId(placed.feature, 'seagrass_simple')) return;
+      if (hasFile('worldgen/configured_feature', SEAGRASS)) return;
+      placed.feature = cloneData(SEAGRASS_FEATURE);
     },
     mentions: ['seagrass_simple'],
   },
@@ -75,6 +98,6 @@ function replaceCarvingMask(feature: DataObject, { report }: Usage): void {
     report.warning(
       'The placement modifier `carving_mask` was removed. This feature now checks random blocks for caves, so it appears less often and not in the same places. Blocks that other features placed in caves are not found.',
     );
-    return structuredClone(RANDOM_CARVED_BLOCKS);
+    return RANDOM_CARVED_BLOCKS.map(cloneData);
   });
 }

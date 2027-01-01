@@ -3,6 +3,7 @@ import {
   migrateDatapack,
   readArchive,
   readPackMetadata,
+  repairArchive,
   writeArchive,
 } from '../engine/index.ts';
 import { patches } from './patches.ts';
@@ -27,7 +28,7 @@ function respond(response: WorkerResponse): void {
 }
 
 function inspect(archive: Uint8Array): WorkerResponse {
-  const files = readArchive(archive);
+  const { files } = repairArchive(readArchive(archive));
   const metadata = readPackMetadata(files);
   return {
     type: 'inspected',

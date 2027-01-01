@@ -32,7 +32,7 @@ const FIRST_VERSION_WITHOUT_EMPTY_LOOT_TABLE = '1.21.2';
  * The game itself has no files of these kinds in most versions. For other registries, a lack of
  * entries means that the data generator of the version did not write them.
  */
-const OFTEN_EMPTY = new Set(['predicate', 'item_modifier']);
+const OFTEN_EMPTY = new Set(['function', 'item_modifier', 'predicate']);
 
 /** The name of a directory since Minecraft 1.21, which identifies a registry in all versions. */
 export function currentDirectoryName(directory: string): string {
@@ -73,16 +73,37 @@ export class Registries {
    */
   has(registry: string, id: string): boolean | undefined {
     const name = currentDirectoryName(registry);
-    const sources = [this.data.entries[name], this.data.files[name]].filter(
-      (source) => source !== undefined,
+    const sets = this.sourcesOf(name).map((source, position) =>
+      this.idsOf(`${name}#${position}`, source),
     );
-    const sets = sources.map((source, position) => this.idsOf(`${name}#${position}`, source));
     if (sets.every((ids) => ids.size === 0)) {
       return OFTEN_EMPTY.has(name) && this.isExtensible(name) ? false : undefined;
     }
     if (id.includes(':') && !id.startsWith('minecraft:')) return false;
     const path = id.replace(/^minecraft:/, '');
     return this.isBuiltIn(name, path) || sets.some((ids) => ids.has(path));
+  }
+
+  /** Everything that the game provides in a registry, without the namespace. */
+  names(registry: string): string[] {
+    return this.sourcesOf(registry).flatMap((source, position) => [
+      ...this.idsOf(`${currentDirectoryName(registry)}#${position}`, source),
+    ]);
+  }
+
+  /** Whether any version of the game provides an entry. */
+  isKnownInAnyVersion(registry: string, id: string): boolean {
+    const path = id.replace(/^minecraft:/, '');
+    return this.sourcesOf(registry).some((source) =>
+      Object.values(source).some((names) => names.includes(path)),
+    );
+  }
+
+  private sourcesOf(registry: string): IdsByRange[] {
+    const name = currentDirectoryName(registry);
+    return [this.data.entries[name], this.data.files[name]].filter(
+      (source) => source !== undefined,
+    );
   }
 
   /** The vanilla tags that this version removed, with the entries that they had before. */

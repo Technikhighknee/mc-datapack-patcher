@@ -130,7 +130,7 @@ test('references are renamed in files, tags, commands and keys', () => {
   expect(text('data/minecraft/tags/block/new_tag.json')).toBe('{"values":["stone"]}');
   expect(JSON.parse(text('data/a/tags/block/x.json')).values).toEqual([
     '#minecraft:new_tag',
-    '#a:old_tag',
+    { id: '#a:old_tag', required: false },
   ]);
   expect(text('data/a/function/x.mcfunction')).toBe(
     'execute if block ~ ~ ~ #new_tag run say #old_tag',
@@ -632,8 +632,8 @@ test('datapacks define a removed tag only if they use it', () => {
   expect(tagAfter('clear @s #flowers')).toEqual({
     values: ['minecraft:dandelion', 'minecraft:poppy'],
   });
-  expect(tagAfter('clear @s #flowers', { [tag]: { values: ['a:tulip', 'poppy'] } })).toEqual({
-    values: ['minecraft:dandelion', 'a:tulip', 'poppy'],
+  expect(tagAfter('clear @s #flowers', { [tag]: { values: ['allium', 'poppy'] } })).toEqual({
+    values: ['minecraft:dandelion', 'allium', 'poppy'],
   });
 });
 
@@ -981,7 +981,7 @@ test('data that is copied into itself does not stop the analysis of shown data',
 });
 
 describe('values that are replaced as a whole', () => {
-  const versions: [string, string] = ['26.2', '26.3'];
+  const versions: [string, string] = ['26.3', '26.4'];
   const path = 'data/a/loot_table/x.json';
   const table = (rolls: unknown) => ({ pools: [{ rolls, entries: [] }] });
   const change = {

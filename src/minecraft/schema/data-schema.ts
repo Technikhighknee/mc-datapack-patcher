@@ -22,6 +22,8 @@ export interface TypedValue {
   registry?: string;
   /** Whether the string can name a tag. See {@link SchemaType}. */
   tags?: SchemaType['tags'];
+  /** Entries of the registry that are not allowed here. */
+  excluded?: SchemaType['excluded'];
   holds?: { format: StringContent['format']; place?: DataPlace };
   /**
    * What the game expects instead of this value. Older versions accepted some values of another
@@ -81,7 +83,7 @@ interface Resolved {
   scope: Scope;
   names: readonly string[];
   /** Properties of references, such as the registry, apply to the type they refer to. */
-  inherited: Pick<TypedValue, 'registry' | 'tags' | 'holds'>;
+  inherited: Pick<TypedValue, 'registry' | 'tags' | 'excluded' | 'holds'>;
 }
 
 const WRONG_KIND = 100;
@@ -445,7 +447,11 @@ export class DataSchema {
     if (!this.isActive(type) || names.length > MAX_DEPTH) return [];
     const attributes = {
       ...inherited,
-      ...(type.registry !== undefined && { registry: type.registry, tags: type.tags }),
+      ...(type.registry !== undefined && {
+        registry: type.registry,
+        tags: type.tags,
+        excluded: type.excluded,
+      }),
       ...(type.holds && {
         holds: {
           format: type.holds.format,

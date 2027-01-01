@@ -1,4 +1,12 @@
-import { type Change, type DataObject, isObject, isSameId, type, type Usage } from '#patch-api';
+import {
+  type Change,
+  type DataObject,
+  isObject,
+  isSameId,
+  replaceProperties,
+  type,
+  type Usage,
+} from '#patch-api';
 import { parseData, toJson } from './snbt.ts';
 
 export const ADVANCEMENT_CHANGES: Change[] = [
@@ -25,6 +33,20 @@ export const ADVANCEMENT_CHANGES: Change[] = [
 function convertIcon(icon: DataObject, { report }: Usage): void {
   const { item, nbt } = icon;
   if (typeof item !== 'string') return;
+  if (isSameId(item, 'air')) {
+    // No item without a model exists yet. The patch to 1.21.2 recognizes the marker.
+    replaceProperties(
+      icon,
+      Object.entries({
+        id: 'minecraft:glass_pane',
+        components: { 'minecraft:custom_data': { datapack_patcher: 'air' } },
+      }),
+    );
+    report.info(
+      'Air can no longer be an icon, so this invisible icon became a glass pane. From 1.21.2 on, it can be invisible again.',
+    );
+    return;
+  }
   // The data was already converted from a tag to components.
   const components = typeof nbt === 'string' ? parseData(nbt) : {};
   if (!isObject(components)) {

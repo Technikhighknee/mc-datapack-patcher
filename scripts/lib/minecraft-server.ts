@@ -112,16 +112,29 @@ function hasDimensions(datapacks: Map<string, DatapackFiles>): boolean {
 }
 
 /** Collects warnings and errors together with their details, but without stack traces. */
-function findProblems(log: string): string[] {
+export function findProblems(log: string): string[] {
   const entries = log.split(/\r?\n(?=\[\d\d:\d\d:\d\d\])/);
   return entries.flatMap((entry) => {
     const [message = '', ...details] = entry.split(/\r?\n/);
     if (!/\/(?:ERROR|WARN|FATAL)\]/.test(message) || UNRELATED.test(message)) return [];
     const relevant = details.filter((line) => line.trim() !== '' && !STACK_TRACE.test(line));
+    if (areHarmless(relevant)) return [];
     return [
       [message, ...relevant.slice(0, MAX_DETAILS).map((line) => `    ${line.trim()}`)].join('\n'),
     ];
   });
+}
+
+/**
+ * The game mentions conditions that cannot be true where a loot table is used. Patches add such
+ * conditions on purpose, and everything is loaded. Anything else in the same message counts.
+ */
+function areHarmless(details: readonly string[]): boolean {
+  const findings = details.filter((line) => !/^\s*[\w.[\]]+:$/.test(line));
+  return (
+    findings.length > 0 &&
+    findings.every((line) => /^\s*\[Warning\] Condition is always false in context/.test(line))
+  );
 }
 
 /** An incompatible datapack is skipped by the game, which must not count as success. */

@@ -1,4 +1,4 @@
-item modify entity @s weapon.mainhand {type:"minecraft:copy_name",source:"attacker"}
+item modify entity @s weapon.mainhand {type:"minecraft:copy_name",source:"attacker",condition:{type:"minecraft:entity_properties",entity:"attacker",predicate:{}}}
 execute if predicate {type:"minecraft:float_value_check",value:{type:"minecraft:enchantment_level",amount:1},test:{min:1}} run say hi
 item modify entity @s weapon.mainhand bad:bonus
 execute as @e[predicate=bad:level] run say hi

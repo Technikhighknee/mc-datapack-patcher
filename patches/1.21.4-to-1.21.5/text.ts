@@ -136,18 +136,16 @@ function convertClickEvent(
       }
       return { action, url: value, ...rest };
     case 'run_command':
-    case 'suggest_command':
-      if (hasDisallowedCharacter(text)) {
-        report.unsupported(
-          'Commands in click events must not contain `§` or control characters such as line breaks. Remove them.',
-        );
-      }
+    case 'suggest_command': {
+      // The game removed these characters when the player clicked. Now they are an error.
+      const command = removeDisallowedCharacters(escapeInStrings(text));
       if (action === 'run_command' && !isSign && !/^[/$]/.test(text)) {
         report.warning(
           `The click event "${text}" has no leading slash. It was not run as a command before, but now it is.`,
         );
       }
-      return { action, command: value, ...rest };
+      return { action, command: command === text ? value : command, ...rest };
+    }
     case 'change_page': {
       const page = parsePage(text);
       if (page === undefined) {
@@ -168,11 +166,26 @@ function isValidUrl(url: string): boolean {
   return /^https?:\/\/(?:[^\s"<>\\^`{|}%]|%[0-9a-f]{2})+$/i.test(url);
 }
 
-function hasDisallowedCharacter(text: string): boolean {
-  return [...text].some((character) => {
-    const code = character.codePointAt(0)!;
-    return character === '§' || code < 32 || code === 127;
-  });
+/** Strings inside a command can contain the same characters as escape sequences. */
+function escapeInStrings(command: string): string {
+  return command.replace(/"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'/g, (string) =>
+    [...string]
+      .map((character) =>
+        isDisallowed(character)
+          ? `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`
+          : character,
+      )
+      .join(''),
+  );
+}
+
+function removeDisallowedCharacters(command: string): string {
+  return [...command].filter((character) => !isDisallowed(character)).join('');
+}
+
+function isDisallowed(character: string): boolean {
+  const code = character.codePointAt(0)!;
+  return character === '§' || code < 32 || code === 127;
 }
 
 function parsePage(text: string): DataValue | undefined {

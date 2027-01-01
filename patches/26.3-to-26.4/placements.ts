@@ -25,7 +25,18 @@ interface Domain {
   max: number;
 }
 
+/** In the order in which the game looked for them. */
+const ANCHORS = ['absolute', 'above_bottom', 'below_top', 'relative_to_sea_level'];
+
 export const placementChanges: Change[] = [
+  {
+    title: 'Heights only contain a single property',
+    at: type('VerticalAnchor'),
+    update: (height) => {
+      const used = ANCHORS.find((anchor) => height[anchor] !== undefined);
+      if (used) replaceProperties(height, [[used, height[used]]]);
+    },
+  },
   {
     title: 'The size of `cuboid` placements includes the last block',
     at: type('CuboidModifier'),

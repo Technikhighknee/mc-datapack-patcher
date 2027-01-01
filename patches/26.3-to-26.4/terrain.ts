@@ -13,6 +13,8 @@ import {
 } from '#patch-api';
 
 const MAX_CELL_SIZE = 64;
+/** The game stores climate parameters as whole numbers with this factor. */
+const PRECISION = 10_000;
 
 const CLIMATE_PARAMETERS = [
   'temperature',
@@ -44,9 +46,10 @@ export const terrainChanges: Change[] = [
     title: 'Biome sources cannot assign different biomes to the same climate',
     at: type('DirectMultiNoise'),
     update: (source, { report }) => {
-      if (!hasOverlappingBiomes(source)) return;
-      report.unsupported(
-        'This biome source assigns different biomes to overlapping climate parameters with the same offset, which the game no longer accepts. Change the parameters or the offset of one of the biomes.',
+      const changed = separateOverlappingBiomes(source);
+      if (changed.length === 0) return;
+      report.warning(
+        `This biome source assigned different biomes to the same climate, which the game no longer accepts. Where both fit equally well, the one that comes first in the list is now used. For this, the offset of ${changed.map((biome) => `\`${biome}\``).join(', ')} changed by the smallest possible step. Borders of these biomes may move slightly.`,
       );
     },
   },
@@ -132,22 +135,41 @@ const DEFAULT_BLOCKS_OF_VANILLA_RULES: Record<string, string> = {
 
 interface ClimateEntry {
   biome: string;
+  parameters: DataObject;
   offset: number;
   ranges: [number, number][];
 }
 
-function hasOverlappingBiomes(source: DataObject): boolean {
-  if (!Array.isArray(source.biomes)) return false;
-  const entries = source.biomes.flatMap((entry) => readClimateEntry(entry) ?? []);
-  return entries.some((entry, index) =>
-    entries
-      .slice(index + 1)
-      .some(
-        (other) =>
-          other.biome !== entry.biome &&
-          other.offset === entry.offset &&
-          other.ranges.every((range, axis) => areOverlapping(range, entry.ranges[axis]!)),
-      ),
+/** Returns the biomes whose offset had to change. */
+function separateOverlappingBiomes(source: DataObject): string[] {
+  if (!Array.isArray(source.biomes)) return [];
+  const changed = new Set<string>();
+  const byOffset = new Map<number, ClimateEntry[]>();
+  for (const entry of source.biomes.flatMap((biome) => readClimateEntry(biome) ?? [])) {
+    const original = entry.offset;
+    while (byOffset.get(entry.offset)?.some((other) => isConflict(entry, other))) {
+      entry.offset = nextOffset(entry.offset);
+    }
+    byOffset.set(entry.offset, [...(byOffset.get(entry.offset) ?? []), entry]);
+    if (entry.offset === original) continue;
+    entry.parameters.offset = entry.offset / PRECISION;
+    changed.add(entry.biome);
+  }
+  return [...changed];
+}
+
+/** Skips numbers that the game would round to another one. The largest offset is 1. */
+function nextOffset(offset: number): number {
+  const step = offset < PRECISION / 2 ? 1 : -1;
+  let next = offset + step;
+  while (quantize(next / PRECISION) !== next) next += step;
+  return next;
+}
+
+function isConflict(entry: ClimateEntry, other: ClimateEntry): boolean {
+  return (
+    other.biome !== entry.biome &&
+    other.ranges.every((range, axis) => areOverlapping(range, entry.ranges[axis]!))
   );
 }
 
@@ -157,6 +179,7 @@ function readClimateEntry(entry: unknown): ClimateEntry | undefined {
   if (typeof entry.biome !== 'string') return undefined;
   return {
     biome: withNamespace(entry.biome),
+    parameters,
     offset: quantize(parameters.offset),
     ranges: CLIMATE_PARAMETERS.map((name) => {
       const value = parameters[name];
@@ -168,7 +191,7 @@ function readClimateEntry(entry: unknown): ClimateEntry | undefined {
 
 /** The game compares climate parameters with four decimal places. */
 function quantize(value: unknown): number {
-  return Math.trunc(Math.fround(Math.fround(Number(value)) * 10_000));
+  return Math.trunc(Math.fround(Math.fround(Number(value)) * PRECISION));
 }
 
 function areOverlapping([min, max]: [number, number], [otherMin, otherMax]: [number, number]) {

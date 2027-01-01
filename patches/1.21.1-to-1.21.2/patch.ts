@@ -8,13 +8,16 @@ import {
   isSameId,
   type PatchContext,
   reference,
+  type,
   updateCommands,
   updateJson,
   updateObjects,
 } from '#patch-api';
 import { ATTRIBUTE_IDS } from './attribute-ids.ts';
 import { BOAT_CHANGES } from './boats.ts';
+import { removeLevelsOfZero } from './enchantments.ts';
 import { convertFood } from './food.ts';
+import { invisibleIconChange } from './icons.ts';
 import { convertInstrument } from './instruments.ts';
 import { LOCK_CHANGES } from './locks.ts';
 import { replaceEmptyLootTable } from './loot-command.ts';
@@ -53,6 +56,7 @@ export default definePatch({
     ),
 
     applyChanges([
+      invisibleIconChange,
       {
         title: 'Attributes have no prefix such as `generic.`',
         at: reference('attribute'),
@@ -66,6 +70,22 @@ export default definePatch({
         at: components(),
         updateComponents: convertFood,
         mentions: ['food'],
+      },
+      {
+        title: 'Items cannot have enchantments of level 0, and glint with a component instead',
+        at: components(),
+        updateComponents: removeLevelsOfZero,
+        mentions: ['enchantments', 'stored_enchantments'],
+      },
+      {
+        title: 'Loot tables use empty entries instead of the item `air`',
+        at: type('ItemPoolEntry'),
+        update: (entry) => {
+          if (!isSameId(entry.name, 'air')) return;
+          entry.type = 'minecraft:empty';
+          delete entry.name;
+        },
+        mentions: ['air'],
       },
       {
         title: 'Inline instruments have a description and a duration in seconds',

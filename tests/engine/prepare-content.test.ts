@@ -47,8 +47,8 @@ test('keeps incomplete commands that the target version still skips', () => {
 
 test('accepts spaces before data, as the game does', () => {
   const source = 'summon pig ~ ~ ~  {NoAI:1b}\ntellraw @a  {"text":"a"}';
-  const text = 'summon pig ~ ~ ~ {NoAI:1b}\ntellraw @a {"text":"a"}';
-  expect(migrate('1.20.1', '1.20.2', FUNCTION, source)).toEqual({ text, messages: [] });
+  const unchanged = { text: source, messages: [] };
+  expect(migrate('1.20.1', '1.20.2', FUNCTION, source)).toEqual(unchanged);
 });
 
 test('removes the character after a text component that the game ignored', () => {

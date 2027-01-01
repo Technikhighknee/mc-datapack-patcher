@@ -1,8 +1,6 @@
 import type { DiagnosticLog } from './diagnostics.ts';
-import type { DataProblem } from './verify-data.ts';
+import { type DataProblem, describeProblems } from './verify-data.ts';
 import type { Workspace } from './workspace.ts';
-
-const MAX_PROBLEMS_PER_FILE = 3;
 
 /** Problems of a datapack before the migration, by the file that contains them. */
 export class KnownProblems {
@@ -44,7 +42,7 @@ export function reportExistingProblems(
     const own = problems.filter((problem) => !problem.isExternal);
     if (own.length > 0) {
       report.warning(
-        `Minecraft ${version} probably already has problems with this file: ${describe(own)}.`,
+        `Minecraft ${version} probably already has problems with this file: ${describeProblems(own)}.`,
       );
     }
     if (external.length > 0) {
@@ -78,19 +76,11 @@ export function reportNewProblems(
     workspace
       .reportAt(path)
       .unsupported(
-        `Minecraft ${version} probably cannot load this file: ${describe(found)}. The patch does not cover it yet.`,
+        `Minecraft ${version} probably cannot load this file: ${describeProblems(found)}. The patch does not cover it yet.`,
       );
   }
 }
 
 function describeExternal(problems: readonly DataProblem[]): string {
-  return `This file needs a mod or another datapack, so it could not be verified: ${describe(problems)}.`;
-}
-
-function describe(problems: readonly DataProblem[]): string {
-  const texts = problems
-    .slice(0, MAX_PROBLEMS_PER_FILE)
-    .map(({ path, message }) => (path ? `\`${path}\`: ${message}` : message));
-  const others = problems.length - texts.length;
-  return texts.join('; ') + (others > 0 ? ` (and ${others} more)` : '');
+  return `This file needs a mod or another datapack, so it could not be verified: ${describeProblems(problems)}.`;
 }

@@ -1,6 +1,7 @@
 import type { DataValue } from '../formats/data.ts';
 import { compareVersions } from '../minecraft/versions.ts';
 import { checksum } from './generated-tags.ts';
+import { withNamespace } from './identifiers.ts';
 import type { PatchContext, ResourceFile } from './patch-context.ts';
 
 /** Functions that no author wrote are in a namespace of their own, like generated tags. */
@@ -50,6 +51,23 @@ export function createPredicate(context: PatchContext, name: string, predicate: 
   const id = `${name}_${checksum(JSON.stringify(predicate))}`;
   context.writeJson(`data/${NAMESPACE}/${directoryOf(context, 'predicate')}/${id}.json`, predicate);
   return `${NAMESPACE}:${id}`;
+}
+
+/** Returns where a file with the given identifier belongs in the target version. */
+export function resourcePath(context: PatchContext, registry: string, id: string): string {
+  const [namespace, name] = withNamespace(id).split(':');
+  return `data/${namespace}/${directoryOf(context, registry)}/${name}.json`;
+}
+
+/** Creates a file without a hash in its name, because its content is always the same. */
+export function createResource(
+  context: PatchContext,
+  registry: string,
+  name: string,
+  content: DataValue,
+): string {
+  context.writeJson(`data/${NAMESPACE}/${directoryOf(context, registry)}/${name}.json`, content);
+  return `${NAMESPACE}:${name}`;
 }
 
 /** These directories had plural names before 1.21. */

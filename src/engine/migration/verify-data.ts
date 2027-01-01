@@ -1,11 +1,13 @@
 import { parseJson } from '../../formats/json.ts';
 import { DataSyntaxError } from '../../formats/text-scanner.ts';
 import { registriesOf } from '../../minecraft/official-registries.ts';
-import { currentDirectoryName, type Registries } from '../../minecraft/registries.ts';
+import { currentDirectoryName } from '../../minecraft/registries.ts';
 import type { DataSchema, TypedValue } from '../../minecraft/schema/data-schema.ts';
 import { schemaOf } from '../../minecraft/schema/official-schema.ts';
-import type { ResourceFile } from '../../patch-api/patch-context.ts';
-import type { Workspace } from './workspace.ts';
+import { compareVersions } from '../../minecraft/versions.ts';
+import { isSameId } from '../../patch-api/identifiers.ts';
+import type { PatchContext, ResourceFile } from '../../patch-api/patch-context.ts';
+import { References } from './references.ts';
 
 export interface DataProblem {
   file: ResourceFile;
@@ -22,25 +24,48 @@ export interface DataProblem {
   target?: string;
   /** Whether a mod or another datapack probably provides the target. */
   isExternal?: boolean;
+  /**
+   * Whether the game certainly loads nothing from this file. It accepts some references to missing
+   * files, because it only looks for them when it needs them.
+   */
+  isFatal: boolean;
 }
 
+/** What the game only looks for when it needs it. */
+const LATE_REFERENCES = new Set([
+  'advancement',
+  'function',
+  'item_modifier',
+  'loot_table',
+  'predicate',
+  'recipe',
+]);
+/** Conditions compared the names of these places until 1.20.4. Later, they look them up. */
+const PLACES = new Set(['worldgen/biome', 'worldgen/structure']);
+const FIRST_VERSION_THAT_LOOKS_UP_PLACES = '1.20.5';
+/** Until 1.19.2, sounds could be any sound of a resource pack. Later, those are objects. */
+const FIRST_VERSION_THAT_LOOKS_UP_SOUNDS = '1.19.3';
+/** Data of entities and blocks. The game does not check it before it uses it. */
+const UNCHECKED_DATA = /(?:^|[.\]])(?:minecraft:)?(?:\w+_)?data(?:[.[]|$)|(?:^|[.\]])nbt(?:[.[]|$)/;
+
 /** Finds everything in the JSON files of a datapack that a Minecraft version cannot load. */
-export function findDataProblems(workspace: Workspace, version: string): DataProblem[] {
+export function findDataProblems(workspace: PatchContext, version: string): DataProblem[] {
   const registries = registriesOf(version);
   if (!registries) return [];
   const files = effectiveFiles(workspace.resources()).filter(
     (file) => file.path.endsWith('.json') && registries.readsDirectory(file.registry),
   );
-  const own = new Set(
-    workspace.resources().map((file) => `${currentDirectoryName(file.registry)} ${file.id}`),
-  );
-  const references = new References(registries, own);
+  const references = new References(workspace, registries);
   const schema = schemaOf(version);
+  const looksUpSounds = compareVersions(version, FIRST_VERSION_THAT_LOOKS_UP_SOUNDS) >= 0;
+  const looksUpPlaces = compareVersions(version, FIRST_VERSION_THAT_LOOKS_UP_PLACES) >= 0;
   return files.flatMap((file) =>
-    checkFile(file, workspace.readText(file.path), schema, references).map((problem) => ({
-      file,
-      ...problem,
-    })),
+    checkFile(file, workspace.readText(file.path), schema, references).flatMap((problem) => {
+      const target = problem.target?.split(' ')[0] ?? '';
+      if (target === 'sound_event' && !looksUpSounds) return [];
+      const isLate = !looksUpPlaces && PLACES.has(target) && !file.registry.startsWith('worldgen/');
+      return [{ file, ...problem, isFatal: problem.isFatal && !isLate }];
+    }),
   );
 }
 
@@ -68,13 +93,18 @@ function checkFile(
     ({ value } = parseJson(text, { isTolerant: true }));
   } catch (error) {
     if (!(error instanceof DataSyntaxError)) throw error;
-    return [{ kind: 'syntax', path: '', message: error.message }];
+    return [{ kind: 'syntax', path: '', message: error.message, isFatal: true }];
   }
   if (registry.startsWith('tags/') || !schema.hasEntry('minecraft:resource', registry)) return [];
   const type = schema.entry('minecraft:resource', registry);
   const { typed, problems } = schema.check(value, type);
   const structure = problems.map(
-    ({ path, message }): Finding => ({ kind: 'structure', path: renderPath(path), message }),
+    ({ path, message }): Finding => ({
+      kind: 'structure',
+      path: renderPath(path),
+      message,
+      isFatal: !UNCHECKED_DATA.test(renderPath(path)),
+    }),
   );
   return [...structure, ...findMissingReferences(typed, references)];
 }
@@ -87,6 +117,15 @@ function findMissingReferences(
   if (typed.isOpaque) return [];
   const { value, registry, tags } = typed;
   const own: Finding[] = [];
+  const problem = registry && typeof value === 'string' && describeInvalidId(value, typed);
+  if (problem) {
+    own.push({
+      kind: 'structure',
+      path: renderPath(path),
+      message: problem,
+      isFatal: !UNCHECKED_DATA.test(renderPath(path)),
+    });
+  }
   if (
     registry &&
     typeof value === 'string' &&
@@ -98,6 +137,7 @@ function findMissingReferences(
       message: `the ${registry.replace(/^.*\//, '').replaceAll('_', ' ')} \`${value}\` does not exist`,
       target: `${registry} ${value}`,
       isExternal: references.isExternal(value),
+      isFatal: !LATE_REFERENCES.has(registry) && !UNCHECKED_DATA.test(renderPath(path)),
     });
   }
   const nested = [...typed.children].flatMap(([key, child]) =>
@@ -106,38 +146,16 @@ function findMissingReferences(
   return [...own, ...nested];
 }
 
-/** Knows what the game and the datapack provide. */
-class References {
-  private readonly registries: Registries;
-  private readonly own: ReadonlySet<string>;
-  private readonly namespaces: ReadonlySet<string>;
-
-  constructor(registries: Registries, own: ReadonlySet<string>) {
-    this.registries = registries;
-    this.own = own;
-    this.namespaces = new Set([...own].map((entry) => namespaceOf(entry.split(' ')[1]!)));
-  }
-
-  /** Undefined if it cannot be decided, for example for values of macros. */
-  exists(registry: string, id: string): boolean | undefined {
-    const isTag = id.startsWith('#');
-    const name = isTag ? `tags/${registry}` : registry;
-    const plain = id.replace(/^[#!]/, '');
-    if (!/^(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+$/.test(plain)) return undefined;
-    const full = plain.includes(':') ? plain : `minecraft:${plain}`;
-    if (this.own.has(`${name} ${full}`)) return true;
-    return this.registries.has(name, full);
-  }
-
-  /** Whether neither the game nor the datapack uses the namespace. */
-  isExternal(id: string): boolean {
-    const namespace = namespaceOf(id);
-    return namespace !== 'minecraft' && !this.namespaces.has(namespace);
-  }
-}
-
-function namespaceOf(id: string): string {
-  return /^[#!]?([^:]+):/.exec(id)?.[1] ?? 'minecraft';
+/** What makes an identifier unusable, whether or not it exists. */
+function describeInvalidId(id: string, { excluded, registry }: TypedValue): string | undefined {
+  if (excluded?.some((name) => isSameId(id, name))) return `must not be \`${id}\``;
+  // Before 1.16, attributes had names such as `generic.maxHealth`.
+  if (registry === 'attribute') return undefined;
+  // Removed components start with an exclamation mark.
+  const plain = registry === 'data_component_type' ? id.replace(/^!/, '') : id.replace(/^#/, '');
+  return /^(?:[a-z0-9_.-]*:)?[a-z0-9_./-]*$/.test(plain)
+    ? undefined
+    : `\`${id}\` is not a valid identifier`;
 }
 
 function renderPath(path: readonly (string | number)[]): string {
@@ -146,4 +164,15 @@ function renderPath(path: readonly (string | number)[]): string {
       typeof step === 'number' ? `[${step}]` : index === 0 ? step : `.${step}`,
     )
     .join('');
+}
+
+const MAX_PROBLEMS_PER_FILE = 3;
+
+/** What is wrong with one file, e.g. `` `pools[0].rolls`: is missing ``. */
+export function describeProblems(problems: readonly DataProblem[]): string {
+  const texts = problems
+    .slice(0, MAX_PROBLEMS_PER_FILE)
+    .map(({ path, message }) => (path ? `\`${path}\`: ${message}` : message));
+  const others = problems.length - texts.length;
+  return texts.join('; ') + (others > 0 ? ` (and ${others} more)` : '');
 }

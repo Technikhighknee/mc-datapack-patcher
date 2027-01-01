@@ -18,11 +18,14 @@ import {
   type PatchCollection,
   pathCompatibility,
 } from '../patches/patch-collection.ts';
+import { repairArchive } from '../repair-archive.ts';
+import { defineMissingContent, disableInvalidContent, repairTags } from './broken-content.ts';
 import { composeOrigins, type FileChange, findChanges, type Origins } from './changes.ts';
 import { type Diagnostic, DiagnosticLog } from './diagnostics.ts';
 import { activeRoots, disableInactiveContent } from './inactive-files.ts';
 import { prepareContent } from './prepare-content.ts';
 import { defineRemovedTags } from './removed-tags.ts';
+import { correctTypingErrors, keepUnknownPlaces, repairWorldData } from './repair-mistakes.ts';
 import {
   KnownProblems,
   reportExistingProblems,
@@ -88,11 +91,13 @@ export type MigrationResult =
  * If any patch fails, the migration stops and no files are returned.
  */
 export function migrateDatapack(request: MigrationRequest): MigrationResult {
-  const { files, from, to, patches, onProgress } = request;
+  const { from, to, patches, onProgress } = request;
   const path = patches.findPath(from, to);
   if (!path) throw new DatapackError(`There is no complete migration path from ${from} to ${to}.`);
 
   const preparation = new DiagnosticLog();
+  const { files, repairs } = repairArchive(request.files);
+  for (const message of repairs) preparation.reporterFor(METADATA_PATH).warning(message);
   const prepared = disableInactiveContent(files, path, preparation);
   let { origins } = prepared;
   let current = prepareContent(prepared.files, {
@@ -193,15 +198,25 @@ function applyPatch(
       reportInvalidSourceCommands(workspace, patch.from, source);
       reportExistingProblems(known, patch.from, diagnostics);
     }
+    const step = { from: patch.from, to: patch.to, isFirst: before === undefined };
+    if (step.isFirst)
+      correctTypingErrors(workspace.asVersion(patch.from, source ? [source] : []), patch.from);
+    repairTags(workspace, step);
+    repairWorldData(workspace, step);
     for (const operation of patch.operations) operation.apply(workspace);
-    if (target) defineRemovedTags(workspace.asVersion(patch.to, [target]), patch.to);
+    const result = workspace.asVersion(patch.to, target ? [target] : workspace.grammars);
+    if (target) {
+      defineRemovedTags(result, patch.to);
+      keepUnknownPlaces(result, step);
+      defineMissingContent(result, step);
+    }
     updateMetadata(workspace, patch);
     disableCommandsThatBecameInvalid(workspace, diagnostics, {
       version: patch.to,
       grammar: target,
       invalidBefore,
     });
-    const dataProblems = findDataProblems(workspace, patch.to);
+    const dataProblems = disableInvalidContent(workspace, result, known, step);
     reportNewProblems(workspace, dataProblems, known, { version: patch.to, diagnostics });
     state = { invalidCommands: findInvalidCommands(workspace, target), dataProblems };
   } catch (error) {

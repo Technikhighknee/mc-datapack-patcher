@@ -130,6 +130,8 @@ function compileAttributes(attributes: Raw[] = []): Partial<SchemaType> {
         (value?.kind === 'tree' ? literal(value.values.registry) : literal(value)) ?? '';
       const tags = value?.kind === 'tree' ? literal(value.values.tags) : undefined;
       if (tags) result.tags = tags;
+      const excluded = value?.kind === 'tree' ? value.values.exclude : undefined;
+      if (excluded) result.excluded = Object.values(excluded.values as Raw).map(literal);
     }
   }
   return result;

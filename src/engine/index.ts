@@ -22,3 +22,4 @@ export {
 } from './migration/render-report.ts';
 export { formatPackFormat, formatRange, readPackMetadata } from './pack-metadata.ts';
 export { type Patch, PatchCollection, pathCompatibility } from './patches/patch-collection.ts';
+export { repairArchive } from './repair-archive.ts';

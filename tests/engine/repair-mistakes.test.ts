@@ -1,0 +1,113 @@
+import { describe, expect, test } from 'vitest';
+import { isTypingError } from '../../src/engine/migration/typing-errors.ts';
+import { migrateFiles } from '../support/migrate-files.ts';
+
+describe('typing errors', () => {
+  test.each([
+    ['obsidiann', 'obsidian'],
+    ['chests/deset_pyramid', 'chests/desert_pyramid'],
+    ['badland_miner_outpost', 'badlands_miner_outpost'],
+    ['warped_forset', 'warped_forest'],
+    ['shotgan_raycast', 'shotgun_raycast'],
+  ])('%s means %s', (written, intended) => {
+    expect(isTypingError(written, intended)).toBe(true);
+  });
+
+  test.each([
+    ['level_1', 'level_2'],
+    ['phase12345', 'phase12346'],
+    ['bed', 'red'],
+    ['grass', 'glass'],
+    ['enderma', 'endermi'],
+    ['skeleton_camp_basalt', 'skeleton_camp_waste'],
+    ['same_name', 'same_name'],
+  ])('%s does not mean %s', (written, other) => {
+    expect(isTypingError(written, other)).toBe(false);
+  });
+
+  test('are corrected everywhere if only one name is similar', () => {
+    const { text, messages } = migrateFiles('1.20.4', '1.20.5', {
+      'data/a/functions/generator/start.mcfunction': 'say hi',
+      'data/a/functions/x.mcfunction': [
+        'function a:genrator/start',
+        'function b:genrator/start',
+        'setblock ~ ~ ~ obsidiann',
+      ].join('\n'),
+    });
+    expect(text('data/a/functions/x.mcfunction')).toBe(
+      [
+        'function a:generator/start',
+        'function b:genrator/start',
+        'setblock ~ ~ ~ minecraft:obsidian',
+      ].join('\n'),
+    );
+    expect(messages.filter((message) => message.includes('typing error'))).toHaveLength(2);
+  });
+});
+
+describe('world data', () => {
+  const structureSet = (placement: object) => ({
+    structures: [{ structure: 'minecraft:village_plains', weight: 1 }],
+    placement: { type: 'random_spread', salt: 1, separation: 2, spacing: 5, ...placement },
+  });
+
+  test('optional properties that the game ignored are removed', () => {
+    const path = 'data/a/worldgen/structure_set/x.json';
+    const { json, messages } = migrateFiles('1.20.4', '1.20.5', {
+      [path]: structureSet({
+        exclusion_zone: { other_set: ['minecraft:villages'], chunk_count: 10 },
+        frequency: 0.5,
+      }),
+    });
+    expect(json(path)).toEqual(structureSet({ frequency: 0.5 }));
+    expect(messages.at(-1)).toContain('ignored `placement.exclusion_zone`');
+  });
+
+  test('required properties stay', () => {
+    const path = 'data/a/worldgen/structure_set/x.json';
+    const { json } = migrateFiles('1.20.4', '1.20.5', { [path]: structureSet({ spacing: 'x' }) });
+    expect(json(path)).toEqual(structureSet({ spacing: 'x' }));
+  });
+
+  test('unknown blocks become air as before', () => {
+    const path = 'data/a/worldgen/configured_feature/x.json';
+    const state = (name: string) => ({
+      type: 'minecraft:simple_block',
+      config: { to_place: { type: 'minecraft:simple_state_provider', state: { Name: name } } },
+    });
+    const { json } = migrateFiles('1.20.4', '1.20.5', { [path]: state('mod:stone') });
+    expect(json(path)).toEqual(state('minecraft:air'));
+  });
+});
+
+test('conditions can still ask for places of other datapacks', () => {
+  const path = 'data/a/predicates/x.json';
+  const { json, messages } = migrateFiles('1.20.4', '1.20.5', {
+    [path]: { condition: 'location_check', predicate: { biome: 'other:forest' } },
+  });
+  const tag: string = json(path).predicate.biomes;
+  expect(tag).toMatch(/^#datapack_patcher:other_forest_/);
+  const name = tag.split(':')[1];
+  expect(json(`data/datapack_patcher/tags/worldgen/biome/${name}.json`)).toEqual({
+    values: [{ id: 'other:forest', required: false }],
+  });
+  expect(messages.at(-1)).toContain('unless another datapack contains it');
+});
+
+test('surface rules can still ask for missing biomes', () => {
+  const path = 'data/a/worldgen/noise_settings/x.json';
+  const rule = {
+    type: 'condition',
+    if_true: { type: 'biome', biome_is: ['minecraft:desert', 'other:forest'] },
+    then_run: { type: 'block', result_state: { Name: 'minecraft:stone' } },
+  };
+  const { json, messages } = migrateFiles('26.1.2', '26.2', { [path]: { surface_rule: rule } });
+  const tag: string = json(path).surface_rule.if_true.biome_is;
+  expect(json(`data/datapack_patcher/tags/worldgen/biome/${tag.split(':')[1]}.json`)).toEqual({
+    values: [
+      { id: 'minecraft:desert', required: false },
+      { id: 'other:forest', required: false },
+    ],
+  });
+  expect(messages.join()).toContain('do not exist: `other:forest`');
+});

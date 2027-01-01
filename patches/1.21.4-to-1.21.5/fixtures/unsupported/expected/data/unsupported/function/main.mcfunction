@@ -14,7 +14,7 @@ playsound minecraft:entity.wolf.growl master @a
 place feature oak_bees_0002_leaf_litter
 $give @s stick[unbreakable={show_in_tooltip:$(show)}]
 execute if data entity @s Item.components."minecraft:can_break".predicates[0] run say yes
-tellraw @a {"text":"a","click_event":{"action":"run_command","command":"/say §a"}}
+tellraw @a {"text":"a","click_event":{"action":"run_command","command":"/say a"}}
 data get storage a:b HandItems
 $summon zombie ~ ~ ~ {HandItems:$(items)}
 data modify storage a:b name set value '"Bob"'

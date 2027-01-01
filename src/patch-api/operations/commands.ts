@@ -57,14 +57,18 @@ export function updateCommands(options: {
   return {
     title: options.title,
     apply(context) {
-      forEachCommandLine(context, (line, location) => {
-        const parsed = parseCommandLine(line, context.grammars);
-        for (const [index, command] of parsed.commands.entries()) {
-          if (names && !names.includes(withoutDefaultNamespace(command.name))) continue;
-          options.update(command, location, parsed.commands[index + 1]);
-        }
-        return renderCommandLine(parsed);
-      });
+      forEachCommandLine(
+        context,
+        (line, location) => {
+          const parsed = parseCommandLine(line, context.grammars);
+          for (const [index, command] of parsed.commands.entries()) {
+            if (names && !names.includes(withoutDefaultNamespace(command.name))) continue;
+            options.update(command, location, parsed.commands[index + 1]);
+          }
+          return renderCommandLine(parsed);
+        },
+        (text) => !names || names.some((name) => text.includes(name)),
+      );
     },
   };
 }
@@ -99,32 +103,38 @@ export function mapCommandData(command: Command, transform: (value: DataValue) =
 
 /**
  * Visits all commands: the lines of functions, and commands stored in command blocks or in the
- * click events of text components, at any depth.
+ * click events of text components, at any depth. Parsing takes time, so `mayAffect` skips files and
+ * lines that do not contain anything of interest, not even in stored commands.
  */
 export function forEachCommandLine(
   context: PatchContext,
   transform: (line: string, location: CommandLocation) => string,
+  mayAffect: (text: string) => boolean = () => true,
 ): void {
   for (const file of context.resources()) {
+    if (!/\.(?:mcfunction|json)$/.test(file.path)) continue;
+    if (!mayAffect(context.readText(file.path))) continue;
     const createFunction = functionsFor(context, file);
     if (file.path.endsWith('.mcfunction')) {
       const source = context.readText(file.path);
       const updated = mapFunctionCommands(
         source,
         ({ text, line }) =>
-          transformLine(
-            text,
-            {
-              file,
-              line,
-              report: context.reportAt(file.path, line),
-              createTag: (...tag) => createTag(context, ...tag),
-              createFunction,
-              createPredicate: (...predicate) => createPredicate(context, ...predicate),
-            },
-            transform,
-            context.grammars,
-          ),
+          !mayAffect(text)
+            ? text
+            : transformLine(
+                text,
+                {
+                  file,
+                  line,
+                  report: context.reportAt(file.path, line),
+                  createTag: (...tag) => createTag(context, ...tag),
+                  createFunction,
+                  createPredicate: (...predicate) => createPredicate(context, ...predicate),
+                },
+                transform,
+                context.grammars,
+              ),
         { joinsLines: joinsLines(context.sourceFormat) },
       );
       if (updated !== source) context.writeText(file.path, updated);

@@ -1,8 +1,8 @@
-import { applyChanges, definePatch, reportCommands, type } from '#patch-api';
+import { applyChanges, definePatch, reportCommands, type, withNamespace } from '#patch-api';
 
 export default definePatch({
   summary:
-    'Removes the unused `name` of template pools and keeps two removed vanilla tags, and reports the changed `/publish` command.',
+    'Removes the unused `name` of template pools and keeps two removed vanilla tags, adapts sounds of resource packs, and reports the changed `/publish` command.',
   packFormat: { from: 10, to: 10 },
   compatibility: 'verified',
   sources: [
@@ -27,6 +27,14 @@ export default definePatch({
           delete pool.name;
         },
         mentions: ['elements'],
+      },
+      {
+        title: 'Sounds of resource packs are written as `{sound_id: ...}`',
+        at: type('SoundEventRef'),
+        replace: (sound) =>
+          typeof sound === 'string' && !withNamespace(sound).startsWith('minecraft:')
+            ? { sound_id: sound }
+            : sound,
       },
     ]),
     reportCommands({

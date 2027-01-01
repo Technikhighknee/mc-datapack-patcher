@@ -122,7 +122,7 @@ function addTagTests(
       // The string keeps the types of numbers, which JSON cannot express.
       predicates[id] = stringifySnbt(value!);
     } else if (Array.isArray(other) && Array.isArray(value)) {
-      predicates[id] = [...other, ...value.map(toJson)];
+      predicates[id] = [...other, ...value.map((item) => toJson(item))];
     } else {
       predicates[id] = toJson(value!);
     }

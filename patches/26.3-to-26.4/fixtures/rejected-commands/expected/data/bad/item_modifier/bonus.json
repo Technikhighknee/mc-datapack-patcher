@@ -4,7 +4,11 @@
     {
       "type": "minecraft:apply_bonus",
       "enchantment": "minecraft:fortune",
-      "formula": "minecraft:ore_drops"
+      "formula": "minecraft:ore_drops",
+      "condition": {
+        "type": "minecraft:match_tool",
+        "predicate": {}
+      }
     }
   ]
 }

@@ -1,4 +1,4 @@
-import type { Command } from '#patch-api';
+import { type Command, parseStructuredArgument, renderStructuredArgument } from '#patch-api';
 
 /** A value without quotes that starts like a number, between the separators of SNBT. */
 const NUMBER_LIKE = /(?<=[:,[]\s*)[0-9.+-][A-Za-z0-9_.+-]*(?=\s*[,}\]])/g;
@@ -19,7 +19,22 @@ export function quoteNumberLikeStrings(command: Command): void {
       return quoteUnlessNumber(argument);
     }
     if (!/[{[]/.test(argument) || /^["']/.test(argument)) return argument;
-    return mapUnquoted(argument, (text) => text.replace(NUMBER_LIKE, quoteUnlessNumber));
+    return argument.startsWith('@') ? quoteInSelector(argument) : quoteInData(argument);
+  });
+}
+
+function quoteInData(text: string): string {
+  return mapUnquoted(text, (part) => part.replace(NUMBER_LIKE, quoteUnlessNumber));
+}
+
+/** Other conditions are not SNBT, for example the identifier in `predicate=example:10percent`. */
+function quoteInSelector(selector: string): string {
+  const { brackets, ...rest } = parseStructuredArgument(selector);
+  return renderStructuredArgument({
+    ...rest,
+    brackets: brackets?.map((entry) =>
+      entry.key.trim() === 'nbt' ? { ...entry, value: quoteInData(entry.value) } : entry,
+    ),
   });
 }
 

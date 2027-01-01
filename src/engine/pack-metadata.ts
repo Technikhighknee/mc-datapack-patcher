@@ -34,7 +34,7 @@ export interface PackMetadata {
 /** Reads `pack.mcmeta` or explains to the user why the file is not a usable datapack. */
 export function readPackMetadata(files: DatapackFiles): PackMetadata {
   const bytes = files.get(METADATA_PATH);
-  if (!bytes) throw new DatapackError(explainMissingMetadata(files));
+  if (!bytes) throw new DatapackError(`The datapack does not contain ${METADATA_PATH}.`);
   let value: DataValue;
   try {
     value = parseJson(new TextDecoder().decode(bytes)).value;
@@ -68,10 +68,26 @@ export function parsePackMetadata(value: DataValue): PackMetadata {
 export function retargetMetadata(value: DataValue, from: PackFormat, to: PackFormat): void {
   if (!isObject(value) || !isObject(value.pack)) return;
   setFormat(value.pack, to, 'supported_formats', true);
+  if (toTuple(to)[0] >= FIRST_MIN_MAX_FORMAT && isObject(value.overlays)) {
+    // The game rejects the whole file if any overlay, used or not, declares formats the old way.
+    value.overlays.entries = overlayEntries(value).filter((entry) => {
+      const range = readRange(entry);
+      return range !== undefined && includesFormat(range, from);
+    });
+  }
   for (const entry of overlayEntries(value)) {
     const range = readRange(entry);
     if (range && includesFormat(range, from)) setFormat(entry, to, 'formats', false);
   }
+}
+
+/** Hides files of the game whose path matches, as if they did not exist. */
+export function hideGameFiles(value: DataValue, namespace: string, pathPattern: string): void {
+  if (!isObject(value)) return;
+  const filter = isObject(value.filter) ? value.filter : {};
+  const block = Array.isArray(filter.block) ? filter.block : [];
+  const entry = { namespace: `^${namespace}$`, path: pathPattern };
+  value.filter = { ...filter, block: [...block, entry] };
 }
 
 /** Returns the metadata without the overlays in the given directories. */
@@ -180,11 +196,4 @@ function toTuple(format: PackFormat): FormatTuple {
 
 function compare(left: FormatTuple, right: FormatTuple): number {
   return left[0] - right[0] || (left[1] === right[1] ? 0 : left[1] - right[1]);
-}
-
-function explainMissingMetadata(files: DatapackFiles): string {
-  const nested = [...files.keys()].find((path) => path.endsWith(`/${METADATA_PATH}`));
-  if (!nested) return `This archive is not a datapack: it does not contain ${METADATA_PATH}.`;
-  const folder = nested.slice(0, -METADATA_PATH.length - 1);
-  return `The datapack is inside the folder "${folder}". Minecraft requires ${METADATA_PATH} at the top level of the archive. Create a ZIP of the folder's contents instead.`;
 }

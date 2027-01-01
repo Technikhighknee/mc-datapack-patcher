@@ -483,7 +483,9 @@ class TagConverter {
   private takePages(): DataValue[] | undefined {
     const pages = this.takeList('pages');
     const filteredPages = this.takeObject('filtered_pages') ?? {};
-    return pages?.map((page, index) => {
+    return pages?.map((content, index) => {
+      // The game read pages that are not text as empty ones.
+      const page = typeof content === 'string' || isMacro(content) ? content : '';
       const filtered = filteredPages[index];
       return typeof filtered === 'string' ? { raw: page, filtered } : page;
     });

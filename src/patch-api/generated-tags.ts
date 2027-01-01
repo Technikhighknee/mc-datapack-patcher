@@ -27,6 +27,18 @@ export function createTag(
   return `#${NAMESPACE}:${name}`;
 }
 
+/** Creates a tag for entries that may be missing. */
+export function createOptionalTag(
+  context: PatchContext,
+  registry: string,
+  ids: readonly string[],
+  name: string,
+): string {
+  const path = pathOf(context, registry, `${NAMESPACE}:${name}`);
+  context.writeJson(path, { values: ids.map((id) => ({ id, required: false })) });
+  return `#${NAMESPACE}:${name}`;
+}
+
 /** Lets the datapack define a tag that the game no longer has, and keeps what it adds itself. */
 export function defineTag(
   context: PatchContext,

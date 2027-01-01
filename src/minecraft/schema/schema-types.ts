@@ -14,6 +14,8 @@ export type SchemaType = SchemaShape & {
    * `implicit`.
    */
   tags?: 'allowed' | 'required' | 'implicit';
+  /** Entries of the registry that are not allowed here, e.g. `air` for items. */
+  excluded?: string[];
   /** What a string contains, if it is more than text. */
   holds?: StringContent;
 };

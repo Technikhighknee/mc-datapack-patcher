@@ -47,6 +47,17 @@ Both create a `PatchCollection`, which rejects invalid metadata, conflicting pat
 
 **Minecraft decides what is a mistake.** Old versions forgive much that newer ones do not. An incomplete command was skipped until 1.20.2, and since then it prevents the whole function from loading. Before the first patch, `prepare-content.ts` writes such content as the source version understands it, so patches never have to know about it. If only one correction is possible, it also repairs what the source version did not load, and says so. What each version forgives is in `tolerances.ts`. It was measured on the official servers: never add anything there because a specification or our own parser says so.
 
+**What an old version ignored is repaired before a new version rejects it.** Newer versions refuse to start a world because of mistakes that had no effect before. The engine repairs them around each patch, so patches never have to. Each repair keeps what the source version did, or corrects something that could not have worked, and the report names it:
+
+| File | Repairs |
+| --- | --- |
+| `repair-archive.ts` | Packs in a subfolder and an unreadable `pack.mcmeta` |
+| `typing-errors.ts` | Names that do not exist if exactly one similar name does |
+| `repair-mistakes.ts` | Optional properties, blocks, entities, biomes and structures that the game ignored if they did not exist |
+| `broken-content.ts` | Missing files that commands use, and invalid files that would prevent the world from loading |
+
+The version in which the game became strict is part of each repair and was measured on the official servers.
+
 **Removed vanilla tags stay available.** If a migrated datapack still uses a vanilla tag that the target version removed, the engine lets the datapack define it with its last entries. They come from the official data, so patches only describe tags with a successor.
 
 **The patcher reports instead of guessing.** Several versions can share a pack format, so the user selects the version if the metadata is ambiguous. Constructs without a safe conversion stay unchanged and are reported.
