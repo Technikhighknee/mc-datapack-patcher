@@ -1,3 +1,4 @@
+import { parseJson } from '../json.ts';
 import { findClosingQuote } from '../text-splitting.ts';
 
 export type ArgumentProperties = Readonly<Record<string, unknown>>;
@@ -9,6 +10,16 @@ export interface ReadRequest {
   properties: ArgumentProperties;
   /** Before 1.20.5, the options of particles were separate arguments instead of `{...}`. */
   hasLegacyParticles: boolean;
+  /** Which mistakes the version forgives and how it writes text. */
+  textRules: TextRules;
+}
+
+/** How a version reads text components in commands. */
+export interface TextRules {
+  /** Text components are JSON instead of SNBT. */
+  isJson: boolean;
+  /** One character after a text component is ignored, as in `{"text":"a"}}`. */
+  ignoresCharacterAfter: boolean;
 }
 
 /**
@@ -77,6 +88,13 @@ function words(count: number, pattern: RegExp): Reader {
     return ends;
   };
 }
+
+/** The game skips spaces before data, unlike before other arguments. */
+const SKIP_SPACES_BEFORE = new Set([
+  'minecraft:component',
+  'minecraft:nbt_compound_tag',
+  'minecraft:nbt_tag',
+]);
 
 const anything = word(() => true);
 const identifier = word((value) => IDENTIFIER.test(value));
@@ -156,6 +174,25 @@ const particle: Reader = (request) => {
 const coordinates = /^(?:[~^]-?[\d.]*|-?[\d.]+)$/;
 const blockCoordinates = /^(?:[~^]-?[\d.]*|-?\d+)$/;
 
+const component: Reader = (request) => {
+  const { text, start, textRules } = request;
+  const end = endOfWord(text, start);
+  const value = text.slice(start, end);
+  if (!textRules.isJson || hasPlaceholder(value)) return data(request);
+  if (isTextComponent(value)) return [end];
+  return textRules.ignoresCharacterAfter && isTextComponent(value.slice(0, -1)) ? [end] : [];
+};
+
+function isTextComponent(value: string): boolean {
+  if (!/^["{[]/.test(value)) return /^(?:true|false|null|-?\d+(?:\.\d+)?)$/.test(value);
+  try {
+    const { deviations } = parseJson(value);
+    return deviations.size === 0;
+  } catch {
+    return false;
+  }
+}
+
 const READERS: Record<string, Reader> = {
   'brigadier:bool': word((value) => value === 'true' || value === 'false'),
   'brigadier:double': decimal,
@@ -170,7 +207,7 @@ const READERS: Record<string, Reader> = {
   'minecraft:bool': word((value) => value === 'true' || value === 'false'),
   'minecraft:color': word((value) => LEGACY_COLORS.test(value)),
   'minecraft:column_pos': words(2, blockCoordinates),
-  'minecraft:component': data,
+  'minecraft:component': component,
   'minecraft:context_float_provider': word(
     (value) => NUMBER.test(value) || isResourceOrData(value),
   ),
@@ -223,6 +260,14 @@ const READERS: Record<string, Reader> = {
   'minecraft:vec3': words(3, coordinates),
   'minecraft:word': simpleWord,
 };
+
+/** Where an argument starts after a space. */
+export function startOfArgument(parser: string, text: string, position: number): number {
+  if (!SKIP_SPACES_BEFORE.has(parser)) return position;
+  let start = position;
+  while (text[start] === ' ') start++;
+  return start;
+}
 
 /** Reads an argument. Parsers of newer versions that are not known yet accept any word. */
 export function readArgument(parser: string, request: ReadRequest): number[] {

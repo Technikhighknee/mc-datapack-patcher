@@ -2,6 +2,6 @@
   {
     "severity": "info",
     "file": "data/strict/loot_table/reward.json",
-    "message": "Comments are no longer allowed"
+    "message": "Minecraft 1.21.6 does not load JSON files with comments. The file was rewritten as standard JSON with the same content."
   }
 ]

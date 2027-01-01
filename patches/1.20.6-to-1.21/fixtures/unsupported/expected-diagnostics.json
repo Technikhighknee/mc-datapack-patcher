@@ -2,7 +2,7 @@
   {
     "severity": "warning",
     "file": "data/unsupported/loot_tables/broken.json",
-    "message": "expected \"\"\" at line 1, column 30, found \"}\""
+    "message": "Minecraft 1.20.6 probably already has problems with this file: expected a value at line 2, column 1, found end of text."
   },
   {
     "severity": "unsupported",

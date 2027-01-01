@@ -65,7 +65,7 @@ function checkFile(
   const registry = currentDirectoryName(file.registry);
   let value: ReturnType<typeof parseJson>['value'];
   try {
-    ({ value } = parseJson(text));
+    ({ value } = parseJson(text, { isTolerant: true }));
   } catch (error) {
     if (!(error instanceof DataSyntaxError)) throw error;
     return [{ kind: 'syntax', path: '', message: error.message }];

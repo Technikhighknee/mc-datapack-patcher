@@ -1,4 +1,5 @@
 import { registriesOf } from '../../minecraft/official-registries.ts';
+import type { PackFormat } from '../../patch-api/patch-definition.ts';
 import type { DatapackFiles } from '../datapack-files.ts';
 import {
   includesFormat,
@@ -47,7 +48,7 @@ export function disableInactiveContent(
     }
   }
 
-  const roots = ['', ...overlays.filter(isActive).map(({ directory }) => `${directory}/`)];
+  const roots = activeRoots(files, first.packFormat.from);
   const isIgnored = (directory: string) =>
     registriesOf(first.from)?.readsDirectory(directory) === false;
   const isReadLater = (directory: string) =>
@@ -69,8 +70,15 @@ export function disableInactiveContent(
   return { files: result, origins };
 }
 
+/** Where a version reads data from: the pack itself and the overlays for its format. */
+export function activeRoots(files: DatapackFiles, format: PackFormat): string[] {
+  const { overlays } = readPackMetadata(files);
+  const active = overlays.filter(({ range }) => includesFormat(range, format));
+  return ['', ...active.map(({ directory }) => `${directory}/`)];
+}
+
 /** The registry directory of a file, e.g. `recipe` or `tags/item`. */
-function findDirectory(path: string, roots: readonly string[]): string | undefined {
+export function findDirectory(path: string, roots: readonly string[]): string | undefined {
   const root = roots.findLast((candidate) => path.startsWith(`${candidate}data/`));
   if (root === undefined) return undefined;
   const segments = path.slice(root.length).split('/').slice(2, -1);

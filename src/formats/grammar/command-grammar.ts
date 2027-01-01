@@ -3,6 +3,8 @@ import {
   endOfWord,
   hasPlaceholder,
   readArgument,
+  startOfArgument,
+  type TextRules,
 } from './argument-readers.ts';
 
 /**
@@ -44,10 +46,13 @@ export type ParsedCommand = ParsedArgument[];
 export class CommandSyntaxError extends Error {
   override name = 'CommandSyntaxError';
   readonly position: number;
+  /** Whether everything is correct, but the command ends too early, as in `execute as @a run`. */
+  readonly isIncomplete: boolean;
 
-  constructor(message: string, position: number) {
+  constructor(message: string, position: number, isIncomplete: boolean) {
     super(message);
     this.position = position;
+    this.isIncomplete = isIncomplete;
   }
 }
 
@@ -69,11 +74,13 @@ export class CommandGrammar {
   private readonly nodes: readonly GrammarNode[];
   private readonly root: number;
   private readonly hasLegacyParticles: boolean;
+  private readonly textRules: TextRules;
   private readonly cache = new Map<string, ParsedCommand[] | CommandSyntaxError>();
 
-  constructor(nodes: readonly GrammarNode[], root: number) {
+  constructor(nodes: readonly GrammarNode[], root: number, textRules: TextRules) {
     this.nodes = nodes;
     this.root = root;
+    this.textRules = textRules;
     // Structured particles and inline loot arrived together in 1.20.5.
     this.hasLegacyParticles = !this.hasCommandWithParser('minecraft:loot_modifier');
   }
@@ -112,6 +119,7 @@ export class CommandGrammar {
   /** Parses a command chain without a leading slash. Macro placeholders match any argument. */
   private parse(text: string): ParsedCommand[] | CommandSyntaxError {
     let furthest = 0;
+    let isIncomplete = false;
 
     const follow = (node: number, position: number): ParsedCommand[] | undefined => {
       furthest = Math.max(furthest, position);
@@ -127,12 +135,14 @@ export class CommandGrammar {
         const [kind, parser, properties] = this.nodes[child]!;
         const isArgument = kind === 'a';
         if (!isArgument && name !== word && !hasPlaceholder(word)) continue;
+        const start = isArgument ? startOfArgument(parser as string, text, position) : position;
         const ends = isArgument
           ? readArgument(parser as string, {
               text,
-              start: position,
+              start,
               properties: properties || NO_PROPERTIES,
               hasLegacyParticles: this.hasLegacyParticles,
+              textRules: this.textRules,
             })
           : [end];
         for (const argumentEnd of ends) {
@@ -143,7 +153,7 @@ export class CommandGrammar {
             name,
             parser: parser || undefined,
             properties: properties || NO_PROPERTIES,
-            start: position,
+            start,
             end: argumentEnd,
             isFreeText: isFreeText(parser, properties),
           };
@@ -158,13 +168,19 @@ export class CommandGrammar {
     const continueAfter = (node: number, end: number): ParsedCommand[] | undefined => {
       furthest = Math.max(furthest, end);
       const [, , , isExecutable] = this.nodes[node]!;
-      if (end === text.length) return isExecutable ? [] : undefined;
+      if (end === text.length) {
+        if (isExecutable) return [];
+        isIncomplete = true;
+        return undefined;
+      }
       if (text[end] !== ' ') return undefined;
       return follow(this.next(node), end + 1);
     };
 
     const commands = follow(this.root, 0);
-    return commands ?? new CommandSyntaxError('unknown or incomplete command', furthest);
+    return (
+      commands ?? new CommandSyntaxError('unknown or incomplete command', furthest, isIncomplete)
+    );
   }
 
   /** Whether a node is the `run` of `execute` or `return`, which is followed by any command. */

@@ -1,8 +1,8 @@
 [
   {
-    "severity": "warning",
+    "severity": "info",
     "file": "data/unsupported/loot_table/unquoted.json",
-    "message": "expected \"\"\" at line 1, column 2, found \"t\""
+    "message": "Minecraft 1.21.6 does not load JSON files with missing or single quotes. The file was rewritten as standard JSON with the same content."
   },
   {
     "severity": "unsupported",
@@ -21,11 +21,6 @@
     "file": "data/unsupported/function/main.mcfunction",
     "line": 4,
     "message": "no longer accepts an inline painting"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/loot_table/unquoted.json",
-    "message": "Invalid JSON"
   },
   {
     "severity": "unsupported",

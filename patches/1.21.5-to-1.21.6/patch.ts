@@ -1,20 +1,11 @@
-import {
-  applyChanges,
-  component,
-  customOperation,
-  definePatch,
-  entity,
-  reference,
-  type,
-} from '#patch-api';
+import { applyChanges, component, definePatch, entity, reference, type } from '#patch-api';
 import { keepPotionColor } from './area-effect-clouds.ts';
 import { keepClouds } from './clouds.ts';
 import { ADVANCEMENTS, SOUNDS } from './renamed-ids.ts';
-import { removeJsonComments } from './strict-json.ts';
 
 export default definePatch({
   summary:
-    'Removes comments from JSON files, keeps clouds in custom dimensions, renames sounds, and converts the particle of area effect clouds.',
+    'Keeps clouds in custom dimensions, renames sounds, and converts the particle of area effect clouds.',
   packFormat: { from: 71, to: 80 },
   compatibility: 'partial',
   sources: [
@@ -30,12 +21,9 @@ export default definePatch({
   limitations: [
     'Players now have to confirm commands of `run_command` click events that need elevated permissions. Use `/trigger` if that is not acceptable.',
     'The Locator Bar replaces the experience bar in multiplayer. Set the game rule `locatorBar` to `false` if your datapack needs the experience bar.',
-    'JSON files with unquoted or single-quoted text, which the game no longer accepts, are reported instead of repaired.',
     'Overrides of vanilla loot tables and recipes do not receive the changed content, such as leather instead of saddles in chests.',
   ],
   operations: [
-    customOperation('Remove comments from JSON files', removeJsonComments),
-
     applyChanges([
       {
         title: 'Dimension types with overworld effects need `cloud_height` to show clouds',

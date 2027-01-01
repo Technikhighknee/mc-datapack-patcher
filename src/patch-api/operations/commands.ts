@@ -13,10 +13,15 @@ import { type CreateTag, createTag } from '../generated-tags.ts';
 import { withoutDefaultNamespace } from '../identifiers.ts';
 import { mapNestedCommands, mayContainCommands } from '../nested-commands.ts';
 import type { PatchContext, Reporter, ResourceFile } from '../patch-context.ts';
-import type { Operation } from '../patch-definition.ts';
+import type { Operation, PackFormat } from '../patch-definition.ts';
 
 /** Minecraft 1.20.2 introduced `\` at the end of a line. */
 const FIRST_FORMAT_WITH_JOINED_LINES = 18;
+
+/** Whether `\` at the end of a line continues the command in the next one. */
+export function joinsLines(format: PackFormat): boolean {
+  return [format].flat()[0]! >= FIRST_FORMAT_WITH_JOINED_LINES;
+}
 
 export interface CommandLocation {
   file: ResourceFile;
@@ -24,6 +29,8 @@ export interface CommandLocation {
   line?: number;
   /** Whether the command is stored in data, e.g. in a command block, and not a line itself. */
   isNested?: boolean;
+  /** Whether the command is only compared with others, e.g. by `if block ~ ~ ~ *{Command:""}`. */
+  isCompared?: boolean;
   report: Reporter;
   /** Creates a tag with several entries and returns a reference to it. */
   createTag: CreateTag;
@@ -98,8 +105,6 @@ export function forEachCommandLine(
   context: PatchContext,
   transform: (line: string, location: CommandLocation) => string,
 ): void {
-  const [majorFormat] = [context.sourceFormat].flat();
-  const joinsLines = majorFormat! >= FIRST_FORMAT_WITH_JOINED_LINES;
   for (const file of context.resources()) {
     const createFunction = functionsFor(context, file);
     if (file.path.endsWith('.mcfunction')) {
@@ -120,7 +125,7 @@ export function forEachCommandLine(
             transform,
             context.grammars,
           ),
-        { joinsLines },
+        { joinsLines: joinsLines(context.sourceFormat) },
       );
       if (updated !== source) context.writeText(file.path, updated);
     } else if (file.path.endsWith('.json') && mayContainCommands(context.readText(file.path))) {
@@ -141,6 +146,13 @@ export function forEachCommandLine(
   }
 }
 
+/** Arguments whose data is only compared with the data of entities, blocks and items. */
+const COMPARING_PARSERS = new Set([
+  'minecraft:block_predicate',
+  'minecraft:entity',
+  'minecraft:item_predicate',
+]);
+
 function transformLine(
   line: string,
   location: CommandLocation,
@@ -150,14 +162,19 @@ function transformLine(
   const updated = transform(line, location);
   const isComment = updated.trimStart().startsWith('#');
   if (isComment || !mayContainCommands(updated)) return updated;
-  const nestedLocation = { ...location, isNested: true };
   const parsed = parseCommandLine(updated, grammars);
   for (const command of parsed.commands) {
-    mapCommandData(command, (value) =>
-      mapNestedCommands(value, (nested) =>
-        transformLine(nested, nestedLocation, transform, grammars),
-      ),
-    );
+    command.args = command.args.map((argument, index) => {
+      if (index >= command.freeTextStart) return argument;
+      const isCompared =
+        location.isCompared || COMPARING_PARSERS.has(command.parsers?.[index] ?? '');
+      const nestedLocation = { ...location, isNested: true, isCompared };
+      return mapEmbeddedData(argument, (value) =>
+        mapNestedCommands(value, (nested) =>
+          transformLine(nested, nestedLocation, transform, grammars),
+        ),
+      );
+    });
   }
   return renderCommandLine(parsed);
 }

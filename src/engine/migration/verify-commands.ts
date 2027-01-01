@@ -1,5 +1,6 @@
 import { commandBody } from '../../formats/command.ts';
 import type { CommandGrammar } from '../../formats/grammar/command-grammar.ts';
+import { skipsIncompleteCommands } from '../../minecraft/tolerances.ts';
 import { type CommandLocation, forEachCommandLine } from '../../patch-api/operations/commands.ts';
 import type { DiagnosticLog } from './diagnostics.ts';
 import type { Workspace } from './workspace.ts';
@@ -34,8 +35,19 @@ export function reportInvalidSourceCommands(
   forEachVerifiedCommand(workspace, ({ body, location }) => {
     const error = grammar?.findError(body);
     if (!error) return;
+    const isFunctionCommand = location.line !== undefined && !location.isNested;
+    const command = `\`${quote(body, error.position)}\``;
+    if (isFunctionCommand && error.isIncomplete && skipsIncompleteCommands(version)) {
+      location.report.warning(
+        `Minecraft ${version} skips this command, because it is incomplete: ${command}.`,
+      );
+      return;
+    }
+    const consequence = isFunctionCommand
+      ? 'Otherwise, the function did not work before either.'
+      : 'Otherwise, this command did not work before either.';
     location.report.warning(
-      `Minecraft ${version} already rejects this command: \`${quote(body, error.position)}\`. Check that you selected the correct original version. Otherwise, the function did not work before either.`,
+      `Minecraft ${version} already rejects this command: ${command}. Check that you selected the correct original version. ${consequence}`,
     );
   });
 }
@@ -99,6 +111,7 @@ function forEachVerifiedCommand(
     const origin = origins.get(location.file.path) ?? location.file.path;
     const index = counts.get(origin) ?? 0;
     counts.set(origin, index + 1);
+    if (location.isCompared) return line;
     const position = `${origin}#${index}`;
     return visit({ line, body: commandBody(line), position, origin, location }) ?? line;
   });

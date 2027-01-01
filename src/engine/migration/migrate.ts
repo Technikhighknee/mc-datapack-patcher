@@ -1,4 +1,5 @@
 import { grammarOf } from '../../formats/grammar/command-grammars.ts';
+import { joinsLines } from '../../patch-api/operations/commands.ts';
 import type { Compatibility } from '../../patch-api/patch-definition.ts';
 import type { DatapackFiles } from '../datapack-files.ts';
 import { DatapackError } from '../errors.ts';
@@ -19,7 +20,8 @@ import {
 } from '../patches/patch-collection.ts';
 import { composeOrigins, type FileChange, findChanges, type Origins } from './changes.ts';
 import { type Diagnostic, DiagnosticLog } from './diagnostics.ts';
-import { disableInactiveContent } from './inactive-files.ts';
+import { activeRoots, disableInactiveContent } from './inactive-files.ts';
+import { prepareContent } from './prepare-content.ts';
 import {
   KnownProblems,
   reportExistingProblems,
@@ -91,7 +93,14 @@ export function migrateDatapack(request: MigrationRequest): MigrationResult {
 
   const preparation = new DiagnosticLog();
   const prepared = disableInactiveContent(files, path, preparation);
-  let { files: current, origins }: { files: DatapackFiles; origins: Origins } = prepared;
+  let { origins } = prepared;
+  let current = prepareContent(prepared.files, {
+    from,
+    to,
+    roots: activeRoots(prepared.files, path[0]!.packFormat.from),
+    joinsLines: joinsLines(path[0]!.packFormat.from),
+    diagnostics: preparation,
+  });
   const steps: StepReport[] = [];
   let hasFailed = false;
   let state: VerifiedState | undefined;
@@ -109,7 +118,9 @@ export function migrateDatapack(request: MigrationRequest): MigrationResult {
     hasFailed = applied === undefined;
     steps.push({
       ...describeStep(patch, applied ? 'applied' : 'failed'),
-      changes: applied ? findChanges(current, applied.files, applied.origins) : [],
+      changes: applied
+        ? findChanges(steps.length === 0 ? prepared.files : current, applied.files, applied.origins)
+        : [],
       diagnostics: diagnostics.all,
     });
     if (applied) {

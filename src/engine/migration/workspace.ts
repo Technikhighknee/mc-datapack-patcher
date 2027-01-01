@@ -28,7 +28,7 @@ const parsedContents = new WeakMap<Uint8Array, ParsedJson>();
 function parseContent(content: Uint8Array, text: string): ParsedJson {
   let parsed = parsedContents.get(content);
   if (!parsed) {
-    const document = parseJson(text);
+    const document = parseJson(text, { isTolerant: true });
     parsed = { ...document, normalized: stringifyJson(document.value) };
     parsedContents.set(content, parsed);
   }

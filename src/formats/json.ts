@@ -5,15 +5,33 @@ export interface JsonDocument {
   value: DataValue;
   /** Minecraft tolerates comments, but they cannot be kept when a file is rewritten. */
   hasComments: boolean;
+  /** What is not allowed in JSON, although some Minecraft versions accept it. */
+  deviations: ReadonlySet<JsonDeviation>;
 }
+
+/** Spellings with a clear meaning that are not allowed in JSON. */
+export type JsonDeviation =
+  | 'comments'
+  | 'unusual-quotes'
+  | 'unusual-separators'
+  | 'trailing-commas'
+  | 'line-breaks'
+  | 'trailing-content';
 
 export interface JsonParseOptions {
   /** Keep the exact text of numbers such as `1.0`, which SNBT distinguishes from `1`. */
   preserveNumberText?: boolean;
+  /** Accept everything with a clear meaning, and tell what deviates from the standard. */
+  isTolerant?: boolean;
 }
 
 const NUMBER = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
 const PLAIN_CHARACTERS = /[^"\\\n\r]+/y;
+const PLAIN_CHARACTERS_IN_SINGLE_QUOTES = /[^'\\\n\r]+/y;
+const COMMENT = /\/\/[^\n]*|\/\*[\s\S]*?\*\//y;
+const ANY_COMMENT = /(?:\/\/|#)[^\n]*|\/\*[\s\S]*?\*\//y;
+const UNQUOTED_TEXT = /[A-Za-z_][\w.+-]*/y;
+const CONSTANTS: Record<string, boolean | null> = { true: true, false: false, null: null };
 const ESCAPES: Record<string, string> = {
   '"': '"',
   '\\': '\\',
@@ -28,23 +46,33 @@ const ESCAPES: Record<string, string> = {
 /** Parses JSON without losing precision. Comments are tolerated, as they are by the game. */
 export function parseJson(text: string, options: JsonParseOptions = {}): JsonDocument {
   const scanner = new TextScanner(text.replace(/^\uFEFF/, ''));
-  let hasComments = false;
+  const { isTolerant = false } = options;
+  const deviations = new Set<JsonDeviation>();
 
   const skipIgnored = () => {
     for (;;) {
       scanner.skipWhitespace();
-      const comment = scanner.consumeMatch(/\/\/[^\n]*|\/\*[\s\S]*?\*\//y);
+      const comment = scanner.consumeMatch(isTolerant ? ANY_COMMENT : COMMENT);
       if (comment === '') return;
-      hasComments = true;
+      deviations.add('comments');
     }
   };
 
   const parseString = (): string => {
-    scanner.consume('"');
+    const quote = isTolerant && scanner.current === "'" ? "'" : '"';
+    if (quote === "'") deviations.add('unusual-quotes');
+    const plainCharacters = quote === '"' ? PLAIN_CHARACTERS : PLAIN_CHARACTERS_IN_SINGLE_QUOTES;
+    scanner.consume(quote);
     let result = '';
     for (;;) {
-      result += scanner.consumeMatch(PLAIN_CHARACTERS);
-      if (scanner.tryConsume('"')) return result;
+      result += scanner.consumeMatch(plainCharacters);
+      if (scanner.tryConsume(quote)) return result;
+      const lineBreak = isTolerant ? scanner.consumeMatch(/[\r\n]+/y) : '';
+      if (lineBreak !== '') {
+        deviations.add('line-breaks');
+        result += lineBreak;
+        continue;
+      }
       if (!scanner.tryConsume('\\')) scanner.fail('unterminated string');
       if (scanner.tryConsume('u')) {
         const digits = scanner.consumeMatch(/[0-9a-fA-F]{4}/y);
@@ -57,6 +85,29 @@ export function parseJson(text: string, options: JsonParseOptions = {}): JsonDoc
         result += escaped;
       }
     }
+  };
+
+  const parseName = (): string => {
+    const name = isTolerant ? scanner.consumeMatch(UNQUOTED_TEXT) : '';
+    if (name === '') return parseString();
+    deviations.add('unusual-quotes');
+    return name;
+  };
+
+  const consumeSeparator = (usual: string, unusual: string): boolean => {
+    if (scanner.tryConsume(usual)) return true;
+    if (!isTolerant || !scanner.tryConsume(unusual)) return false;
+    deviations.add('unusual-separators');
+    return true;
+  };
+
+  /** Whether the list or object ends here, although a comma announced another entry. */
+  const endsAfterComma = (end: string): boolean => {
+    if (!isTolerant) return false;
+    skipIgnored();
+    if (!scanner.tryConsume(end)) return false;
+    deviations.add('trailing-commas');
+    return true;
   };
 
   const parseNumber = (): DataValue => {
@@ -75,12 +126,13 @@ export function parseJson(text: string, options: JsonParseOptions = {}): JsonDoc
     if (scanner.tryConsume('}')) return object;
     for (;;) {
       skipIgnored();
-      const key = parseString();
+      const key = parseName();
       skipIgnored();
-      scanner.consume(':');
+      if (!consumeSeparator(':', '=')) scanner.fail('expected ":"');
       setProperty(object, key, parseValue());
       if (scanner.tryConsume('}')) return object;
-      scanner.consume(',');
+      if (!consumeSeparator(',', ';')) scanner.fail('expected ","');
+      if (endsAfterComma('}')) return object;
     }
   };
 
@@ -92,17 +144,24 @@ export function parseJson(text: string, options: JsonParseOptions = {}): JsonDoc
     for (;;) {
       items.push(parseValue());
       if (scanner.tryConsume(']')) return items;
-      scanner.consume(',');
+      if (!consumeSeparator(',', ';')) scanner.fail('expected ","');
+      if (endsAfterComma(']')) return items;
     }
   };
 
   const parseUnpadded = (): DataValue => {
     if (scanner.current === '{') return parseObject();
     if (scanner.current === '[') return parseArray();
-    if (scanner.current === '"') return parseString();
-    if (scanner.tryConsume('true')) return true;
-    if (scanner.tryConsume('false')) return false;
-    if (scanner.tryConsume('null')) return null;
+    if (scanner.current === '"' || (isTolerant && scanner.current === "'")) return parseString();
+    if (scanner.consumeMatch(/true(?![\w])/y) !== '') return true;
+    if (scanner.consumeMatch(/false(?![\w])/y) !== '') return false;
+    if (scanner.consumeMatch(/null(?![\w])/y) !== '') return null;
+    const word = isTolerant ? scanner.consumeMatch(UNQUOTED_TEXT) : '';
+    if (word !== '') {
+      deviations.add('unusual-quotes');
+      const constant = CONSTANTS[word.toLowerCase()];
+      return constant === undefined ? word : constant;
+    }
     return parseNumber();
   };
 
@@ -114,8 +173,14 @@ export function parseJson(text: string, options: JsonParseOptions = {}): JsonDoc
   };
 
   const value = parseValue();
-  if (!scanner.isAtEnd) scanner.fail('unexpected content');
-  return { value, hasComments };
+  if (!scanner.isAtEnd) {
+    // Only complete objects and lists: `tru` and `1 2` are more likely other mistakes.
+    if (!isTolerant || value === null || typeof value !== 'object') {
+      scanner.fail('unexpected content');
+    }
+    deviations.add('trailing-content');
+  }
+  return { value, hasComments: deviations.has('comments'), deviations };
 }
 
 /** Serializes a value. An empty indent produces compact, single-line JSON. */
