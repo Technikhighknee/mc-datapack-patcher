@@ -1,1 +1,7 @@
-{ "values": ["minecraft:block_activate", "minecraft:block_deactivate", "minecraft:step"] }
+{
+  "values": [
+    "minecraft:block_activate",
+    "block_deactivate",
+    "minecraft:step"
+  ]
+}

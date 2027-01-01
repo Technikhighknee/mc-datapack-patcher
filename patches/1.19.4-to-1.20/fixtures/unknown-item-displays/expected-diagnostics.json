@@ -2,19 +2,13 @@
   {
     "severity": "unsupported",
     "file": "data/unknown_displays/functions/main.mcfunction",
-    "line": 1,
-    "message": "rotates items in `item_display`"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unknown_displays/functions/main.mcfunction",
     "line": 2,
-    "message": "If this entity is an `item_display`"
+    "message": "This may be the entity `item_display`, but the command does not tell. If it is, this change applies: Items in `item_display` entities are rotated by 180°, so they are rotated back."
   },
   {
-    "severity": "unsupported",
+    "severity": "warning",
     "file": "data/unknown_displays/functions/main.mcfunction",
     "line": 3,
-    "message": "If this entity is an `item_display`"
+    "message": "This may be the entity `item_display`, but the command does not tell. If it is, this change applies: Items in `item_display` entities are rotated by 180°, so they are rotated back."
   }
 ]

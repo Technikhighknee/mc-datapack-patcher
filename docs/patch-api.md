@@ -81,7 +81,7 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 }
 ```
 
-Commands write the type of an entity separately from its data, but `update` sees both: `summon boat ~ ~ ~ {Type:"spruce"}` and `@e[type=boat,nbt={Type:"spruce"}]` are both `{id:"boat",Type:"spruce"}`. If the update changes the `id`, the type in the command changes.
+Commands write the type of an entity separately from its data, but `update` sees both: `summon boat ~ ~ ~ {Type:"spruce"}` and `@e[type=boat,nbt={Type:"spruce"}]` are both `{id:"boat",Type:"spruce"}`. If the update changes the `id`, the type in the command changes. Data that an entity of `execute summon` needs now is merged into it by a generated function.
 
 If several entries have to become a single reference, `createTag('item', ['#minecraft:planks', 'minecraft:stick'])` adds a tag to the datapack and returns `#datapack_patcher:any_planks_or_stick`. Changes get it with their usage, other operations with the location.
 

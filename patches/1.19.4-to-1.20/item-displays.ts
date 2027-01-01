@@ -1,93 +1,45 @@
 import {
   asNumber,
-  type Command,
+  type Change,
+  cloneData,
   type DataObject,
   type DataValue,
+  entity,
   isObject,
-  isSameId,
   Literal,
-  mapEmbeddedData,
-  type Reporter,
-  visitObjects,
 } from '#patch-api';
 
 const ADVICE =
   'The game now rotates items in `item_display` entities by 180° around the Y axis. To keep the appearance, combine `transformation.right_rotation` with the rotation `[0f,1f,0f,0f]`.';
 
-/** Rotates the displayed item back, because the game now adds a rotation of 180°. */
-export function convertItemDisplays(command: Command, report: Reporter): void {
-  if (command.name === 'execute') reportExecuteSummon(command, report);
-  else if (command.name === 'data') convertDataCommand(command, report);
-  else convertEntityDefinitions(command, report);
-}
+const DEFAULT_TRANSFORMATION: DataObject = {
+  translation: floats([0, 0, 0]),
+  left_rotation: floats([0, 0, 0, 1]),
+  scale: floats([1, 1, 1]),
+  right_rotation: floats([0, 1, 0, 0]),
+};
 
-/** Converts the entity of `/summon`, its passengers, and the entities of spawners. */
-function convertEntityDefinitions(command: Command, report: Reporter): void {
-  const isItemDisplay = command.name === 'summon' && isSameId(command.args[0], 'item_display');
-  if (isItemDisplay) {
-    while (command.args.length < 4) command.args.push('~');
-    command.args[4] ??= '{}';
-  }
-  command.args = command.args.map((argument, index) =>
-    mapEmbeddedData(argument, (value) => {
-      const summoned = isItemDisplay && index === 4 ? value : undefined;
-      return visitObjects(value, (object) => {
-        if (object === summoned || isSameId(object.id, 'item_display')) {
-          rotateEntity(object, report);
-        }
-      });
-    }),
-  );
-}
+export const itemDisplayChange: Change = {
+  title: 'Items in `item_display` entities are rotated by 180°, so they are rotated back',
+  at: entity('item_display'),
+  update: (display, { isPattern, isPartial, isA, report }) => {
+    const { transformation } = display;
+    if (transformation === undefined) {
+      const isComplete = !isPattern && !isPartial && isA?.('ItemDisplay');
+      if (isComplete) display.transformation = cloneData(DEFAULT_TRANSFORMATION);
+      return;
+    }
+    if (!changesLastRotation(transformation)) return;
+    const rotated = rotateTransformation(transformation);
+    if (rotated) display.transformation = rotated;
+    else report.unsupported(ADVICE);
+  },
+  paths: { transformation: { advice: ADVICE } },
+};
 
-function reportExecuteSummon(command: Command, report: Reporter): void {
-  const type = command.args[command.args.indexOf('summon') + 1];
-  if (command.args.includes('summon') && isSameId(type, 'item_display')) report.unsupported(ADVICE);
-}
-
-/** Only changes of the last rotation matter. Other parts of the transformation stay the same. */
-function convertDataCommand(command: Command, report: Reporter): void {
-  const [action, target, selector = '', path = ''] = command.args;
-  if (target !== 'entity' || !/^(?:merge|modify)$/.test(action ?? '')) return;
-  const type = /[[,]\s*type\s*=\s*(?:minecraft:)?([a-z_]+)/.exec(selector)?.[1];
-  if (type !== undefined && type !== 'item_display') return;
-  if (action === 'modify') {
-    if (/^transformation(?:\.right_rotation\b.*)?$/.test(path)) reportUnknownType(type, report);
-    return;
-  }
-  command.args[3] = mapEmbeddedData(path, (value) => {
-    if (!isObject(value) || !changesLastRotation(value.transformation)) return value;
-    if (type === undefined) reportUnknownType(type, report);
-    else rotateEntity(value, report);
-    return value;
-  });
-}
-
-function reportUnknownType(type: string | undefined, report: Reporter): void {
-  report.unsupported(type ? ADVICE : `If this entity is an \`item_display\`: ${ADVICE}`);
-}
-
-function changesLastRotation(transformation: DataValue | undefined): boolean {
-  return (
-    Array.isArray(transformation) ||
-    (isObject(transformation) && transformation.right_rotation !== undefined)
-  );
-}
-
-function rotateEntity(entity: DataObject, report: Reporter): void {
-  const { transformation } = entity;
-  if (transformation === undefined) {
-    entity.transformation = {
-      translation: floats([0, 0, 0]),
-      left_rotation: floats([0, 0, 0, 1]),
-      scale: floats([1, 1, 1]),
-      right_rotation: floats([0, 1, 0, 0]),
-    };
-    return;
-  }
-  const rotated = rotateTransformation(transformation);
-  if (rotated) entity.transformation = rotated;
-  else report.unsupported(ADVICE);
+/** Only the last rotation matters. Other parts of the transformation stay the same. */
+function changesLastRotation(transformation: DataValue): boolean {
+  return !isObject(transformation) || transformation.right_rotation !== undefined;
 }
 
 function rotateTransformation(transformation: DataValue): DataValue | undefined {

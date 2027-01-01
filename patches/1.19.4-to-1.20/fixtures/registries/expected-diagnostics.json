@@ -1,13 +1,8 @@
 [
   {
     "severity": "warning",
-    "file": "pack.mcmeta",
-    "message": "`update_1_20` was removed"
-  },
-  {
-    "severity": "warning",
-    "file": "data/minecraft/damage_type/out_of_world.json",
-    "message": "`minecraft:generic_kill`"
+    "file": "data/registries/tags/game_events/machines.json",
+    "message": "The game events of pistons and dispensers were replaced by `block_activate` and `block_deactivate`, which buttons and levers cause as well."
   },
   {
     "severity": "warning",

@@ -20,18 +20,6 @@
   {
     "severity": "info",
     "file": "data/signs/functions/place.mcfunction",
-    "line": 8,
-    "message": "is_waxed"
-  },
-  {
-    "severity": "info",
-    "file": "data/signs/functions/edit.mcfunction",
-    "line": 2,
-    "message": "is_waxed"
-  },
-  {
-    "severity": "info",
-    "file": "data/signs/functions/place.mcfunction",
     "line": 4,
     "message": "is_waxed"
   },
@@ -45,6 +33,12 @@
     "severity": "info",
     "file": "data/signs/functions/place.mcfunction",
     "line": 6,
+    "message": "is_waxed"
+  },
+  {
+    "severity": "info",
+    "file": "data/signs/functions/place.mcfunction",
+    "line": 8,
     "message": "is_waxed"
   },
   {

@@ -11,3 +11,6 @@ data modify entity @e[type=item,limit=1] Item.tag.BlockEntityTag.Text1 set value
 data merge entity @e[type=sheep,limit=1] {Color:5b}
 tellraw @a {"nbt":"Text1","block":"~ ~ ~","interpret":true}
 tellraw @a {"nbt":"Text1","storage":"signs:data"}
+data modify block ~ ~ ~ Text1 set value '"New"'
+data modify storage signs:data copy set from block ~ ~ ~
+data modify block ~ ~1 ~ Text1 set from storage signs:data copy.Text1

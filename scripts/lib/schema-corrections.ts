@@ -190,6 +190,19 @@ const CORRECTIONS: Correction[] = [
       fieldOf(inline!, 'name').optional = true;
     },
   },
+  {
+    type: '::java::world::block::decorated_pot::DecoratedPot',
+    evidence:
+      'The code of the official servers: 1.19.4 only contains the name `shards`, and 1.20 contains `sherds`.',
+    correct: (type) => {
+      (type as { fields: SchemaField[] }).fields.push({
+        key: 'shards',
+        until: '1.20',
+        type: { kind: 'list', item: { kind: 'string', registry: 'item' }, max: 4 },
+        optional: true,
+      });
+    },
+  },
 ];
 
 export function correctSchema(data: SchemaData): SchemaData {

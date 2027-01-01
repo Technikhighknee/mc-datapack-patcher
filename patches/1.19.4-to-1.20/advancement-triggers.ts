@@ -1,20 +1,22 @@
-import { type DataObject, type DataValue, isObject, type Reporter } from '#patch-api';
+import { type Change, type DataObject, type DataValue, isObject, type } from '#patch-api';
 
 const TRIGGER = /^(?:minecraft:)?(?:placed_block|item_used_on_block|allay_drop_item_on_block)$/;
 
+export const blockTriggerChange: Change = {
+  title:
+    'The triggers `placed_block`, `item_used_on_block` and `allay_drop_item_on_block` check loot conditions',
+  at: type('AdvancementCriterion'),
+  update: convertBlockTriggers,
+  mentions: ['placed_block', 'item_used_on_block', 'allay_drop_item_on_block'],
+};
+
 /** Collapses the conditions about the block and the item into a list of loot conditions. */
-export function convertBlockTriggers(criterion: DataObject, report: Reporter): void {
+function convertBlockTriggers(criterion: DataObject): void {
   if (typeof criterion.trigger !== 'string' || !TRIGGER.test(criterion.trigger)) return;
   const conditions = isObject(criterion.conditions) ? criterion.conditions : {};
   if (Array.isArray(conditions.location)) return;
   const { block, state, location, item, ...remaining } = conditions;
 
-  if (typeof block !== 'string' && isObject(state)) {
-    report.unsupported(
-      'The block state of this trigger can only be checked together with a block. Replace `state` with a list in `location` that contains a `minecraft:block_state_property` condition.',
-    );
-    return;
-  }
   const checks: DataValue[] = [];
   if (typeof block === 'string') {
     checks.push({
@@ -22,6 +24,9 @@ export function convertBlockTriggers(criterion: DataObject, report: Reporter): v
       block,
       ...(isObject(state) && { properties: state }),
     });
+  } else if (isObject(state)) {
+    // `block_state_property` needs a block, but this checks the block at the same position.
+    checks.push({ condition: 'minecraft:location_check', predicate: { block: { state } } });
   }
   if (isObject(location)) {
     checks.push({ condition: 'minecraft:location_check', predicate: location });

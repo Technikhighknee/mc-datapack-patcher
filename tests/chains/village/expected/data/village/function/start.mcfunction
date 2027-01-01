@@ -1,6 +1,6 @@
 give @s oak_sign 1
 give @s minecraft:red_dye 3
-setblock ~ ~ ~ oak_sign[rotation=4]{front_text:{messages:[{text:"hi"},{text:""},{text:""},{text:""}]}}
+setblock ~ ~ ~ oak_sign[rotation=4]{front_text:{messages:[{text:"hi"},{text:""},{text:""},{text:""}]},is_waxed:1b}
 setblock ~ ~ ~ smooth_stone_slab[type=top]
 give @s diamond_sword[custom_name={text:"A"},lore=[{text:"Forged in the village"}],attribute_modifiers=[{id:"minecraft:00000000-0000-0002-0000-000000000001",type:"minecraft:attack_damage",amount:5,operation:"add_value",slot:"mainhand"}],unbreakable={}]
 summon villager ~ ~ ~ {VillagerData:{profession:"minecraft:cleric",level:1,type:"minecraft:plains"},Xp:1}

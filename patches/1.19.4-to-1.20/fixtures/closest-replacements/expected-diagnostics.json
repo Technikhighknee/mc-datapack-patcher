@@ -1,0 +1,8 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/unsupported/functions/main.mcfunction",
+    "line": 2,
+    "message": "The sound event `minecraft:music.overworld.jungle_and_forest` was split into one per biome. `minecraft:music.overworld.forest` is used now. Choose another one, such as `minecraft:music.overworld.jungle`, if it fits better."
+  }
+]

@@ -1,2 +1,2 @@
-data merge block ~ ~ ~ {Text1:'"A"',Text2:'"B"'}
-data merge block ~ ~ ~ {Text1:'"A"',Color:"red"}
+function datapack_patcher:partial_signs/main_1
+function datapack_patcher:partial_signs/main_2

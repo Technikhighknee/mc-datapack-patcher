@@ -9,7 +9,7 @@
           "functions": [
             {
               "function": "minecraft:set_nbt",
-              "tag": "{BlockEntityTag:{front_text:{messages:['\"Prize\"','{\"text\":\"\"}','{\"text\":\"\"}','{\"text\":\"\"}']}}}"
+              "tag": "{BlockEntityTag:{front_text:{messages:['\"Prize\"','{\"text\":\"\"}','{\"text\":\"\"}','{\"text\":\"\"}']},is_waxed:1b}}"
             }
           ]
         }

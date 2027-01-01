@@ -1,34 +1,72 @@
 import {
-  type Command,
+  type Change,
   type DataObject,
   type DataValue,
-  isObject,
-  mapEmbeddedData,
-  type Reporter,
+  Literal,
   replaceProperties,
-  visitObjects,
+  stringifySnbt,
+  type,
+  type Usage,
+  updateCommands,
 } from '#patch-api';
-import { mapDataPaths } from './data-paths.ts';
 
 const LINES = ['Text1', 'Text2', 'Text3', 'Text4'];
 const EMPTY_LINE = '{"text":""}';
-/** Properties of items and falling blocks that hold the data of a block. */
-const BLOCK_DATA_KEYS = ['BlockEntityTag', 'TileEntityData'];
 
-const PATH =
-  /^((?:.*\.)?(?:BlockEntityTag|TileEntityData)\.)?(Text[1-4]|Color|GlowingText)(?![\w-])/;
+export const signChange: Change = {
+  title: 'Signs have two sides, and their old text is the `front_text`',
+  at: type('OldSign'),
+  update: moveToFront,
+  paths: Object.fromEntries(LINES.map((line, index) => [line, { path: linePath(index) }])),
+};
 
-/** Data is either written to a new block, or compared with an existing one. */
-type Usage = 'write' | 'compare';
-
-function isSign(data: DataObject): boolean {
-  return (
-    LINES.some((line) => line in data) || 'GlowingText' in data || typeof data.Color === 'string'
+function moveToFront(sign: DataObject, usage: Usage): void {
+  const { Color: color, GlowingText: isGlowing, ...others } = sign;
+  const lines = LINES.filter((line) => sign[line] !== undefined);
+  if (lines.length === 0 && color === undefined && isGlowing === undefined) return;
+  const front: DataObject = {
+    ...(color !== undefined && { color }),
+    ...(isGlowing !== undefined && { has_glowing_text: isGlowing }),
+  };
+  const { isPattern, isPartial, report } = usage;
+  if (isPattern) {
+    if (lines.length > 0) {
+      front.messages = lines.map((line) => sign[line]!);
+      report.warning(
+        'The lines of a sign are now a list. This check matches the text in any line. To check a certain line, use `execute if data block <pos> front_text.messages[<index>]`.',
+      );
+    }
+  } else if (!isPartial || lines.length === LINES.length) {
+    // The game discards the text if the list does not have exactly four valid lines.
+    front.messages = LINES.map((line) => toValidLine(sign[line]));
+  } else if (!lines.every((line) => writeLine(line, sign[line]!, usage))) {
+    report.unsupported(
+      'The lines of a sign are now stored in the list `front_text.messages`, which cannot be merged partially. Use one command per line: `data modify block <pos> front_text.messages[0] set value ...`.',
+    );
+    return;
+  }
+  const remaining = Object.entries(others).filter(([key]) => !LINES.includes(key));
+  const hasFront = Object.keys(front).length > 0;
+  replaceProperties(sign, [
+    ...remaining,
+    ...(hasFront ? ([['front_text', front]] satisfies [string, DataValue][]) : []),
+  ]);
+  if (isPattern || isPartial || sign.is_waxed !== undefined) return;
+  sign.is_waxed = new Literal('1b');
+  report.info(
+    'Players can now edit placed signs, so this sign got `is_waxed:1b`, which prevents it as before. Players can no longer dye it either. Remove `is_waxed` if they should be able to change it.',
   );
 }
 
+function writeLine(line: string, text: DataValue, { runFirst }: Usage): boolean {
+  const path = linePath(LINES.indexOf(line));
+  const value = stringifySnbt(toValidLine(text));
+  return runFirst?.(`data modify block @s ${path} set value ${value}`) ?? false;
+}
+
 /** Lines that are not valid text components were empty. */
-function toValidLine(line: DataValue | undefined): string {
+function toValidLine(line: DataValue | undefined): DataValue {
+  if (line instanceof Literal) return line;
   if (typeof line !== 'string') return EMPTY_LINE;
   try {
     const component: unknown = JSON.parse(line);
@@ -39,137 +77,17 @@ function toValidLine(line: DataValue | undefined): string {
   }
 }
 
-/** Moves the text of a sign to its front side. */
-function convertSign(data: DataObject, usage: Usage, report: Reporter): void {
-  if (!isSign(data)) return;
-  const frontText: DataObject = {};
-  if (usage === 'write') {
-    // The game discards the text if the list does not have exactly four valid lines.
-    frontText.messages = LINES.map((line) => toValidLine(data[line]));
-    report.info(
-      'Players can now edit placed signs that contain plain text. Add `is_waxed:1b` to the sign to prevent this.',
-    );
-  } else {
-    const lines = LINES.map((line) => data[line]).filter((text) => text !== undefined);
-    if (lines.length > 0) {
-      frontText.messages = lines;
-      report.warning(
-        'The lines of a sign are now a list. This check matches the text in any line. To check a certain line, use `execute if data block <pos> front_text.messages[<index>]`.',
-      );
-    }
-  }
-  if (data.Color !== undefined) frontText.color = data.Color;
-  if (data.GlowingText !== undefined) frontText.has_glowing_text = data.GlowingText;
-
-  const remaining = Object.entries(data).filter(
-    ([key]) => !LINES.includes(key) && key !== 'Color' && key !== 'GlowingText',
-  );
-  replaceProperties(data, [...remaining, ['front_text', frontText]]);
-}
-
-/** Converts signs that are stored in items or falling blocks. */
-export function convertSignItems(command: Command, report: Reporter): void {
-  const isCondition = command.name === 'execute' || command.name === 'clear';
-  command.args = command.args.map((argument) => {
-    const usage = isCondition || argument.startsWith('@') ? 'compare' : 'write';
-    return mapEmbeddedData(argument, (value) => convertNestedSigns(value, usage, report));
-  });
-}
-
-/** Converts items in the string properties `nbt` (predicates) and `tag` (loot functions). */
-export function convertSignItemsInJson(object: DataObject, report: Reporter): void {
-  for (const [key, usage] of [
-    ['nbt', 'compare'],
-    ['tag', 'write'],
-  ] as const) {
-    const text = object[key];
-    if (typeof text !== 'string') continue;
-    object[key] = mapEmbeddedData(text, (value) => convertNestedSigns(value, usage, report));
-  }
-}
-
-function convertNestedSigns(value: DataValue, usage: Usage, report: Reporter): DataValue {
-  return visitObjects(value, (object) => {
-    for (const key of BLOCK_DATA_KEYS) {
-      const data = object[key];
-      if (isObject(data)) convertSign(data, usage, report);
-    }
-  });
-}
-
-/** Converts the block data of `/setblock`, `/fill` and `execute if block`. */
-export function convertPlacedSigns(command: Command, report: Reporter): void {
-  const usage = command.name === 'execute' ? 'compare' : 'write';
-  const convert = (value: DataValue): DataValue => {
-    if (isObject(value)) convertSign(value, usage, report);
-    return value;
-  };
-  command.args = command.args.map((argument) =>
-    argument.startsWith('@') ? argument : mapEmbeddedData(argument, convert),
-  );
-}
-
-/** `data merge block` only replaces the given lines, but a list can only be replaced completely. */
-export function convertMergedSign(command: Command, report: Reporter): void {
-  const [action, target] = command.args;
-  if (target !== 'block' || !/^(?:merge|modify)$/.test(action ?? '')) return;
-  const dataIndex = action === 'merge' ? 5 : command.args.indexOf('value') + 1;
-  const data = command.args[dataIndex];
-  if (data === undefined) return;
-  let singleLine: [index: number, text: string] | undefined;
-  command.args[dataIndex] = mapEmbeddedData(data, (value) => {
-    if (!isObject(value) || !isSign(value)) return value;
-    const lines = LINES.filter((line) => line in value);
-    if (lines.length === 4) convertSign(value, 'write', report);
-    else if (lines.length === 0) convertSign(value, 'compare', report);
-    else if (action === 'merge' && lines.length === 1 && Object.keys(value).length === 1) {
-      const text = value[lines[0]!];
-      singleLine = [LINES.indexOf(lines[0]!), toValidLine(text)];
-    } else {
-      report.unsupported(
-        'The lines of a sign are now stored in the list `front_text.messages`, which cannot be merged partially. Use one command per line: `data modify block <pos> front_text.messages[0] set value ...`.',
-      );
-    }
-    return value;
-  });
-  if (singleLine) {
-    const [index, text] = singleLine;
-    const position = command.args.slice(2, 5);
-    command.args = ['modify', 'block', ...position, linePath(index), 'set', 'value', quote(text)];
-  }
-}
-
-export function convertSignPaths(command: Command): void {
-  mapDataPaths(command, (path, target) => {
-    const updated = convertSignPath(path);
-    // Other entities and storages can have a `Color` of their own.
-    return target === 'block' || /BlockEntityTag|TileEntityData/.test(path) ? updated : path;
-  });
-  // Without one of its four lines, the whole text would be invalid.
-  if (command.args[0] === 'remove' && /front_text\.messages\[\d\]$/.test(command.args.at(-1)!)) {
-    command.args = ['modify', ...command.args.slice(1), 'set', 'value', quote(EMPTY_LINE)];
-  }
-}
-
-/** Converts text components that show data of a block. */
-export function convertSignTextComponent(component: DataObject): void {
-  if (typeof component.nbt === 'string' && typeof component.block === 'string') {
-    component.nbt = convertSignPath(component.nbt);
-  }
-}
-
-function convertSignPath(path: string): string {
-  return path.replace(PATH, (_match, prefix: string | undefined, key: string) => {
-    const line = LINES.indexOf(key);
-    const property = key === 'Color' ? 'front_text.color' : 'front_text.has_glowing_text';
-    return (prefix ?? '') + (line >= 0 ? linePath(line) : property);
-  });
-}
-
 function linePath(index: number): string {
   return `front_text.messages[${index}]`;
 }
 
-function quote(text: string): string {
-  return `'${text.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`;
-}
+/** Without one of its four lines, the whole text would be invalid. */
+export const keepRemovedLines = updateCommands({
+  title: 'Empty lines of signs instead of removing them',
+  commands: 'data',
+  update: (command) => {
+    const [action, , ...target] = command.args;
+    if (action !== 'remove' || !/\bfront_text\.messages\[\d\]$/.test(target.at(-1) ?? '')) return;
+    command.args = ['modify', ...command.args.slice(1), 'set', 'value', `'${EMPTY_LINE}'`];
+  },
+});

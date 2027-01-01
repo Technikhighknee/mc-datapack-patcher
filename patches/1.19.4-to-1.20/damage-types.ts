@@ -1,29 +1,41 @@
-import { type DataValue, isObject, type PatchContext } from '#patch-api';
+import { customOperation, type DataValue, isObject, updateJson } from '#patch-api';
 
 /** Causes of damage that had to share a damage type before. */
-const SPLIT_DAMAGE_TYPES: Record<string, { newType: string; cause: string }> = {
-  'minecraft:in_wall': { newType: 'minecraft:outside_border', cause: 'the world border' },
-  'minecraft:out_of_world': { newType: 'minecraft:generic_kill', cause: 'the command `/kill`' },
+const SPLIT_DAMAGE_TYPES: Record<string, string> = {
+  // The world border
+  'minecraft:in_wall': 'minecraft:outside_border',
+  // The command `/kill`
+  'minecraft:out_of_world': 'minecraft:generic_kill',
 };
 
+export const extendDamageTypeTags = updateJson({
+  title: 'Add `generic_kill` and `outside_border` to damage type tags',
+  in: 'tags/damage_type',
+  update: addSplitDamageTypes,
+});
+
+export const copySplitDamageTypes = customOperation(
+  'Apply changes of the damage types `in_wall` and `out_of_world` to those that were split off',
+  (context) => {
+    for (const { id, path } of context.resources('damage_type')) {
+      const newType = SPLIT_DAMAGE_TYPES[id];
+      if (!newType) continue;
+      const copy = path.replace(toPath(id), toPath(newType));
+      if (!context.exists(copy)) context.writeText(copy, context.readText(path));
+    }
+  },
+);
+
 /** Tags must include the new damage types to keep covering the same causes. */
-export function addSplitDamageTypes(tag: DataValue): void {
+function addSplitDamageTypes(tag: DataValue): void {
   if (!isObject(tag) || !Array.isArray(tag.values)) return;
   const ids = tag.values.map((entry) => (isObject(entry) ? entry.id : entry));
-  for (const [oldType, { newType }] of Object.entries(SPLIT_DAMAGE_TYPES)) {
+  for (const [oldType, newType] of Object.entries(SPLIT_DAMAGE_TYPES)) {
     const isIncluded = ids.includes(oldType) || ids.includes(oldType.replace('minecraft:', ''));
     if (isIncluded && !ids.includes(newType)) tag.values.push(newType);
   }
 }
 
-export function reportChangedDamageTypes(context: PatchContext): void {
-  for (const { id, path } of context.resources('damage_type')) {
-    const split = SPLIT_DAMAGE_TYPES[id];
-    if (!split) continue;
-    context
-      .reportAt(path)
-      .warning(
-        `Damage by ${split.cause} now has the separate type \`${split.newType}\`. Copy this file if your changes should apply to it as well.`,
-      );
-  }
+function toPath(id: string): string {
+  return id.replace('minecraft:', '/');
 }

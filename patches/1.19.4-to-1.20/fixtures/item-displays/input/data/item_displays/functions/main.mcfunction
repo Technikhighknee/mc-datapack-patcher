@@ -8,3 +8,5 @@ data merge entity @e[type=item_display,limit=1] {transformation:{right_rotation:
 data merge entity @e[type=item_display,limit=1] {transformation:{scale:[3f,3f,3f]},start_interpolation:0}
 data merge entity @e[type=block_display,limit=1] {transformation:{right_rotation:[0f,0f,0f,1f]}}
 execute summon block_display run say item_display
+execute summon item_display at @s run say hi
+data modify entity @e[type=item_display,limit=1] transformation.right_rotation set value [0f,0f,0f,1f]

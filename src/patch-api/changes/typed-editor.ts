@@ -898,6 +898,8 @@ export class TypedEditor {
     const original = renderSteps(steps);
     let known = this.edits.knownPath(original, owners);
     let located: Located;
+    /** Where the value is in the list at the new path. */
+    let position: number | undefined;
     // The entries are inside of what the list became, so the whole value can be replaced.
     const staysInPlace = known?.entries?.every((entry) => entry.startsWith(`${original}.`));
     if (writesValue && staysInPlace) known = { path: original };
@@ -916,9 +918,10 @@ export class TypedEditor {
       steps = positioned;
     }
     if (known?.path !== undefined) {
-      const keys = parseDataPath(known.path)!.flatMap((step) =>
-        step.kind === 'key' ? [step] : [],
-      );
+      const parsed = parseDataPath(known.path)!;
+      const keys = parsed.flatMap((step) => (step.kind === 'key' ? [step] : []));
+      const last = parsed.at(-1);
+      if (last?.kind === 'index') position = Number(last.text);
       located = { text: known.path, steps: keys };
     } else {
       const result = this.examples.locate(steps, start, usage);
@@ -960,7 +963,10 @@ export class TypedEditor {
           return undefined;
         }
         for (const warning of result.warnings) usage.report.warning(warning);
-        if (!isListItem) return { value: result.value };
+        if (!isListItem) {
+          const isInList = position !== undefined && Array.isArray(result.value);
+          return { value: isInList ? (result.value as DataValue[])[position!]! : result.value };
+        }
         // A list that became an object has no order, so its new entries are merged.
         const converted = Array.isArray(result.value) ? result.value[0] : result.value;
         return converted === undefined
@@ -1458,6 +1464,8 @@ class ChainEditor {
   private summonedData: string | undefined;
   /** Data that `/summon` needs now but did not have before. */
   private addedData: string | undefined;
+  /** Data that an entity of `execute summon` needs now, which has to be set by a command. */
+  private dataOfExecutor: string | undefined;
   /** The entity that executes the command, if the chain tells it. */
   private self: DataPlace | undefined;
   /** What surrounds the value that the command writes. */
@@ -1503,7 +1511,14 @@ class ChainEditor {
     }, '');
   }
 
-  private finish(command: ParsedCommand, { createFunction }: Usage): string {
+  private finish(command: ParsedCommand, usage: Usage): string {
+    const call = this.finishAlone(command, usage);
+    if (this.dataOfExecutor === undefined) return call;
+    const commands = [`data merge entity @s ${this.dataOfExecutor}`, call];
+    return `function ${usage.createFunction(commands)}`;
+  }
+
+  private finishAlone(command: ParsedCommand, { createFunction }: Usage): string {
     const target = this.arguments[3]!;
     if (this.first.length === 0) {
       const commands = this.instead?.(target) ?? [this.render(command)];
@@ -1693,8 +1708,9 @@ class ChainEditor {
       const data = argument && this.textOf(argument);
       const summoned = editor.editSummon(text, data, place, usage);
       this.summonedData = argument && summoned.data;
-      // `execute summon` has no place for data.
-      if (argument || summoned.data === undefined || command[0]!.name !== 'summon') {
+      if (argument || summoned.data === undefined) return summoned.id;
+      if (command[0]!.name !== 'summon') {
+        this.setDataOfExecutor(command, index, summoned.data, usage);
         return summoned.id;
       }
       if (command.length === index + 1) return `${summoned.id} ~ ~ ~ ${summoned.data}`;
@@ -1702,6 +1718,26 @@ class ChainEditor {
       return summoned.id;
     }
     return editor.editId(registry, text, usage);
+  }
+
+  /** `execute summon` has no place for data, so the entity gets it from a command. */
+  private setDataOfExecutor(
+    command: ParsedCommand,
+    index: number,
+    data: string,
+    { report }: Usage,
+  ): void {
+    const isExecutor =
+      command === this.commands.at(-2) &&
+      !command
+        .slice(index + 1)
+        .some(({ parser, name }) => !parser && /^(?:as|on|summon)$/.test(name));
+    if (isExecutor && this.canBecomeSeveral(this.commands.at(-1)!)) this.dataOfExecutor = data;
+    else {
+      report.unsupported(
+        `The summoned entity needs new data to stay the same: \`${data}\`. Merge it into the entity after this command summoned it.`,
+      );
+    }
   }
 
   /** Edits `data merge <target> <data>`, which can become superfluous. */

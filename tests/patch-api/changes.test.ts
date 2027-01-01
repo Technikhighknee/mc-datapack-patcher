@@ -14,6 +14,7 @@ import {
   Literal,
   reference,
   renameKey,
+  replaceProperties,
   type,
   type Usage,
 } from '../../src/patch-api/index.ts';
@@ -1094,4 +1095,50 @@ test('paths lead through equipment slots', () => {
     'data get entity @s equipment.head.components."minecraft:equippable".asset_id',
   );
   expect(command).toBe('data get entity @s equipment.head.components."minecraft:equippable".model');
+});
+
+describe('data that `execute summon` cannot contain', () => {
+  const change = {
+    at: entity('item_display'),
+    update: (display: DataObject) => {
+      display.transformation ??= { scale: 'x' };
+    },
+  };
+  const versions = ['1.19.4', '1.20'];
+
+  test('a generated function sets it', () => {
+    const path = 'data/a/functions/x.mcfunction';
+    const command = 'execute summon item_display run say hi';
+    const { text } = migrate(change, { [path]: command }, versions as [string, string]);
+    expect(text(path)).toBe('execute summon item_display run function datapack_patcher:a/x_1');
+    expect(text('data/datapack_patcher/functions/a/x_1.mcfunction')).toBe(
+      'data merge entity @s {transformation:{scale:"x"}}\nsay hi\n',
+    );
+  });
+
+  test.each([
+    'execute store result score @s a summon item_display run say hi',
+    'execute summon item_display as @p run say hi',
+  ])('%s is reported', (command) => {
+    const path = 'data/a/functions/x.mcfunction';
+    const result = migrate(change, { [path]: command }, versions as [string, string]);
+    expect(result.text(path)).toBe(command);
+    expect(result.messages).toHaveLength(1);
+  });
+});
+
+test('a value follows its property into a list', () => {
+  const change = {
+    at: type('OldSign'),
+    update: (sign: DataObject) => {
+      const { Text1, ...others } = sign;
+      if (Text1 === undefined) return;
+      replaceProperties(sign, Object.entries({ ...others, lines: [Text1] }));
+    },
+    paths: { Text1: { path: 'lines[0]' } },
+  };
+  const path = 'data/a/functions/x.mcfunction';
+  const command = 'data modify block ~ ~ ~ Text1 set value "a"';
+  const { text } = migrate(change, { [path]: command }, ['1.19.4', '1.20']);
+  expect(text(path)).toBe('data modify block ~ ~ ~ lines[0] set value "a"');
 });

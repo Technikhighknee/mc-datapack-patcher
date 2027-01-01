@@ -1,64 +1,54 @@
-import { type DataObject, type DataValue, isObject, isSameId, type Reporter } from '#patch-api';
+import { type Change, isSameId, reference, type, updateObjects } from '#patch-api';
 
-const REMOVED_MUSIC = 'minecraft:music.overworld.jungle_and_forest';
+const REMOVED_MUSIC = 'music.overworld.jungle_and_forest';
 const MUSIC_BY_BIOME: Record<string, string> = {
   'minecraft:jungle': 'minecraft:music.overworld.jungle',
   'minecraft:sparse_jungle': 'minecraft:music.overworld.sparse_jungle',
   'minecraft:bamboo_jungle': 'minecraft:music.overworld.bamboo_jungle',
   'minecraft:flower_forest': 'minecraft:music.overworld.flower_forest',
 };
-const DEFAULT_MUSIC = 'minecraft:music.overworld.forest';
 
-export function replaceRemovedMusic(object: DataObject, biome: string, report: Reporter): void {
-  if (!isSameId(object.sound, REMOVED_MUSIC)) return;
-  object.sound = MUSIC_BY_BIOME[biome] ?? DEFAULT_MUSIC;
-  if (!biome.startsWith('minecraft:')) {
-    report.warning(
-      `The sound event \`${REMOVED_MUSIC}\` was split into one per biome. This biome now uses \`${DEFAULT_MUSIC}\`. Choose another one, such as \`minecraft:music.overworld.jungle\`, if it fits better.`,
-    );
-  }
-}
+/** Runs first, because it is known which music these biomes have now. */
+export const replaceMusicOfVanillaBiomes = updateObjects({
+  title: 'Replace the music of biomes of the game',
+  in: 'worldgen/biome',
+  update: (object, { file }) => {
+    if (!file.id.startsWith('minecraft:') || !isSameId(object.sound, REMOVED_MUSIC)) return;
+    object.sound = MUSIC_BY_BIOME[file.id] ?? 'minecraft:music.overworld.forest';
+  },
+});
 
-/** Rules of structure processors can now modify block entities in several ways. */
-export function convertProcessorRule(rule: DataObject): void {
-  if (rule.output_nbt === undefined) return;
-  rule.block_entity_modifier = { type: 'minecraft:append_static', data: rule.output_nbt };
-  delete rule.output_nbt;
-}
-
-/** Plants were replaced because of their block material, which does not exist anymore. */
-export function addReplaceableBlocks(feature: DataObject): void {
-  const config = feature.config;
-  if (!isObject(config) || config.replaceable_blocks !== undefined) return;
-  config.replaceable_blocks = {
-    type: 'minecraft:matching_blocks',
-    blocks: [...FUNGUS_REPLACEABLE_BLOCKS],
-  };
-}
-
-const RENAMED_GAME_EVENTS: Record<string, string> = {
-  'minecraft:piston_contract': 'minecraft:block_deactivate',
-  'minecraft:piston_extend': 'minecraft:block_activate',
-  'minecraft:dispense_fail': 'minecraft:block_activate',
-};
-
-/** A tag with an unknown game event would not be loaded at all. */
-export function replaceRemovedGameEvents(tag: DataValue): void {
-  if (!isObject(tag) || !Array.isArray(tag.values)) return;
-  const seen = new Set<string>();
-  tag.values = tag.values.flatMap((entry) => {
-    const id = isObject(entry) ? entry.id : entry;
-    if (typeof id !== 'string') return [entry];
-    const replacement = Object.entries(RENAMED_GAME_EVENTS).find(([old]) => isSameId(id, old))?.[1];
-    if (!replacement) {
-      seen.add(id);
-      return [entry];
-    }
-    if (seen.has(replacement)) return [];
-    seen.add(replacement);
-    return [isObject(entry) ? { ...entry, id: replacement } : replacement];
-  });
-}
+export const worldgenChanges: Change[] = [
+  {
+    title: 'The music `music.overworld.jungle_and_forest` was split into one per biome',
+    at: reference('sound_event'),
+    rename: { [REMOVED_MUSIC]: 'music.overworld.forest' },
+    difference:
+      'The sound event `minecraft:music.overworld.jungle_and_forest` was split into one per biome. `minecraft:music.overworld.forest` is used now. Choose another one, such as `minecraft:music.overworld.jungle`, if it fits better.',
+  },
+  {
+    title: 'Rules of structure processors can modify block entities in several ways',
+    at: type('ProcessorRule'),
+    update: (rule) => {
+      if (rule.output_nbt === undefined) return;
+      rule.block_entity_modifier = { type: 'minecraft:append_static', data: rule.output_nbt };
+      delete rule.output_nbt;
+    },
+    mentions: ['output_nbt'],
+  },
+  {
+    // Plants were replaced because of their block material, which does not exist anymore.
+    title: 'The feature `huge_fungus` lists the blocks that it replaces',
+    at: type('HugeFungusConfig'),
+    update: (config) => {
+      config.replaceable_blocks ??= {
+        type: 'minecraft:matching_blocks',
+        blocks: [...FUNGUS_REPLACEABLE_BLOCKS],
+      };
+    },
+    mentions: ['huge_fungus'],
+  },
+];
 
 /** The list that Mojang uses for crimson and warped fungi. */
 const FUNGUS_REPLACEABLE_BLOCKS = [
