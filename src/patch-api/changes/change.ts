@@ -7,6 +7,7 @@ import {
   renameKey,
 } from '../../formats/data.ts';
 import { stringifySnbt } from '../../formats/snbt.ts';
+import { directoryNames } from '../../minecraft/registries.ts';
 import { defineTag } from '../generated-tags.ts';
 import { withoutDefaultNamespace } from '../identifiers.ts';
 import { ItemComponents } from '../item-components.ts';
@@ -157,12 +158,15 @@ export function applyChanges(changes: readonly Change[]): Operation {
 
   const unwrapping = changes.filter(({ unwrap }) => unwrap);
   const names = namesIn(changes);
-  const defined = new Set<string>();
 
   return {
     title: `Apply ${changes.length} changes of the game`,
     changes: changes.map(({ title }) => title),
+    types: objectChanges.flatMap((change) =>
+      placesOf(change, 'type').flatMap(({ name }) => (/^[A-Z]/.test(name) ? [name] : [])),
+    ),
     apply(context) {
+      const defined = new Set<string>();
       const editor = new TypedEditor(context, {
         mayAffect: (text, isFile) =>
           (isFile && expectations.size > 0) || names === undefined || names.test(text),
@@ -319,7 +323,9 @@ function moveOverrides(context: PatchContext, registry: string, changes: readonl
   const ids = changes.flatMap(({ rename }) => Object.entries(rename ?? {}));
   if (ids.length === 0) return;
   const withNamespace = ids.map((pair) => pair.map((id) => `minecraft:${id}`));
-  moveResources(registry, Object.fromEntries(withNamespace)).apply(context);
+  for (const directory of directoryNames(registry)) {
+    moveResources(directory, Object.fromEntries(withNamespace)).apply(context);
+  }
 }
 
 /** Finds what is known about a path or the closest part of it. */

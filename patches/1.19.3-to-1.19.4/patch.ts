@@ -1,19 +1,13 @@
 import {
+  applyChanges,
   customOperation,
   definePatch,
-  moveResources,
+  reference,
+  type,
   updateCommands,
-  updateJson,
-  updateObjects,
 } from '#patch-api';
-import {
-  addBiomesToClimateTags,
-  convertPrecipitation,
-  renameRabbitTag,
-  renameRabbitTagInJson,
-} from './biomes.ts';
-import { convertDamagePredicates } from './damage-predicates.ts';
-import { visitCommandObjects, visitNestedObjects } from './nested-data.ts';
+import { addBiomesToClimateTags, convertPrecipitation } from './biomes.ts';
+import { convertDamageType, TAGS_BY_FLAG } from './damage-predicates.ts';
 import { addFallbackForMissingArguments } from './translations.ts';
 import { convertWeatherDuration } from './weather.ts';
 
@@ -36,50 +30,39 @@ export default definePatch({
     'Placeholders without an argument (`%2$s`) are only migrated in translation keys. If a resource pack translates a key to a text with such placeholders, correct the resource pack.',
   ],
   operations: [
-    updateObjects({
-      title: 'Replace flags such as `is_projectile` in damage predicates with damage type `tags`',
-      in: ['advancements', 'loot_tables', 'predicates', 'item_modifiers'],
-      update: convertDamagePredicates,
-    }),
-    updateCommands({
-      title: 'Add the unit to the duration of `/weather`',
-      commands: 'weather',
-      update: convertWeatherDuration,
-    }),
-
     customOperation(
       'Add biomes to the tags that replaced hard-coded climate checks',
       addBiomesToClimateTags,
     ),
-    updateJson({
-      title: 'Replace the biome property `precipitation` with `has_precipitation`',
-      in: 'worldgen/biome',
-      update: convertPrecipitation,
-    }),
-    moveResources('tags/worldgen/biome', {
-      'minecraft:only_allows_snow_and_gold_rabbits': 'minecraft:spawns_gold_rabbits',
-    }),
-    updateJson({
-      title: 'Rename the biome tag `only_allows_snow_and_gold_rabbits` in JSON files',
-      in: undefined,
-      update: renameRabbitTagInJson,
-    }),
-    updateCommands({
-      title: 'Rename the biome tag `only_allows_snow_and_gold_rabbits` in commands',
-      commands: ['execute', 'fillbiome', 'locate'],
-      update: (command) => {
-        command.args = command.args.map(renameRabbitTag);
+    applyChanges([
+      {
+        title: 'Damage predicates have `tags` instead of flags such as `is_projectile`',
+        at: type('DamageSourcePredicate'),
+        update: convertDamageType,
+        mentions: Object.keys(TAGS_BY_FLAG),
       },
-    }),
-
-    updateJson({
-      title: 'Add a `fallback` to translations with missing arguments in JSON files',
-      in: undefined,
-      update: (json) => visitNestedObjects(json, addFallbackForMissingArguments),
-    }),
+      {
+        title: 'Biomes have `has_precipitation` instead of `precipitation`',
+        at: type('Biome'),
+        update: convertPrecipitation,
+        mentions: ['precipitation'],
+      },
+      {
+        title: 'The biome tag `only_allows_snow_and_gold_rabbits` is called `spawns_gold_rabbits`',
+        at: reference('tags/worldgen/biome'),
+        rename: { only_allows_snow_and_gold_rabbits: 'spawns_gold_rabbits' },
+      },
+      {
+        title: 'Translations with missing arguments need a `fallback`',
+        at: type('TextObject'),
+        update: addFallbackForMissingArguments,
+        mentions: ['translate'],
+      },
+    ]),
     updateCommands({
-      title: 'Add a `fallback` to translations with missing arguments in commands',
-      update: (command) => visitCommandObjects(command, addFallbackForMissingArguments),
+      title: 'Add the unit to the duration of `/weather`',
+      commands: 'weather',
+      update: convertWeatherDuration,
     }),
   ],
 });

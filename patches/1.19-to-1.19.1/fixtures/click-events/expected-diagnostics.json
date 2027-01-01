@@ -1,8 +1,37 @@
 [
-  {"severity":"unsupported","file":"data/click_events/item_modifiers/name.json","message":"chat message \"yes\""},
-  {"severity":"unsupported","file":"data/click_events/functions/main.mcfunction","line":1,"message":"chat message \"yes\""},
-  {"severity":"unsupported","file":"data/click_events/functions/main.mcfunction","line":3,"message":"can no longer run \"/say hi\""},
-  {"severity":"unsupported","file":"data/click_events/functions/main.mcfunction","line":4,"message":"run tell @p hi"},
-  {"severity":"unsupported","file":"data/click_events/functions/main.mcfunction","line":6,"message":"chat message \"yes\""},
-  {"severity":"unsupported","file":"data/click_events/functions/main.mcfunction","line":8,"message":"chat message \"yes\""}
+  {
+    "severity": "unsupported",
+    "file": "data/click_events/functions/main.mcfunction",
+    "line": 1,
+    "message": "chat message \"yes\""
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/click_events/functions/main.mcfunction",
+    "line": 3,
+    "message": "can no longer run \"/say hi\""
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/click_events/functions/main.mcfunction",
+    "line": 4,
+    "message": "run tell @p hi"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/click_events/functions/main.mcfunction",
+    "line": 6,
+    "message": "chat message \"yes\""
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/click_events/functions/main.mcfunction",
+    "line": 8,
+    "message": "chat message \"yes\""
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/click_events/item_modifiers/name.json",
+    "message": "chat message \"yes\""
+  }
 ]

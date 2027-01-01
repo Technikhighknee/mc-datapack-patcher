@@ -2,7 +2,38 @@
   "criteria": {
     "mending": {
       "trigger": "minecraft:inventory_changed",
-      "conditions": { "items": [{ "enchantments": [{ "enchantment": "minecraft:mending" }] }] }
+      "conditions": {
+        "items": [
+          {
+            "enchantments": [
+              {
+                "enchantment": "minecraft:mending"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "mending_enchanted_book": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "stored_enchantments": [
+              {
+                "enchantment": "minecraft:mending"
+              }
+            ],
+            "item": "minecraft:enchanted_book"
+          }
+        ]
+      }
     }
-  }
+  },
+  "requirements": [
+    [
+      "mending",
+      "mending_enchanted_book"
+    ]
+  ]
 }

@@ -1,13 +1,6 @@
-import {
-  definePatch,
-  reportCommands,
-  reportRemovedTags,
-  updateCommands,
-  updateObjects,
-} from '#patch-api';
-import { convertBookPredicate, reviewAnyItemPredicates } from './enchanted-books.ts';
-import { moveOverrides } from './resources.ts';
-import { renameSugarRecipe, renameSugarRecipeArgument } from './sugar.ts';
+import { applyChanges, definePatch, reference, type, updateCommands } from '#patch-api';
+import { convertBookPredicate, matchEnchantedBooks } from './enchanted-books.ts';
+import { MIMICKED_SOUNDS, playMimickedSound } from './parrots.ts';
 
 export default definePatch({
   summary:
@@ -21,37 +14,48 @@ export default definePatch({
     },
   ],
   limitations: [
-    'Enchantment conditions without an item are only reported for the trigger `inventory_changed`, the common case that involves enchanted books.',
+    'Enchantment conditions without an item no longer match enchanted books. This is only corrected for the trigger `inventory_changed`, the common case that involves books.',
   ],
   operations: [
-    updateObjects({
-      title: 'Match the content of enchanted books with `stored_enchantments`',
-      in: ['advancements', 'loot_tables'],
-      update: convertBookPredicate,
-    }),
-    updateObjects({
-      title: 'Report enchantment conditions that no longer match enchanted books',
-      in: 'advancements',
-      where: { trigger: 'minecraft:inventory_changed' },
-      update: (criterion, { report }) => reviewAnyItemPredicates(criterion, report),
-    }),
     updateCommands({
-      title: 'Rename the recipe `sugar` in commands',
-      commands: 'recipe',
-      update: renameSugarRecipeArgument,
+      title: 'Play the sounds of parrots that imitate mobs which they no longer imitate',
+      commands: 'playsound',
+      update: playMimickedSound,
     }),
-    updateObjects({
-      title: 'Rename the recipe `sugar` in advancements',
-      in: 'advancements',
-      update: renameSugarRecipe,
-    }),
-    moveOverrides('recipes', { 'minecraft:sugar': 'minecraft:sugar_from_sugar_cane' }),
-    reportRemovedTags({ registry: 'tags/blocks', tags: ['dirt_like'] }),
-    reportCommands({
-      pattern:
-        /\b(?:playsound|stopsound)\b.*\bentity\.parrot\.imitate\.(?:enderman|panda|polar_bear|wolf|zombie_pigman)\b/,
-      message:
-        'Parrots no longer imitate this mob, so the sound was removed. Play the ambient sound of the mob instead.',
-    }),
+    applyChanges([
+      {
+        title: 'The content of enchanted books is matched with `stored_enchantments`',
+        at: type('ItemPredicate'),
+        update: convertBookPredicate,
+        mentions: ['enchantments'],
+      },
+      {
+        title: 'Enchantment conditions without an item no longer match enchanted books',
+        at: type('Advancement'),
+        update: matchEnchantedBooks,
+        mentions: ['enchantments'],
+      },
+      {
+        title: 'The recipe `sugar` is called `sugar_from_sugar_cane`',
+        at: reference('recipe'),
+        rename: { sugar: 'sugar_from_sugar_cane' },
+      },
+      {
+        title: 'The block tag `dirt_like` was removed',
+        at: reference('tags/block'),
+        define: {
+          dirt_like: ['dirt', 'grass_block', 'podzol', 'coarse_dirt', 'mycelium'],
+        },
+      },
+      {
+        title: 'Parrots no longer imitate mobs such as endermen and wolves',
+        at: reference('sound_event'),
+        rename: Object.fromEntries(
+          Object.entries(MIMICKED_SOUNDS).map(([id, { sound }]) => [id, sound]),
+        ),
+        difference:
+          'This sound of parrots was removed and replaced by the sound of the mob itself. The parrot was quieter and higher.',
+      },
+    ]),
   ],
 });

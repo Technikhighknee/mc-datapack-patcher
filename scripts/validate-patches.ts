@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { formatPackFormat, type Patch, type PatchCollection } from '../src/engine/index.ts';
 import { findGapsToLatest, findReleaseProblems } from '../src/engine/patches/coverage.ts';
 import { InvalidPatchCollectionError } from '../src/engine/patches/patch-collection.ts';
+import { schemaOf } from '../src/minecraft/schema/official-schema.ts';
 import { loadFixtures } from './lib/fixtures.ts';
 import { loadPatches } from './lib/load-patches.ts';
 import { loadReleases } from './lib/load-releases.ts';
@@ -46,7 +47,20 @@ function findPackageProblems(patch: Patch): string[] {
   if (patch.operations.length > 0 && loadFixtures(patch).length === 0) {
     problems.push(`${patch.id}: add at least one fixture in patches/${patch.id}/fixtures`);
   }
+  problems.push(...findUnknownTypes(patch));
   return problems;
+}
+
+/** A change of a type that the source version does not use would never have an effect. */
+function findUnknownTypes({ id, from, operations }: Patch): string[] {
+  const names = operations.flatMap(({ types }) => types ?? []);
+  if (names.length === 0) return [];
+  const known = schemaOf(from).typeNames();
+  return names
+    .filter((name) => !known.has(name))
+    .map(
+      (name) => `${id}: the type ${name} does not exist in Minecraft ${from}. See data/schema.json`,
+    );
 }
 
 /** Patches stay independent of the engine by importing only the patch API and their own files. */

@@ -1,6 +1,6 @@
-import { definePatch, mapEmbeddedData, updateCommands, updateJson } from '#patch-api';
+import { applyChanges, definePatch, type } from '#patch-api';
 import { migrateChatTypes } from './chat-types.ts';
-import { checkClickEvents } from './click-events.ts';
+import { checkClickEvent } from './click-events.ts';
 
 export default definePatch({
   summary:
@@ -18,18 +18,13 @@ export default definePatch({
   ],
   operations: [
     migrateChatTypes,
-    updateJson({
-      title: 'Report click events in JSON files that can no longer send chat messages',
-      in: undefined,
-      update: (json, { report }) => checkClickEvents(json, report),
-    }),
-    updateCommands({
-      title: 'Report click events in commands that can no longer send chat messages',
-      update: (command, { report }) => {
-        for (const argument of command.args.slice(0, command.freeTextStart)) {
-          mapEmbeddedData(argument, (value) => checkClickEvents(value, report));
-        }
+    applyChanges([
+      {
+        title: 'Click events can no longer send chat messages',
+        at: type('RunCommand'),
+        update: checkClickEvent,
+        mentions: ['clickEvent'],
       },
-    }),
+    ]),
   ],
 });

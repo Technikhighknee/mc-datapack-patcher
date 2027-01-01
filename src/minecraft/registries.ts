@@ -34,6 +34,12 @@ export function currentDirectoryName(directory: string): string {
   return CURRENT_NAMES[directory] ?? directory;
 }
 
+/** All names that the directory of a registry had, the current one first. */
+export function directoryNames(registry: string): string[] {
+  const legacy = LEGACY_NAMES[registry];
+  return legacy === undefined ? [registry] : [registry, legacy];
+}
+
 /** Answers what exists in one Minecraft version. Identifiers may omit the `minecraft` namespace. */
 export class Registries {
   private readonly data: RegistryData;

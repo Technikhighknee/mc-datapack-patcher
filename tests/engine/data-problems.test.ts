@@ -83,3 +83,10 @@ test('the schema accepts what old versions tolerated', () => {
   expect(problemsIn('1.20.1')).toEqual([]);
   expect(problemsIn('1.20.4')).toEqual(['display.hidden']);
 });
+
+test('the schema names the types that a version uses', () => {
+  const [older, newer] = ['1.19.3', '1.19.4'].map((version) => schemaOf(version).typeNames());
+  expect(older!.has('ItemStack')).toBe(true);
+  expect(older!.has('Interaction')).toBe(false);
+  expect(newer!.has('Interaction')).toBe(true);
+});

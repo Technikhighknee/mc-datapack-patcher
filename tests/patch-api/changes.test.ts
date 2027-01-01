@@ -685,3 +685,26 @@ test('the closest replacement of an identifier is reported', () => {
   expect(command).toBe('playsound entity.wolf.growl master @a');
   expect(messages).toEqual(['The sound is a different one.']);
 });
+
+test('every migrated datapack gets the definitions of removed tags', () => {
+  const patch = testPatch(
+    1,
+    2,
+    applyChanges([
+      { title: 'Test', at: reference('tags/block'), define: { dirt_like: ['dirt'] } },
+      { title: 'Test', at: reference('recipe'), rename: { sugar: 'sugar_from_sugar_cane' } },
+    ]),
+  );
+  const patches = PatchCollection.fromDirectories({ '1.14.4-to-1.15': patch });
+  const files = createPack({
+    'data/a/functions/x.mcfunction': 'execute if block ~ ~ ~ #dirt_like run say hi',
+    'data/minecraft/recipes/sugar.json': '{}',
+  });
+  for (let run = 0; run < 2; run++) {
+    const result = migrateDatapack({ files, from: '1.14.4', to: '1.15', patches });
+    expect(JSON.parse(textOf(result.files, 'data/minecraft/tags/blocks/dirt_like.json')!)).toEqual({
+      values: ['minecraft:dirt'],
+    });
+    expect(result.files?.has('data/minecraft/recipes/sugar_from_sugar_cane.json')).toBe(true);
+  }
+});

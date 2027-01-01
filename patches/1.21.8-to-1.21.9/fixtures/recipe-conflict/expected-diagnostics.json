@@ -1,1 +1,7 @@
-[{ "severity": "error", "file": "data/minecraft/recipe/chain.json", "message": "a different file already exists" }]
+[
+  {
+    "severity": "warning",
+    "file": "data/minecraft/recipe/chain.json",
+    "message": "Minecraft renamed `minecraft:chain` to `minecraft:iron_chain`. The datapack contains both, so this file was kept but no longer replaces a file of the game. Delete it if it is not needed."
+  }
+]

@@ -7,8 +7,6 @@ import {
   renameKey,
 } from '#patch-api';
 
-const OLD_RABBIT_TAG = /#(minecraft:)?only_allows_snow_and_gold_rabbits(?![\w./-])/g;
-
 /** Behavior that depended on the climate of a biome and now depends on a biome tag. */
 const CLIMATE_TAGS: { tag: string; includes: (biome: DataObject) => boolean }[] = [
   { tag: 'spawns_white_rabbits', includes: (biome) => biome.precipitation === 'snow' },
@@ -33,26 +31,11 @@ export function addBiomesToClimateTags(context: PatchContext): void {
   }
 }
 
-export function convertPrecipitation(biome: DataValue): void {
-  if (!isObject(biome) || typeof biome.precipitation !== 'string') return;
+export function convertPrecipitation(biome: DataObject): void {
+  if (typeof biome.precipitation !== 'string') return;
   // Biomes that already support both versions keep their own value.
   if (biome.has_precipitation !== undefined) return;
   const hasPrecipitation = biome.precipitation !== 'none';
   renameKey(biome, 'precipitation', 'has_precipitation');
   biome.has_precipitation = hasPrecipitation;
-}
-
-export function renameRabbitTag(text: string): string {
-  return text.replace(OLD_RABBIT_TAG, '#$1spawns_gold_rabbits');
-}
-
-export function renameRabbitTagInJson(value: DataValue): DataValue {
-  if (typeof value === 'string') return renameRabbitTag(value);
-  if (Array.isArray(value)) return value.map(renameRabbitTagInJson);
-  if (isObject(value)) {
-    for (const [key, child] of Object.entries(value)) {
-      if (child !== undefined) value[key] = renameRabbitTagInJson(child);
-    }
-  }
-  return value;
 }

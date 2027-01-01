@@ -39,7 +39,7 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 | `entity('creeper')` | The data of an entity |
 | `component('food')` | The value of an item component, if it is an object |
 | `components()` | All components of an item together. Use `updateComponents` or `values` |
-| `type('DimensionType')` | Any other object, by its name in [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc) |
+| `type('DimensionType')` | Any other object, by its name in [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc). `npm run patch:validate` tells if the source version does not have it |
 | `reference('sound_event')` | Identifiers of a registry. Use `tags/block` for tags |
 | `item()` | The `tag` of any item, before it became components in 1.20.5 |
 | `argument('item_predicate')` | Command arguments whose syntax changed, by the name of their parser |
@@ -216,6 +216,8 @@ updateCommandData({
 ```
 
 For arguments such as `stick[damage=1]` or `@e[type=pig]`, use `parseStructuredArgument` and `renderStructuredArgument`. `mapEmbeddedData` transforms the data inside a single argument.
+
+The third parameter of `update` is the command that `execute ... run` executes, if there is one.
 
 Chat messages, for example after `say`, are never interpreted.
 

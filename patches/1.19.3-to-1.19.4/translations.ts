@@ -1,4 +1,4 @@
-import type { DataObject } from '#patch-api';
+import type { DataObject, Usage } from '#patch-api';
 
 const PLACEHOLDER = /%(?:(\d+)\$)?([A-Za-z%]|$)/g;
 
@@ -7,9 +7,9 @@ const PLACEHOLDER = /%(?:(\d+)\$)?([A-Za-z%]|$)/g;
  * being formatted. A `fallback` without them keeps the old appearance, and resource packs can
  * still translate the unchanged key.
  */
-export function addFallbackForMissingArguments(component: DataObject): void {
+export function addFallbackForMissingArguments(component: DataObject, { isPattern }: Usage): void {
   const { translate } = component;
-  if (typeof translate !== 'string' || component.fallback !== undefined) return;
+  if (isPattern || typeof translate !== 'string' || component.fallback !== undefined) return;
   const placeholders = [...translate.matchAll(PLACEHOLDER)];
   // Texts with other formats such as `%d` or a lone `%` were never formatted.
   const isInvalid = placeholders.some(([text, , format]) => format !== 's' && text !== '%%');

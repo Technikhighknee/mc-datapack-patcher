@@ -1,4 +1,5 @@
 import { type DataObject, type DataValue, isObject } from '../formats/data.ts';
+import { directoryNames } from '../minecraft/registries.ts';
 import { compareVersions } from '../minecraft/versions.ts';
 import { withNamespace } from './identifiers.ts';
 import type { PatchContext } from './patch-context.ts';
@@ -6,9 +7,6 @@ import type { PatchContext } from './patch-context.ts';
 /** Tags that no author wrote are in a namespace of their own. */
 const NAMESPACE = 'datapack_patcher';
 const LONGEST_NAME = 80;
-
-/** Registries whose tag directories had plural names before 1.21. */
-const WITH_LEGACY_DIRECTORY = ['block', 'entity_type', 'fluid', 'function', 'game_event', 'item'];
 
 /** Creates a tag for a file or command that needs a single one, e.g. `createTag('item', ids)`. */
 export type CreateTag = (registry: string, entries: readonly string[], name?: string) => string;
@@ -36,7 +34,7 @@ export function defineTag(
   id: string,
   entries: readonly string[],
 ): void {
-  const files = [`tags/${registry}`, `tags/${registry}s`]
+  const files = directoryNames(`tags/${registry}`)
     .flatMap((directory) => context.resources(directory))
     .filter((file) => file.id === withNamespace(id));
   if (files.length === 0) {
@@ -60,9 +58,9 @@ function idOf(entry: DataValue): string {
 
 function pathOf(context: PatchContext, registry: string, id: string): string {
   const [namespace, name] = id.split(':');
-  const isLegacy =
-    WITH_LEGACY_DIRECTORY.includes(registry) && compareVersions(context.versions.to, '1.21') < 0;
-  return `data/${namespace}/tags/${registry}${isLegacy ? 's' : ''}/${name}.json`;
+  const names = directoryNames(`tags/${registry}`);
+  const isLegacy = compareVersions(context.versions.to, '1.21') < 0;
+  return `data/${namespace}/${isLegacy ? names.at(-1) : names[0]}/${name}.json`;
 }
 
 /** `#minecraft:planks` and `minecraft:stick` become `planks_or_stick`. */

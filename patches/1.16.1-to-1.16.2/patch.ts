@@ -1,15 +1,10 @@
-import { definePatch, reportCommands, updateCommands, updateObjects } from '#patch-api';
+import { applyChanges, definePatch, reference, type, updateCommands } from '#patch-api';
 import { addBiomeNoise, convertCoordinateScale, moveToOwnNamespace } from './dimensions.ts';
-import { moveOverrides } from './resources.ts';
-import { ITEM_TAGS, renameItemTag, renameItemTagArgument } from './tags.ts';
-
-/** `execute in <dimension>` followed by relative coordinates, unless the position is set again. */
-const RELATIVE_POSITION_AFTER_IN =
-  /\bexecute\b(?: \S+)* in \S+(?: (?!at |positioned (?:as |[-.\d]))\S+)*? (?:[~^]|@[a-z]\[\S*\b(?:distance|d[xyz])=)/;
+import { keepPositionInDimensions } from './positions.ts';
 
 export default definePatch({
   summary:
-    'Moves custom dimensions to their own namespace, adapts dimension types, renames an item tag, and reports commands that depend on the position in another dimension.',
+    'Moves custom dimensions to their own namespace, adapts dimension types, renames an item tag, and keeps the position of commands in another dimension.',
   packFormat: { from: 5, to: 6 },
   compatibility: 'partial',
   sources: [
@@ -23,37 +18,32 @@ export default definePatch({
     },
   ],
   limitations: [
-    'Commands that depend on the position after `execute in` are detected by their text, so unusual ones may not be reported.',
+    'Functions that are called in another dimension get a scaled position, unless the calling command tells the position.',
   ],
   operations: [
     moveToOwnNamespace('dimension'),
     moveToOwnNamespace('dimension_type'),
-    updateObjects({
-      title: 'Replace `shrunk` in dimension types with `coordinate_scale`',
-      in: ['dimension', 'dimension_type'],
-      update: convertCoordinateScale,
-    }),
-    updateObjects({
-      title: 'Write out the noise settings of `multi_noise` biome sources',
-      in: 'dimension',
-      update: addBiomeNoise,
-    }),
-    reportCommands({
-      pattern: RELATIVE_POSITION_AFTER_IN,
-      severity: 'warning',
-      message:
-        '`execute in` now scales the position between dimensions, so relative coordinates in the Nether are divided by 8. Add `positioned` after it if this command needs a certain position.',
-    }),
-    updateObjects({
-      title: 'Rename the item tag `furnace_materials` to `stone_crafting_materials`',
-      in: ['recipes', 'loot_tables', 'predicates', 'advancements', 'tags/items'],
-      update: renameItemTag,
-    }),
+    applyChanges([
+      {
+        title: 'Dimension types have a `coordinate_scale` instead of `shrunk`',
+        at: type('DimensionType'),
+        update: convertCoordinateScale,
+      },
+      {
+        title: 'The noise settings of `multi_noise` biome sources are configurable',
+        at: type('DirectMultiNoise'),
+        update: addBiomeNoise,
+      },
+      {
+        title: 'The item tag `furnace_materials` is called `stone_crafting_materials`',
+        at: reference('tags/item'),
+        rename: { furnace_materials: 'stone_crafting_materials' },
+      },
+    ]),
     updateCommands({
-      title: 'Rename the item tag `furnace_materials` in commands',
-      commands: 'clear',
-      update: renameItemTagArgument,
+      title: 'Keep the position after `execute in`, which scales it between dimensions',
+      commands: 'execute',
+      update: keepPositionInDimensions,
     }),
-    moveOverrides('tags/items', ITEM_TAGS),
   ],
 });

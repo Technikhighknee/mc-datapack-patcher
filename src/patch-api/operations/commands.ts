@@ -41,7 +41,8 @@ export function updateCommands(options: {
   title: string;
   /** Only visit these commands, e.g. `attribute`. Omit it to visit all commands. */
   commands?: string | string[];
-  update: (command: Command, location: CommandLocation) => void;
+  /** `next` is the command that `execute ... run` executes, if there is one. */
+  update: (command: Command, location: CommandLocation, next?: Command) => void;
 }): Operation {
   const names = options.commands === undefined ? undefined : [options.commands].flat();
   return {
@@ -49,9 +50,9 @@ export function updateCommands(options: {
     apply(context) {
       forEachCommandLine(context, (line, location) => {
         const parsed = parseCommandLine(line, context.grammars);
-        for (const command of parsed.commands) {
+        for (const [index, command] of parsed.commands.entries()) {
           if (names && !names.includes(withoutDefaultNamespace(command.name))) continue;
-          options.update(command, location);
+          options.update(command, location, parsed.commands[index + 1]);
         }
         return renderCommandLine(parsed);
       });

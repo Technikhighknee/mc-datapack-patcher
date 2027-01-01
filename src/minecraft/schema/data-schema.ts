@@ -116,6 +116,25 @@ export class DataSchema {
     return { kind: 'reference', path };
   }
 
+  /** The short names of all types that this version uses, e.g. `ItemStack`. */
+  typeNames(): ReadonlySet<string> {
+    const names = new Set<string>();
+    const visited = new Set<string>();
+    const visit = (part: unknown): void => {
+      if (typeof part !== 'object' || part === null) return;
+      if (!this.isActive(part)) return;
+      const { kind, path } = part as { kind?: string; path?: string };
+      if (kind === 'reference' && path !== undefined && !visited.has(path)) {
+        visited.add(path);
+        names.add(path.slice(path.lastIndexOf(':') + 1));
+        visit(this.data.types[path]);
+      }
+      for (const child of Object.values(part)) visit(child);
+    };
+    visit(this.data.tables);
+    return names;
+  }
+
   /** Finds out what every part of a value means and what the game cannot read. */
   check(value: DataValue, type: SchemaType): { typed: TypedValue; problems: SchemaProblem[] } {
     const { typed, problems } = this.match(value, type, ROOT, 0);

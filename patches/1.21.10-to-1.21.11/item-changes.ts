@@ -21,7 +21,7 @@ export const ITEM_CHANGES: Change[] = [
   },
   {
     title: 'Text components find item sprites in the new atlas `items`',
-    at: [type('SpriteText'), type('TextObject')],
+    at: type('TextObject'),
     mentions: ['sprite'],
     update: moveItemSprite,
   },

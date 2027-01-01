@@ -1,1 +1,6 @@
-{ "values": ["minecraft:apple"] }
+{
+  "values": [
+    "minecraft:apple",
+    "minecraft:stick"
+  ]
+}

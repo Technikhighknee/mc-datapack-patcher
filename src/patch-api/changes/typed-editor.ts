@@ -319,9 +319,14 @@ export class TypedEditor {
 
   private editJson(file: ResourceFile): void {
     const { path, registry } = file;
+    const mayAffect = this.edits.mayAffect(this.context.readText(path), true);
+    const isRead =
+      registry.startsWith('tags/') ||
+      this.schema.hasEntry('minecraft:resource', currentDirectoryName(registry));
+    if (!mayAffect && !isRead) return;
     // Reading the file reports invalid JSON, even if no change concerns it.
     const json = this.context.readJson(path);
-    if (json === undefined || !this.edits.mayAffect(this.context.readText(path), true)) return;
+    if (json === undefined || !mayAffect) return;
     const usage: Usage = {
       report: this.context.reportAt(path),
       isPattern: false,

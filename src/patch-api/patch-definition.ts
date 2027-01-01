@@ -21,6 +21,8 @@ export interface Operation {
   title: string;
   /** The titles of the single changes, if the operation applies several. */
   changes?: readonly string[];
+  /** The names of the types that it changes, which the source version has to know. */
+  types?: readonly string[];
   apply(context: PatchContext): void;
 }
 

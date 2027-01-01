@@ -6,6 +6,7 @@ export { Command } from '../formats/command.ts';
 export {
   asIntegerList,
   asNumber,
+  cloneData,
   type DataObject,
   type DataValue,
   isObject,

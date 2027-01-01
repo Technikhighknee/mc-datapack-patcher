@@ -1,16 +1,8 @@
-import {
-  customOperation,
-  definePatch,
-  isObject,
-  reportCommands,
-  reportRemovedTags,
-  updateJson,
-} from '#patch-api';
-import { reportRemovedTagPredicates } from './removed-tags.ts';
+import { applyChanges, definePatch, reference, reportCommands, type } from '#patch-api';
 
 export default definePatch({
   summary:
-    'Removes the unused `name` of template pools and reports two removed vanilla tags and the changed `/publish` command.',
+    'Removes the unused `name` of template pools and keeps two removed vanilla tags, and reports the changed `/publish` command.',
   packFormat: { from: 10, to: 10 },
   compatibility: 'verified',
   sources: [
@@ -27,29 +19,69 @@ export default definePatch({
     'Recipes without a `category` appear in the miscellaneous tab of the recipe book. The category is optional and not added.',
   ],
   operations: [
-    updateJson({
-      title: 'Remove the unused property `name` of template pools',
-      in: 'worldgen/template_pool',
-      update: (pool) => {
-        if (isObject(pool)) delete pool.name;
+    applyChanges([
+      {
+        title: 'Template pools no longer have a `name`',
+        at: type('TemplatePool'),
+        update: (pool) => {
+          delete pool.name;
+        },
+        mentions: ['elements'],
       },
-    }),
-    reportRemovedTags({
-      registry: 'tags/blocks',
-      tags: ['non_flammable_wood'],
-      in: 'tags/blocks',
-      commandPattern: /\b(?:block|fill|clone)\b/,
-    }),
-    reportRemovedTags({
-      registry: 'tags/items',
-      tags: ['overworld_natural_logs'],
-      in: 'tags/items',
-      commandPattern: /\bclear\b/,
-    }),
-    customOperation(
-      'Report recipes, loot tables and predicates that use removed tags',
-      reportRemovedTagPredicates,
-    ),
+      {
+        title: 'The block tag `non_flammable_wood` was removed',
+        at: reference('tags/block'),
+        define: {
+          non_flammable_wood: [
+            'warped_stem',
+            'stripped_warped_stem',
+            'warped_hyphae',
+            'stripped_warped_hyphae',
+            'crimson_stem',
+            'stripped_crimson_stem',
+            'crimson_hyphae',
+            'stripped_crimson_hyphae',
+            'crimson_planks',
+            'warped_planks',
+            'crimson_slab',
+            'warped_slab',
+            'crimson_pressure_plate',
+            'warped_pressure_plate',
+            'crimson_fence',
+            'warped_fence',
+            'crimson_trapdoor',
+            'warped_trapdoor',
+            'crimson_fence_gate',
+            'warped_fence_gate',
+            'crimson_stairs',
+            'warped_stairs',
+            'crimson_button',
+            'warped_button',
+            'crimson_door',
+            'warped_door',
+            'crimson_sign',
+            'warped_sign',
+            'crimson_wall_sign',
+            'warped_wall_sign',
+          ],
+        },
+      },
+      {
+        title: 'The item tag `overworld_natural_logs` was removed',
+        at: reference('tags/item'),
+        define: {
+          overworld_natural_logs: [
+            'acacia_log',
+            'birch_log',
+            'oak_log',
+            'jungle_log',
+            'spruce_log',
+            'dark_oak_log',
+            'mangrove_log',
+          ],
+        },
+      },
+    ]),
     reportCommands({
       pattern: /^(?:minecraft:)?publish \d/,
       message:
