@@ -16,9 +16,12 @@ export {
 } from '../formats/data.ts';
 export {
   applyChanges,
+  argument,
   type Change,
+  type ConvertPath,
   component,
   entity,
+  item,
   type Place,
   reference,
   tolerated,

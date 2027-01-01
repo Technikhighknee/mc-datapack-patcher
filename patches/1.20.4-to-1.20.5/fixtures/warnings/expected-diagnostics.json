@@ -1,18 +1,8 @@
 [
   {
     "severity": "warning",
-    "file": "data/warnings/predicates/unbreakable.json",
-    "message": "JSON predicates cannot test whether an item is unbreakable"
-  },
-  {
-    "severity": "warning",
     "file": "data/warnings/advancements/use.json",
     "message": "The trigger `item_used_on_block` now only fires if the item itself has an effect on the block"
-  },
-  {
-    "severity": "warning",
-    "file": "data/warnings/loot_tables/chest.json",
-    "message": "JSON cannot store the types of numbers in lists"
   },
   {
     "severity": "warning",
@@ -46,12 +36,6 @@
   },
   {
     "severity": "warning",
-    "file": "data/warnings/functions/commands.mcfunction",
-    "line": 6,
-    "message": "The color of this particle was taken from its offsets and speed"
-  },
-  {
-    "severity": "warning",
     "file": "data/warnings/functions/lists.mcfunction",
     "line": 1,
     "message": "The game now stores lists of whole numbers in custom data as arrays"
@@ -73,5 +57,21 @@
     "file": "data/warnings/functions/names.mcfunction",
     "line": 1,
     "message": "The lore `{broken` was removed because it is not a valid JSON text component"
+  },
+  {
+    "severity": "warning",
+    "file": "data/warnings/loot_tables/chest.json",
+    "message": "JSON cannot store the types of numbers in lists"
+  },
+  {
+    "severity": "warning",
+    "file": "data/warnings/predicates/unbreakable.json",
+    "message": "JSON predicates cannot test whether an item is unbreakable"
+  },
+  {
+    "severity": "warning",
+    "file": "data/warnings/functions/commands.mcfunction",
+    "line": 6,
+    "message": "The color of this particle was taken from its offsets and speed"
   }
 ]

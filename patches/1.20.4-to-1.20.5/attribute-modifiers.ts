@@ -1,6 +1,12 @@
-import { asNumber, type DataObject, type DataValue, isObject, Literal } from '#patch-api';
-import type { Conversion } from './conversion.ts';
-import { ATTRIBUTE_OPERATIONS, currentAttributeId, fullId } from './identifiers.ts';
+import {
+  asNumber,
+  type DataObject,
+  type DataValue,
+  isObject,
+  Literal,
+  type Usage,
+} from '#patch-api';
+import { ATTRIBUTE_OPERATIONS, fullId } from './identifiers.ts';
 import { isMacro } from './snbt.ts';
 
 /** Attack damage and attack speed of tools and weapons, from the item report of the game. */
@@ -49,18 +55,18 @@ const ARMOR = /_(?:helmet|chestplate|leggings|boots)$/;
 export function convertAttributeModifiers(
   modifiers: DataValue[] | undefined,
   { item, isHidden }: { item: string | undefined; isHidden: boolean },
-  conversion: Conversion,
+  usage: Usage,
 ): DataValue[] | undefined {
-  if (conversion.isFilter) {
+  if (usage.isPattern) {
     if (!modifiers || modifiers.length === 0) return undefined;
-    return modifiers.map((modifier) => convertAttributeModifier(modifier, conversion));
+    return modifiers.map((modifier) => convertAttributeModifier(modifier, usage));
   }
-  if (!modifiers) return isHidden ? defaultModifiers(item, conversion) : undefined;
+  if (!modifiers) return isHidden ? defaultModifiers(item, usage) : undefined;
   const converted = modifiers
     .filter(hasEffect)
-    .map((modifier) => convertAttributeModifier(modifier, conversion));
+    .map((modifier) => convertAttributeModifier(modifier, usage));
   if (converted.length === 0 && item !== undefined && ARMOR.test(item)) {
-    conversion.report.unsupported(
+    usage.report.unsupported(
       'Armor with an empty list of attribute modifiers now has its default attributes. Add a modifier with the amount 0 to remove them.',
     );
   }
@@ -78,10 +84,7 @@ function hasEffect(modifier: DataValue): boolean {
  * Hiding attributes requires a list of attributes. An empty list removes the default attributes of
  * tools and weapons, but not those of armor.
  */
-function defaultModifiers(
-  item: string | undefined,
-  { report }: Conversion,
-): DataValue[] | undefined {
+function defaultModifiers(item: string | undefined, { report }: Usage): DataValue[] | undefined {
   if (item === undefined) {
     report.warning(
       'The attributes of this item are no longer hidden, because that depends on the item. Set `attribute_modifiers` with `show_in_tooltip:false` and the attributes of the item.',
@@ -109,23 +112,23 @@ function defaultModifiers(
   ];
 }
 
-export function convertAttributeModifier(modifier: DataValue, conversion: Conversion): DataValue {
+export function convertAttributeModifier(modifier: DataValue, usage: Usage): DataValue {
   if (!isObject(modifier)) return modifier;
   const { AttributeName, Name, Amount, Operation, UUID, Slot } = modifier;
-  const { isFilter, report } = conversion;
+  const { isPattern, report } = usage;
   const converted: DataObject = {};
   if (typeof AttributeName === 'string') {
-    converted.type = fullId(currentAttributeId(AttributeName));
+    converted.type = fullId(AttributeName);
   }
   if (UUID !== undefined) converted.uuid = UUID;
-  else if (!isFilter) {
+  else if (!isPattern) {
     report.unsupported(
       'Attribute modifiers without a `UUID` had no effect and are now an error. Add a unique `uuid` such as `[I;1,2,3,4]`, or remove the modifier.',
     );
   }
-  if (Name !== undefined || !isFilter) converted.name = Name ?? '';
-  if (Amount !== undefined || !isFilter) converted.amount = Amount ?? 0;
-  if (Operation !== undefined || !isFilter) {
+  if (Name !== undefined || !isPattern) converted.name = Name ?? '';
+  if (Amount !== undefined || !isPattern) converted.amount = Amount ?? 0;
+  if (Operation !== undefined || !isPattern) {
     const operation = ATTRIBUTE_OPERATIONS[asNumber(Operation) ?? 0];
     if (isMacro(Operation)) {
       report.unsupported(

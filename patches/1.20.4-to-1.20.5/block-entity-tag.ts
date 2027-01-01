@@ -3,10 +3,9 @@ import {
   type DataObject,
   type DataValue,
   isObject,
+  type Usage,
   withoutDefaultNamespace,
 } from '#patch-api';
-import type { Conversion } from './conversion.ts';
-import { convertEntity } from './game-data.ts';
 import { blockEntityOf, DYE_COLORS } from './identifiers.ts';
 import { toInteger } from './snbt.ts';
 
@@ -46,13 +45,13 @@ interface ConvertedBlockEntity {
 export function convertBlockEntityTag(
   tag: DataObject,
   item: string | undefined,
-  conversion: Conversion,
+  usage: Usage,
 ): ConvertedBlockEntity {
   const placed = item && blockEntityOf(item);
   if (item !== undefined && placed === undefined) return { components: {}, rest: tag };
 
   const type = placed && withoutDefaultNamespace(placed);
-  const { id, ...data } = convertEntity({ ...tag }, undefined, conversion);
+  const { id, ...data } = tag;
   const components: DataObject = {};
   const take = (field: string, component: string, convert?: (value: DataValue) => DataValue) => {
     const value = data[field];
@@ -73,13 +72,13 @@ export function convertBlockEntityTag(
 
   if (Object.keys(data).length === 0) return { components };
   const blockEntity = id ?? placed;
-  if (blockEntity === undefined && !conversion.isFilter) {
-    conversion.report.unsupported(
+  if (blockEntity === undefined && !usage.isPattern) {
+    usage.report.unsupported(
       '`BlockEntityTag` became the component `block_entity_data`, which needs the `id` of the block entity. Add it to the data.',
     );
     return { components, rest: data };
   }
-  const named = conversion.isFilter ? data : { id: blockEntity, ...data };
+  const named = usage.isPattern ? data : { id: blockEntity, ...data };
   return { components: { ...components, 'minecraft:block_entity_data': named } };
 }
 

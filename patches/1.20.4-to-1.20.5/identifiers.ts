@@ -1,29 +1,19 @@
-import { createIdMapper, withNamespace, withoutDefaultNamespace } from '#patch-api';
+import { withNamespace, withoutDefaultNamespace } from '#patch-api';
 
-const renameItem = createIdMapper({ scute: 'turtle_scute' });
+/** Vanilla items that were renamed. */
+export const RENAMED_ITEMS = { scute: 'turtle_scute' };
+
 /** Vanilla item tags that were renamed. */
 export const RENAMED_ITEM_TAGS = {
   axolotl_tempt_items: 'axolotl_food',
   // `tools` was the only content of `breaks_decorated_pots`, which now lists the same items.
   tools: 'breaks_decorated_pots',
 };
-const renameItemTag = createIdMapper(RENAMED_ITEM_TAGS);
-const renameEnchantment = createIdMapper({ sweeping: 'sweeping_edge' });
-const renameAttribute = createIdMapper({ 'horse.jump_strength': 'generic.jump_strength' });
 
 /** Adds the implicit namespace. A macro placeholder may already contain one. */
 export function fullId(id: string): string {
   return id.includes('$(') ? id : withNamespace(id);
 }
-
-/** Accepts an item, or a tag with a leading `#`. */
-export function currentItemId(id: string): string {
-  return id.startsWith('#') ? `#${currentItemTag(id.slice(1))}` : (renameItem(id) ?? id);
-}
-
-export const currentItemTag = (id: string): string => renameItemTag(id) ?? id;
-export const currentEnchantmentId = (id: string): string => renameEnchantment(id) ?? id;
-export const currentAttributeId = (id: string): string => renameAttribute(id) ?? id;
 
 /** The enchantment registry of 1.20.4 after renaming. Unknown enchantments are now errors. */
 const ENCHANTMENTS = new Set(

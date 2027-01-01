@@ -40,23 +40,44 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 | `component('food')` | The value of an item component |
 | `type('DimensionType')` | Any other object, by its name in [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc) |
 | `reference('sound_event')` | Identifiers of a registry. Use `tags/block` for tags |
+| `item()` | The `tag` of any item, before it became components in 1.20.5 |
+| `argument('item_predicate')` | Command arguments whose syntax changed, by the name of their parser |
 | `tolerated('boolean')` | Values in JSON files that only older versions accept, such as `"true"`. They are corrected |
 
 | Property | Meaning |
 | --- | --- |
 | `rename` | New names of properties or identifiers. Files that replace a renamed entry of the game move with it |
 | `removed` | Identifiers without a replacement, with advice for the author |
-| `values` | Properties whose values changed, such as numbers that became identifiers. `convert` is also used for `data modify ... set value`. Commands that read the value are reported with `advice` |
-| `update` | Changes an object in any other way. `isPattern` tells that it is only compared, as in `@e[nbt={...}]` |
+| `values` | Properties whose values changed, such as numbers that became identifiers. `convert` is also used for `data modify ... set value`. Commands that read the value are reported with `advice`. With `isStructure`, paths into the value follow as well |
+| `update` | Changes an object in any other way. `isPattern` tells that it is only compared, as in `@e[nbt={...}]`, `isPartial` that it is merged into existing data, and `parents` what surrounds it |
+| `split` | Like `update` for entries of a list that can disappear or become several ones |
+| `paths` | New paths that `update` cannot tell, or advice if there is none |
+| `ifUnknown` | What to tell about properties in command storages whose content is not known |
+| `rewrite` | Changes the syntax of an argument. Its content was already converted |
 | `replaced` | Properties that `update` replaces, with advice for commands that address them on their own |
-| `mentions` | Names without which `update` has nothing to do. They only make the migration faster |
+| `mentions` | Names without which `update` has nothing to do. Paths of other properties stay the same, and the migration is faster |
 | `noteForPaths` | A warning for commands that use a renamed property on its own |
+
+`update` also tells the new paths and values in commands, so describe only how the object changes:
+
+```ts
+{
+  title: 'The repair cost is a component',
+  at: item(),
+  update: (tag) => {
+    // { RepairCost: 3 } becomes { 'minecraft:repair_cost': 3 }
+    renameKey(tag, 'RepairCost', 'minecraft:repair_cost');
+  },
+}
+```
+
+For `data get entity @s SelectedItem.tag.RepairCost`, the change is tried on `{RepairCost:$(example)}`. Where the placeholder ends up is the new path. Values of `data modify ... set value` are converted in the same way. `update` therefore has to keep values that are placeholders, which it needs for macros anyway.
 
 State independent changes separately: if `update` reports an object as unsupported, the other parts of the same change are not applied to it.
 
 All changes describe the **source** version and are applied together, from the inside to the outside. Some commands do not tell what they belong to, such as `data merge entity @s {...}`. Then the properties decide: only area effect clouds have a `Particle`. If several entities are possible and not all of them changed, the author gets a report instead of a guess.
 
-The content of command storages is known if it was copied: after `data modify storage a:b temp set from entity @s`, `temp` has the format of an entity everywhere in the datapack. This also works for chains of copies and for data that is copied back.
+The content of command storages is known if it was copied: after `data modify storage a:b temp set from entity @s`, `temp` has the format of an entity everywhere in the datapack. This also works for chains of copies, for data that is copied back and for items that commands write into a storage. Paths such as `x.tag.Enchantments` tell that `x` is an item.
 
 ## Choose an operation
 

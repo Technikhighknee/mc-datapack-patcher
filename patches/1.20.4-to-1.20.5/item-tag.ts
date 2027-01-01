@@ -6,25 +6,24 @@ import {
   isObject,
   Literal,
   parseStructuredArgument,
+  type Usage,
   withoutDefaultNamespace,
 } from '#patch-api';
 import { convertAttributeModifiers } from './attribute-modifiers.ts';
 import { convertBlockEntityTag } from './block-entity-tag.ts';
-import { type Conversion, reportOmittedDefault } from './conversion.ts';
 import { convertCustomData } from './custom-data.ts';
-import { convertEffects, convertPotionContents } from './effects.ts';
-import { convertEntity, convertFilterText, convertGameData } from './game-data.ts';
+import { convertPotionContents } from './effects.ts';
 import {
-  currentEnchantmentId,
   entityOf,
   FIREWORK_SHAPES,
   fullId,
   isKnownEnchantment,
   MAP_DECORATIONS,
 } from './identifiers.ts';
+import { reportOmittedDefault } from './omitted-defaults.ts';
 import { convertPosition } from './positions.ts';
-import { isMacro, isTrue, toBoolean, toInteger, toPlainNumber } from './snbt.ts';
-import { convertTextString, isValidText, storedItemText } from './text-components.ts';
+import { isMacro, isTrue, stringifySnbt, toBoolean, toInteger, toPlainNumber } from './snbt.ts';
+import { isValidText, storedItemText } from './text-components.ts';
 
 const POTIONS = ['potion', 'splash_potion', 'lingering_potion', 'tipped_arrow'];
 const MOB_BUCKETS = [
@@ -55,7 +54,6 @@ export const ITEM_SPECIFIC_KEYS: Record<string, string> = {
   effects: 'suspicious_stew_effects',
   generation: 'written_book_content',
   instrument: 'instrument',
-  map: 'map_id',
   pages: 'written_book_content',
   resolved: 'written_book_content',
   title: 'written_book_content',
@@ -76,7 +74,8 @@ const HIDE_ADDITIONAL_TOOLTIP = 32;
 
 /**
  * Converts the former `tag` of an item to components, following the world upgrade of the game.
- * Data that the game does not know becomes `custom_data`.
+ * Data that the game does not know becomes `custom_data`. Items, entities and text inside of the tag
+ * were already converted.
  *
  * Without an item, for example in `#logs{...}`, keys count as item properties if their name is
  * unmistakable.
@@ -84,23 +83,23 @@ const HIDE_ADDITIONAL_TOOLTIP = 32;
 export function convertItemTag(
   tag: DataObject,
   itemId: string | undefined,
-  conversion: Conversion,
+  usage: Usage,
 ): DataObject {
   const item = itemId && !itemId.includes('$(') ? withoutDefaultNamespace(itemId) : undefined;
-  return new TagConverter(tag, item, conversion).convert();
+  return new TagConverter(tag, item, usage).convert();
 }
 
 class TagConverter {
   private readonly rest: DataObject;
   private readonly components: DataObject = {};
   private readonly item: string | undefined;
-  private readonly conversion: Conversion;
+  private readonly usage: Usage;
   private hideFlags = 0;
 
-  constructor(tag: DataObject, item: string | undefined, conversion: Conversion) {
+  constructor(tag: DataObject, item: string | undefined, usage: Usage) {
     this.rest = { ...tag };
     this.item = item;
-    this.conversion = conversion;
+    this.usage = usage;
   }
 
   convert(): DataObject {
@@ -121,7 +120,7 @@ class TagConverter {
     if (this.hideFlags & HIDE_ADDITIONAL_TOOLTIP) this.set('hide_additional_tooltip', {});
     this.reportAmbiguousKeys();
     if (Object.keys(this.rest).length > 0) {
-      this.set('custom_data', convertCustomData(this.rest, this.conversion));
+      this.set('custom_data', convertCustomData(this.rest, this.usage));
     }
     return this.components;
   }
@@ -166,13 +165,13 @@ class TagConverter {
   private readHideFlags(): void {
     const flags = this.take('HideFlags');
     if (isMacro(flags)) {
-      this.conversion.report.unsupported(
+      this.usage.report.unsupported(
         '`HideFlags` was split into `show_in_tooltip` settings of the components, which a macro number cannot select.',
       );
     }
     this.hideFlags = asNumber(flags) ?? 0;
-    if (this.conversion.isFilter && this.hideFlags !== 0) {
-      this.conversion.report.warning(
+    if (this.usage.isPattern && this.hideFlags !== 0) {
+      this.usage.report.warning(
         '`HideFlags` was split into `show_in_tooltip` settings, which are only checked for the components in this check.',
       );
     }
@@ -187,7 +186,7 @@ class TagConverter {
       const value = this.take(key);
       if (value === undefined) continue;
       if (!isDefault(value)) this.set(component, toInteger(value));
-      else if (this.conversion.isFilter) reportOmittedDefault(`\`${component}\``, this.conversion);
+      else if (this.usage.isPattern) reportOmittedDefault(`\`${component}\``, this.usage);
     }
     const model = this.take('CustomModelData');
     if (model !== undefined) this.set('custom_model_data', toInteger(model));
@@ -198,11 +197,11 @@ class TagConverter {
     if (value === undefined) return;
     if (isTrue(value)) this.setWithTooltip('unbreakable', {});
     else if (isMacro(value)) {
-      this.conversion.report.unsupported(
+      this.usage.report.unsupported(
         'The `unbreakable` component has no value that a macro could set. Use one command for unbreakable items and one for other items.',
       );
-    } else if (this.conversion.isFilter) {
-      reportOmittedDefault('`unbreakable`', this.conversion);
+    } else if (this.usage.isPattern) {
+      reportOmittedDefault('`unbreakable`', this.usage);
     }
   }
 
@@ -211,27 +210,26 @@ class TagConverter {
     if (!entries) {
       const isHidden = (this.hideFlags & HIDE_FLAGS[component]!) !== 0;
       // Keeps enchantments hidden that are added to the item later.
-      if (isHidden && component === 'enchantments' && !this.conversion.isFilter) {
+      if (isHidden && component === 'enchantments' && !this.usage.isPattern) {
         this.setWithTooltip(component, { levels: {} });
       }
       return;
     }
     const enchantments = entries.filter(isObject).filter((entry) => entry.id !== undefined);
-    if (this.conversion.isFilter) {
+    if (this.usage.isPattern) {
       this.setEnchantmentFilter(component, entries, enchantments);
       return;
     }
     const levels: DataObject = {};
     for (const { id, lvl } of enchantments) {
-      if (typeof id !== 'string' || !isKnownEnchantment(currentEnchantmentId(id))) {
-        this.conversion.report.warning(
+      if (typeof id !== 'string' || !isKnownEnchantment(id)) {
+        this.usage.report.warning(
           `The unknown enchantment "${String(id)}" was removed because the game no longer accepts it.`,
         );
         continue;
       }
       const level = toInteger(lvl ?? 0);
-      levels[fullId(currentEnchantmentId(id))] =
-        typeof level === 'number' ? Math.min(Math.max(level, 0), 255) : level;
+      levels[fullId(id)] = typeof level === 'number' ? Math.min(Math.max(level, 0), 255) : level;
     }
     if (Object.keys(levels).length > 0) this.setWithTooltip(component, { levels });
     // A list without a valid enchantment was a common way to make an item glint.
@@ -247,15 +245,12 @@ class TagConverter {
   ): void {
     if (entries.length === 0) return;
     if (enchantments.some(({ id, lvl }) => typeof id !== 'string' || lvl === undefined)) {
-      this.conversion.report.unsupported(
+      this.usage.report.unsupported(
         'Enchantments are now stored as a map of levels, so data checks need the level. Use `execute if items` with an `enchantments` predicate, or a predicate file, to accept any level.',
       );
       return;
     }
-    const levels = enchantments.map(({ id, lvl }) => [
-      fullId(currentEnchantmentId(id as string)),
-      toInteger(lvl!),
-    ]);
+    const levels = enchantments.map(({ id, lvl }) => [fullId(id as string), toInteger(lvl!)]);
     this.set(component, levels.length > 0 ? { levels: Object.fromEntries(levels) } : {});
   }
 
@@ -297,15 +292,15 @@ class TagConverter {
   private convertItemText(text: DataValue, use: string): DataValue | undefined {
     if (typeof text !== 'string') return isMacro(text) ? text : undefined;
     if (!isValidText(text)) {
-      this.conversion.report.warning(
+      this.usage.report.warning(
         `The ${use} \`${text}\` was removed because it is not a valid JSON text component. The game used to ignore it and now rejects the item.`,
       );
       return undefined;
     }
-    if (!this.conversion.isFilter) return convertTextString(text, this.conversion);
+    if (!this.usage.isPattern) return text;
     const stored = storedItemText(text);
     if (stored === undefined) {
-      this.conversion.report.unsupported(
+      this.usage.report.unsupported(
         `The game now rewrites the ${use} of an item in its own style, so this check probably fails. Compare it with the output of \`data get\`, or mark the item with \`custom_data\`.`,
       );
     }
@@ -316,7 +311,7 @@ class TagConverter {
     const modifiers = convertAttributeModifiers(
       this.takeList('AttributeModifiers'),
       { item: this.item, isHidden: (this.hideFlags & HIDE_FLAGS.attribute_modifiers!) !== 0 },
-      this.conversion,
+      this.usage,
     );
     if (modifiers) this.setWithTooltip('attribute_modifiers', { modifiers });
   }
@@ -340,14 +335,14 @@ class TagConverter {
         brackets.map(({ key, value }) => [key.trim(), value.trim()]),
       );
     }
-    if (data !== '') predicate.nbt = convertFilterText(data, this.conversion);
+    if (data !== '') predicate.nbt = data;
     return predicate;
   }
 
   private convertTrim(): void {
     const trim = this.takeObject('Trim');
     if (!trim) return;
-    if (this.conversion.isFilter) {
+    if (this.usage.isPattern) {
       for (const property of ['material', 'pattern']) {
         const id = trim[property];
         if (typeof id === 'string') trim[property] = fullId(id);
@@ -369,7 +364,7 @@ class TagConverter {
     }
     const blockEntity = this.takeObject('BlockEntityTag');
     if (blockEntity) {
-      const { components, rest } = convertBlockEntityTag(blockEntity, this.item, this.conversion);
+      const { components, rest } = convertBlockEntityTag(blockEntity, this.item, this.usage);
       Object.assign(this.components, components);
       if (rest) this.rest.BlockEntityTag = rest;
     }
@@ -381,14 +376,13 @@ class TagConverter {
     if (!tag) return;
     const spawned = this.item && entityOf(this.item);
     const type = typeof tag.id === 'string' ? tag.id : spawned;
-    const entity = convertEntity(tag, type, this.conversion);
-    if (this.conversion.isFilter || type !== undefined) {
-      const id = !this.conversion.isFilter && entity.id === undefined ? { id: type } : {};
-      this.set('entity_data', { ...id, ...entity });
+    if (this.usage.isPattern || type !== undefined) {
+      const id = !this.usage.isPattern && tag.id === undefined ? { id: type } : {};
+      this.set('entity_data', { ...id, ...tag });
       return;
     }
     if (this.item === undefined) {
-      this.conversion.report.unsupported(
+      this.usage.report.unsupported(
         '`EntityTag` became the component `entity_data`, which needs the `id` of the entity. Add it to the data.',
       );
     }
@@ -400,7 +394,12 @@ class TagConverter {
     if (this.mayBe(...POTIONS)) this.convertPotion();
     if (this.mayBe('crossbow')) this.convertCrossbow();
     if (this.is('bundle')) this.setItems('Items', 'bundle_contents');
-    if (this.is('filled_map') && 'map' in this.rest) {
+    if (this.mayBe('filled_map') && 'map' in this.rest) {
+      if (this.item === undefined) {
+        this.usage.report.warning(
+          'The item is not known here, so `map` was treated as the number of a map. If it is custom data, use `components."minecraft:custom_data".map`.',
+        );
+      }
       this.set('map_id', toInteger(this.take('map')!));
     }
     if (this.mayBe('filled_map')) this.convertMapDecorations();
@@ -408,7 +407,7 @@ class TagConverter {
     if (this.is('written_book')) this.convertWrittenBook();
     if (this.is('suspicious_stew')) {
       const effects = this.takeList('effects');
-      if (effects) this.set('suspicious_stew_effects', convertEffects(effects, this.conversion));
+      if (effects) this.set('suspicious_stew_effects', effects);
     }
     if (this.mayBe('debug_stick')) this.move('DebugProperty', 'debug_stick_state');
     if (this.is(...MOB_BUCKETS)) this.convertMobBucket();
@@ -421,7 +420,7 @@ class TagConverter {
     if (this.mayBe('firework_rocket')) this.convertFireworks();
     if (this.mayBe('firework_star')) {
       const explosion = this.takeObject('Explosion');
-      if (explosion) this.set('firework_explosion', convertExplosion(explosion, this.conversion));
+      if (explosion) this.set('firework_explosion', convertExplosion(explosion, this.usage));
     }
     if (this.mayBe('player_head') && 'SkullOwner' in this.rest) {
       this.set('profile', convertProfile(this.take('SkullOwner')!));
@@ -437,7 +436,7 @@ class TagConverter {
     const potion = this.take('Potion');
     const color = this.take('CustomPotionColor');
     const effects = this.take('custom_potion_effects');
-    const contents = convertPotionContents({ potion, color, effects }, this.conversion);
+    const contents = convertPotionContents({ potion, color, effects }, this.usage);
     if (Object.keys(contents).length > 0) this.set('potion_contents', contents);
   }
 
@@ -445,20 +444,18 @@ class TagConverter {
     const isCharged = this.take('Charged');
     if (this.rest.ChargedProjectiles !== undefined) {
       this.setItems('ChargedProjectiles', 'charged_projectiles');
-    } else if (this.conversion.isFilter && isTrue(isCharged)) {
+    } else if (this.usage.isPattern && isTrue(isCharged)) {
       this.set('charged_projectiles', [{}]);
-    } else if (this.conversion.isFilter && isCharged !== undefined) {
-      reportOmittedDefault('`charged_projectiles`', this.conversion);
+    } else if (this.usage.isPattern && isCharged !== undefined) {
+      reportOmittedDefault('`charged_projectiles`', this.usage);
     }
   }
 
   private setItems(key: string, component: string): void {
     const items = this.takeList(key);
     if (!items) return;
-    const converted = items
-      .map((item) => convertGameData(item, this.conversion, 'Items'))
-      // These components cannot contain empty stacks.
-      .filter((item) => this.conversion.isFilter || !isEmptyObject(item));
+    // These components cannot contain empty stacks.
+    const converted = items.filter((item) => this.usage.isPattern || !isEmptyObject(item));
     if (converted.length > 0) this.set(component, converted);
   }
 
@@ -482,24 +479,23 @@ class TagConverter {
     );
   }
 
-  private takePages(convert: (page: string) => DataValue): DataValue[] | undefined {
+  private takePages(): DataValue[] | undefined {
     const pages = this.takeList('pages');
     const filteredPages = this.takeObject('filtered_pages') ?? {};
     return pages?.map((page, index) => {
-      const text = typeof page === 'string' ? convert(page) : page;
       const filtered = filteredPages[index];
-      return typeof filtered === 'string' ? { raw: text, filtered: convert(filtered) } : text;
+      return typeof filtered === 'string' ? { raw: page, filtered } : page;
     });
   }
 
   private convertWritableBook(): void {
-    const pages = this.takePages((page) => page);
+    const pages = this.takePages();
     if (pages) this.set('writable_book_content', { pages: this.asStoredPages(pages) });
   }
 
   private convertWrittenBook(): void {
-    const pages = this.takePages((page) => convertTextString(page, this.conversion));
-    const { isFilter, report } = this.conversion;
+    const pages = this.takePages();
+    const { isPattern, report } = this.usage;
     const content: DataObject = pages ? { pages: this.asStoredPages(pages) } : {};
     const title = this.takeText('title');
     const filteredTitle = this.takeText('filtered_title');
@@ -508,13 +504,13 @@ class TagConverter {
     }
     const author = this.takeText('author');
     const raw = title?.includes('$(') ? title : title?.slice(0, 32);
-    if (isFilter) {
+    if (isPattern) {
       if (raw !== undefined) content.title = { raw };
     } else {
       content.title =
         filteredTitle === undefined ? (raw ?? '') : { raw: raw ?? '', filtered: filteredTitle };
     }
-    if (author !== undefined || !isFilter) content.author = author ?? '';
+    if (author !== undefined || !isPattern) content.author = author ?? '';
     const generation = this.take('generation');
     if (generation !== undefined) content.generation = toInteger(generation);
     const isResolved = this.take('resolved');
@@ -524,7 +520,7 @@ class TagConverter {
 
   /** The game always stores pages as objects, although it also accepts plain strings. */
   private asStoredPages(pages: DataValue[]): DataValue[] {
-    return this.conversion.isFilter ? pages.map((raw) => (isObject(raw) ? raw : { raw })) : pages;
+    return this.usage.isPattern ? pages.map((raw) => (isObject(raw) ? raw : { raw })) : pages;
   }
 
   private convertMobBucket(): void {
@@ -543,9 +539,9 @@ class TagConverter {
     delete this.rest.LodestoneDimension;
     const isTracked = this.take('LodestoneTracked');
     const tracker: DataObject = {};
-    if (this.conversion.isFilter || (position !== undefined && dimension !== undefined)) {
+    if (this.usage.isPattern || (position !== undefined && dimension !== undefined)) {
       tracker.target = {
-        ...(position === undefined ? {} : { pos: convertPosition(position, this.conversion) }),
+        ...(position === undefined ? {} : { pos: convertPosition(position, this.usage) }),
         ...(dimension === undefined ? {} : { dimension }),
       };
     }
@@ -560,13 +556,13 @@ class TagConverter {
     const converted: DataObject = {};
     if (Array.isArray(Explosions)) {
       converted.explosions = Explosions.map((explosion) =>
-        isObject(explosion) ? convertExplosion(explosion, this.conversion) : explosion,
+        isObject(explosion) ? convertExplosion(explosion, this.usage) : explosion,
       );
     }
     // A rocket without a value did not have the default duration of 1.
     if (Flight !== undefined) {
-      converted.flight_duration = this.conversion.isFilter ? Flight : toPlainNumber(Flight);
-    } else if (!this.conversion.isFilter) converted.flight_duration = 0;
+      converted.flight_duration = this.usage.isPattern ? Flight : toPlainNumber(Flight);
+    } else if (!this.usage.isPattern) converted.flight_duration = 0;
     this.set('fireworks', converted);
   }
 
@@ -574,7 +570,13 @@ class TagConverter {
     if (this.item !== undefined) return;
     const keys = Object.keys(this.rest).filter((key) => Object.hasOwn(ITEM_SPECIFIC_KEYS, key));
     for (const key of keys) {
-      this.conversion.report.warning(
+      if (stringifySnbt(this.rest[key]!).includes('$(')) {
+        this.usage.report.unsupported(
+          `If \`${key}\` is the item property, use the component \`${ITEM_SPECIFIC_KEYS[key]}\`. If it is custom data, use \`components."minecraft:custom_data".${key}\`.`,
+        );
+        continue;
+      }
+      this.usage.report.warning(
         `\`${key}\` was treated as custom data because the item is not known here. If it is the item property, use the component \`${ITEM_SPECIFIC_KEYS[key]}\`.`,
       );
     }
@@ -590,16 +592,23 @@ function convertBlockStateValue(value: DataValue): DataValue {
   return value instanceof Literal ? String(asNumber(value) ?? value.text) : String(value);
 }
 
-export function convertExplosion(explosion: DataObject, { isFilter }: Conversion): DataObject {
+export function convertExplosion(explosion: DataObject, { isPattern, report }: Usage): DataObject {
   const { Type, Colors, FadeColors, Trail, Flicker } = explosion;
   const converted: DataObject = {};
-  if (Type !== undefined || !isFilter) {
+  if (isMacro(Type)) {
+    report.unsupported(
+      'The shapes of fireworks are now names such as `large_ball`, so a number cannot be used here.',
+    );
+  }
+  if (Type !== undefined || !isPattern) {
     converted.shape = FIREWORK_SHAPES[asNumber(Type) ?? 0] ?? 'small_ball';
   }
   if (Colors !== undefined) converted.colors = Colors;
   if (FadeColors !== undefined) converted.fade_colors = FadeColors;
-  if (isTrue(Trail)) converted.has_trail = true;
-  if (isTrue(Flicker)) converted.has_twinkle = true;
+  if (isMacro(Trail) || isTrue(Trail)) converted.has_trail = isMacro(Trail) ? Trail : true;
+  if (isMacro(Flicker) || isTrue(Flicker)) {
+    converted.has_twinkle = isMacro(Flicker) ? Flicker : true;
+  }
   return converted;
 }
 
@@ -607,7 +616,9 @@ export function convertExplosion(explosion: DataObject, { isFilter }: Conversion
 export function convertProfile(owner: DataValue): DataValue {
   if (!isObject(owner)) return typeof owner === 'string' ? withValidName({ name: owner }) : owner;
   const { Id, Name, Properties } = owner;
-  const profile = withValidName(typeof Name === 'string' ? { name: Name } : {});
+  const profile = isMacro(Name)
+    ? { name: Name }
+    : withValidName(typeof Name === 'string' ? { name: Name } : {});
   if (Id !== undefined && asIntegerList(Id)?.length !== 0) profile.id = Id;
   if (isObject(Properties)) {
     profile.properties = Object.entries(Properties).flatMap(([name, entries]) =>

@@ -1,5 +1,5 @@
-import { type DataValue, isObject, type PatchContext } from '#patch-api';
-import { currentItemId, RENAMED_ITEM_TAGS } from './identifiers.ts';
+import { customOperation, type DataValue, isObject, type PatchContext } from '#patch-api';
+import { RENAMED_ITEM_TAGS } from './identifiers.ts';
 
 const FORMER_TOOLS = [
   '#minecraft:swords',
@@ -10,8 +10,13 @@ const FORMER_TOOLS = [
   'minecraft:trident',
 ];
 
-/** Renames items in tags, and moves files that extend a renamed vanilla tag. */
-export function convertItemTags(context: PatchContext): void {
+export const moveItemTags = customOperation(
+  'Move the item tags `axolotl_tempt_items` and `tools`',
+  moveFiles,
+);
+
+/** Moves files that extend a renamed vanilla tag. */
+function moveFiles(context: PatchContext): void {
   // `breaks_decorated_pots` contained `tools`. With the new name it would contain itself.
   updateValues(context, tagPath('breaks_decorated_pots'), (value) =>
     entryId(value) === '#minecraft:tools' ? toolValues(context) : [value],
@@ -27,13 +32,6 @@ export function convertItemTags(context: PatchContext): void {
           `The vanilla tag \`${from}\` was renamed to \`${to}\`, which this datapack also defines. Merge both files.`,
         );
     }
-  }
-  for (const file of context.resources('tags/items')) {
-    updateValues(context, file.path, (value) => {
-      if (typeof value === 'string') return [currentItemId(value)];
-      if (isObject(value) && typeof value.id === 'string') value.id = currentItemId(value.id);
-      return [value];
-    });
   }
 }
 

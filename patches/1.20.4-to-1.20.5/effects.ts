@@ -1,6 +1,6 @@
-import { asNumber, type DataObject, type DataValue, isObject, withNamespace } from '#patch-api';
-import { type Conversion, reportOmittedDefault } from './conversion.ts';
+import { asNumber, type DataObject, type DataValue, type Usage, withNamespace } from '#patch-api';
 import { fullId } from './identifiers.ts';
+import { reportOmittedDefault } from './omitted-defaults.ts';
 import { toInteger } from './snbt.ts';
 
 export const STRONG_EFFECT_MESSAGE =
@@ -13,26 +13,19 @@ const EFFECT_DEFAULTS: Record<string, number> = {
   show_particles: 1,
 };
 
-/** Converts a list of effect instances, whose format is the same except for omitted defaults. */
-export function convertEffects(effects: DataValue, conversion: Conversion): DataValue {
-  if (!Array.isArray(effects)) return effects;
-  for (const effect of effects) {
-    if (!isObject(effect)) continue;
-    if (conversion.isFilter) removeDefaults(effect, conversion);
-    else if ((asNumber(effect.amplifier) ?? 0) < 0) {
-      conversion.report.unsupported(STRONG_EFFECT_MESSAGE);
-    }
-  }
-  return effects;
+/** The format of effects did not change, but the game omits defaults. */
+export function convertEffect(effect: DataObject, usage: Usage): void {
+  if (usage.isPattern) removeDefaults(effect, usage);
+  else if ((asNumber(effect.amplifier) ?? 0) < 0) usage.report.unsupported(STRONG_EFFECT_MESSAGE);
 }
 
-function removeDefaults(effect: DataObject, conversion: Conversion): void {
+function removeDefaults(effect: DataObject, usage: Usage): void {
   for (const [property, standard] of Object.entries(EFFECT_DEFAULTS)) {
     const value = effect[property];
     const number = typeof value === 'boolean' ? Number(value) : asNumber(value);
     if (number !== standard) continue;
     delete effect[property];
-    conversion.report.warning(
+    usage.report.warning(
       `The game no longer stores the default \`${property}\` of effects, so this check now matches every \`${property}\`. Check effects with an entity predicate if the difference matters.`,
     );
   }
@@ -41,17 +34,17 @@ function removeDefaults(effect: DataObject, conversion: Conversion): void {
 /** Converts `Potion`, a color and custom effects into the `potion_contents` format. */
 export function convertPotionContents(
   { potion, color, effects }: Partial<Record<'potion' | 'color' | 'effects', DataValue>>,
-  conversion: Conversion,
+  usage: Usage,
 ): DataObject {
   const contents: DataObject = {};
   if (typeof potion !== 'string') {
     if (potion !== undefined) contents.potion = potion;
   } else if (withNamespace(potion) !== 'minecraft:empty') {
     contents.potion = fullId(potion);
-  } else if (conversion.isFilter) {
-    reportOmittedDefault('the potion `minecraft:empty`', conversion);
+  } else if (usage.isPattern) {
+    reportOmittedDefault('the potion `minecraft:empty`', usage);
   }
   if (color !== undefined) contents.custom_color = toInteger(color);
-  if (effects !== undefined) contents.custom_effects = convertEffects(effects, conversion);
+  if (effects !== undefined) contents.custom_effects = effects;
   return contents;
 }

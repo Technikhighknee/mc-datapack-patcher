@@ -44,7 +44,7 @@ function compileType(raw: Raw): SchemaType {
 
 function compileShape(raw: Raw): SchemaType {
   const { kind } = raw;
-  if (NUMBERS.has(kind)) return { kind: 'number', ...compileRange(raw.valueRange) };
+  if (NUMBERS.has(kind)) return { kind: 'number', size: kind, ...compileRange(raw.valueRange) };
   if (ARRAYS.has(kind)) {
     return { kind: 'list', item: { kind: 'number' }, ...compileRange(raw.lengthRange) };
   }
@@ -56,7 +56,11 @@ function compileShape(raw: Raw): SchemaType {
     case 'literal':
       return { kind, value: raw.value.value };
     case 'enum':
-      return { kind, values: raw.values.map((entry: Raw) => entry.value) };
+      return {
+        kind,
+        ...(NUMBERS.has(raw.enumKind) && { size: raw.enumKind }),
+        values: raw.values.map((entry: Raw) => entry.value),
+      };
     case 'list':
       return { kind, item: compileType(raw.item), ...compileRange(raw.lengthRange) };
     case 'tuple':

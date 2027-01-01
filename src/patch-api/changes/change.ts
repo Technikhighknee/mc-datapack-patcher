@@ -4,17 +4,29 @@ import { withoutDefaultNamespace } from '../identifiers.ts';
 import { moveResources } from '../operations/resources.ts';
 import type { PatchContext, Reporter } from '../patch-context.ts';
 import type { Operation } from '../patch-definition.ts';
-import { type Alternatives, TypedEditor, type Usage, type ValueChange } from './typed-editor.ts';
+import {
+  type Alternatives,
+  type KnownPath,
+  TypedEditor,
+  type Usage,
+  type ValueChange,
+} from './typed-editor.ts';
 
 /** Something that the game defines, wherever a datapack uses it. */
 export type Place =
   | { kind: 'type'; name: string; description: string }
   | { kind: 'reference'; registry: string }
-  | { kind: 'tolerated'; expected: 'boolean' | 'string' };
+  | { kind: 'tolerated'; expected: 'boolean' | 'string' }
+  | { kind: 'argument'; parser: string };
 
 /** The data of an entity: when it is summoned, changed, selected or read. */
 export function entity(id: string): Place {
   return { kind: 'type', name: `entity/${id}`, description: `the entity \`${id}\`` };
+}
+
+/** The data that an item stores, before it became components in 1.20.5. */
+export function item(): Place {
+  return { kind: 'type', name: 'item/*', description: 'the data of an item' };
 }
 
 /** An item component in commands, recipes, loot tables and entities. */
@@ -40,6 +52,11 @@ export function tolerated(expected: 'boolean' | 'string'): Place {
   return { kind: 'tolerated', expected };
 }
 
+/** A command argument whose syntax changed, by the name of its parser, e.g. `item_predicate`. */
+export function argument(parser: string): Place {
+  return { kind: 'argument', parser };
+}
+
 /** One change of Minecraft. Everything refers to the format of the source version. */
 export interface Change {
   title: string;
@@ -52,8 +69,23 @@ export interface Change {
   /**
    * Changes an object. Runs before its properties are renamed. If it reports the object as
    * unsupported, the properties keep their names, so the author finds the original content.
+   *
+   * Data paths and values in commands follow automatically: the change is tried on an example with
+   * the placeholder `$(example)`. So keep placeholders such as `$(name)`, which macros contain.
    */
   update?: (object: DataObject, usage: Usage) => void;
+  /**
+   * New paths that `update` cannot tell, by their old ones, relative to the object. Only needed for
+   * lists and objects that became something completely different. The advice is for authors who use
+   * the path, or a path below it, and there is no new one.
+   */
+  paths?: Record<string, KnownPath>;
+  /** Like `update` for objects that can become several ones, which replace them in their list. */
+  split?: (object: DataObject, usage: Usage, convertPath: ConvertPath) => DataObject[];
+  /** What to tell about properties in command storages whose content is not known. */
+  ifUnknown?: Record<string, string>;
+  /** Changes the syntax of an argument. Its content was already converted. */
+  rewrite?: (argument: string, usage: Usage) => string;
   /** Properties with a new kind of value, by their old names. They can be renamed as well. */
   values?: Record<string, ValueChange>;
   /**
@@ -61,11 +93,17 @@ export interface Change {
    * own, as in `data get entity @s EffectId`.
    */
   replaced?: Record<string, string>;
-  /** Names without which `update` has nothing to do. They only make the migration faster. */
+  /** Names without which `update` has nothing to do. */
   mentions?: string[];
   /** What authors should know if a command reads or writes a renamed property on its own. */
   noteForPaths?: string;
 }
+
+/** Converts a data path in a property that does not tell what the path belongs to. */
+export type ConvertPath = (
+  path: string,
+  kind: 'entity' | 'block' | { storage: string },
+) => string | undefined;
 
 /** Applies changes wherever their places occur: in files, commands, selectors, paths and text. */
 export function applyChanges(changes: readonly Change[]): Operation {
@@ -90,8 +128,46 @@ export function applyChanges(changes: readonly Change[]): Operation {
         mayAffect: (text, isFile) =>
           (isFile && expectations.size > 0) || names === undefined || names.test(text),
         object(value, alternatives, usage) {
-          for (const change of objectChanges) applyToObject(change, value, alternatives, usage);
+          let objects: DataObject[] | undefined;
+          for (const change of objectChanges) {
+            objects =
+              applyToObject(change, value, alternatives, usage, (path, kind) =>
+                editor.convertPath(path, kind, usage),
+              ) ?? objects;
+          }
+          return objects;
         },
+        isDerived: (key, owners, isLast) =>
+          owners.length > 0 &&
+          objectChanges.some(
+            (change) =>
+              (isLast ? needsExample(change, key) : changesValue(change, key)) &&
+              matches(change, owners) === 'yes',
+          ),
+        reportDoubts(key, owners, { report }) {
+          for (const change of objectChanges) {
+            const isMeant = change.mentions?.includes(key) && needsExample(change, key);
+            if (isMeant && matches(change, owners) === 'maybe')
+              report.warning(describeDoubt(change));
+          }
+        },
+        knownPath(path, owners) {
+          const change = objectChanges.find(
+            ({ paths, ...rest }) =>
+              paths && findPath(paths, path) && matches(rest, owners) === 'yes',
+          );
+          const known = findPath(change?.paths ?? {}, path);
+          return known && (known.isExact ? known.entry : { advice: known.entry.advice });
+        },
+        unknownKey: (key) =>
+          objectChanges.find(({ ifUnknown }) => ifUnknown && Object.hasOwn(ifUnknown, key))
+            ?.ifUnknown?.[key],
+        argument: (parser, text, usage) =>
+          changes
+            .filter((change) =>
+              placesOf(change, 'argument').some((place) => place.parser === parser),
+            )
+            .reduce((result, { rewrite }) => rewrite?.(result, usage) ?? result, text),
         pathKey: (key, owners, usage) =>
           objectChanges.reduce((name, change) => renamePathKey(change, name, owners, usage), key),
         pathValue(key, owners) {
@@ -124,8 +200,8 @@ export function applyChanges(changes: readonly Change[]): Operation {
 
 /** Matches text that mentions anything that changed. Undefined if this cannot be told. */
 function namesIn(changes: readonly Change[]): RegExp | undefined {
-  const names = changes.flatMap(({ rename, removed, values, replaced, mentions, update }) =>
-    update && !mentions
+  const names = changes.flatMap(({ rename, removed, values, replaced, mentions, update, split }) =>
+    (update ?? split) && !mentions
       ? [undefined]
       : [
           ...[rename, removed, values, replaced].flatMap((record) => Object.keys(record ?? {})),
@@ -145,22 +221,59 @@ function moveOverrides(context: PatchContext, registry: string, changes: readonl
   moveResources(registry, Object.fromEntries(withNamespace)).apply(context);
 }
 
+/** Finds what is known about a path or the closest part of it. */
+function findPath(paths: Record<string, KnownPath>, path: string) {
+  if (Object.hasOwn(paths, path)) return { entry: paths[path]!, isExact: true };
+  const parent = Object.keys(paths)
+    .filter(
+      (candidate) => /^[.[{]/.test(path.slice(candidate.length)) && path.startsWith(candidate),
+    )
+    .sort((left, right) => right.length - left.length)[0];
+  return parent === undefined ? undefined : { entry: paths[parent]!, isExact: false };
+}
+
+/** Whether a property is not described on its own, so converting an example tells its path. */
+function needsExample(
+  { update, mentions, rename, values, replaced }: Change,
+  key: string,
+): boolean {
+  if (mentions && !mentions.includes(key)) return false;
+  const isDescribed = [rename, values, replaced].some(
+    (names) => names && Object.hasOwn(names, key),
+  );
+  return update !== undefined && !isDescribed;
+}
+
+/** Whether paths into the value of a property depend on its conversion. */
+function changesValue(change: Change, key: string): boolean {
+  return needsExample(change, key) || (change.values?.[key]?.isStructure ?? false);
+}
+
 function applyToObject(
   change: Change,
   value: DataObject,
   alternatives: Alternatives,
   usage: Usage,
-): void {
+  convertPath: ConvertPath,
+): DataObject[] | undefined {
   const certainty = matches(change, alternatives);
-  if (certainty === 'yes') modify(change, value, usage);
-  if (certainty !== 'maybe') return;
+  if (certainty === 'yes') return modify(change, value, usage, convertPath);
+  if (certainty !== 'maybe') return undefined;
   const copy = cloneData(value);
-  if (!isObject(copy)) return;
-  modify(change, copy, { ...usage, report: SILENT });
-  if (stringifySnbt(copy) !== stringifySnbt(value)) usage.report.unsupported(describeDoubt(change));
+  if (!isObject(copy)) return undefined;
+  modify(change, copy, { ...usage, report: SILENT }, convertPath);
+  if (stringifySnbt(copy) !== stringifySnbt(value)) {
+    (usage.onDoubt ?? usage.report.unsupported)(describeDoubt(change));
+  }
+  return undefined;
 }
 
-function modify(change: Change, value: DataObject, usage: Usage): void {
+function modify(
+  change: Change,
+  value: DataObject,
+  usage: Usage,
+  convertPath: ConvertPath,
+): DataObject[] | undefined {
   let isUnsupported = false;
   const report: Reporter = {
     ...usage.report,
@@ -169,8 +282,11 @@ function modify(change: Change, value: DataObject, usage: Usage): void {
       usage.report.unsupported(message);
     },
   };
+  const before = usage.onLoss && stringifySnbt(value);
   change.update?.(value, { ...usage, report });
-  if (isUnsupported) return;
+  const objects = change.split?.(value, { ...usage, report }, convertPath);
+  if (isUnsupported && usage.onLoss && before !== stringifySnbt(value)) usage.onLoss();
+  if (isUnsupported) return objects;
   for (const [key, { convert }] of Object.entries(change.values ?? {})) {
     const original = value[key];
     if (original === undefined) continue;
@@ -184,6 +300,7 @@ function modify(change: Change, value: DataObject, usage: Usage): void {
     delete value[to];
     renameKey(value, from, to);
   }
+  return objects;
 }
 
 function renamePathKey(change: Change, key: string, owners: Alternatives, usage: Usage): string {
@@ -204,9 +321,27 @@ function placesOf<Kind extends Place['kind']>({ at }: Change, kind: Kind) {
     .filter((place): place is Extract<Place, { kind: Kind }> => place.kind === kind);
 }
 
+/** The names of the types that changes apply to, because this is asked for every object. */
+const typeNames = new WeakMap<Change['at'], Set<string>>();
+
+function typeNamesOf(change: Change): Set<string> {
+  const known = typeNames.get(change.at);
+  if (known) return known;
+  const names = new Set(placesOf(change, 'type').map(({ name }) => name));
+  typeNames.set(change.at, names);
+  return names;
+}
+
 function matches(change: Change, alternatives: Alternatives): 'yes' | 'no' | 'maybe' {
-  const names = placesOf(change, 'type').map(({ name }) => name);
-  const count = alternatives.filter((types) => names.some((name) => types.includes(name))).length;
+  const names = typeNamesOf(change);
+  let count = 0;
+  for (const types of alternatives) {
+    // `item/stick` also has the name `item/*`, which stands for the data of any item.
+    const isAffected = types.some(
+      (type) => names.has(type) || (names.has('item/*') && type.startsWith('item/')),
+    );
+    if (isAffected) count += 1;
+  }
   if (count === 0) return 'no';
   return count === alternatives.length ? 'yes' : 'maybe';
 }

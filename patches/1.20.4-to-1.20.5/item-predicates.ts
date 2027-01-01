@@ -1,10 +1,20 @@
-import { type DataObject, type DataValue, isObject, withoutDefaultNamespace } from '#patch-api';
-import type { Conversion } from './conversion.ts';
-import { currentEnchantmentId, fullId } from './identifiers.ts';
+import {
+  type DataObject,
+  type DataValue,
+  isObject,
+  type Usage,
+  withoutDefaultNamespace,
+} from '#patch-api';
+import { fullId } from './identifiers.ts';
 import { convertItemTag } from './item-tag.ts';
 import { parseData, toInteger } from './snbt.ts';
 
 /** Tests that replace the partial comparison of an item's former `tag`. */
+/** Data that could not be converted has no tests. This was already reported. */
+export function isItemTests(data: DataObject): boolean {
+  return isObject(data.exact) && Array.isArray(data.existing);
+}
+
 export interface ItemTests {
   /** Components that must have exactly this value. */
   exact: DataObject;
@@ -37,7 +47,7 @@ const SIMPLE_COMPONENTS = new Set([
 export function convertTagTests(
   tag: DataObject,
   item: string | undefined,
-  { report }: Conversion,
+  usage: Usage,
 ): ItemTests {
   const tests: ItemTests = { exact: {}, partial: {}, existing: [], excluded: {} };
   const { Enchantments, StoredEnchantments, Damage, RepairCost, display, ...rest } = tag;
@@ -49,17 +59,17 @@ export function convertTagTests(
   if (RepairCost !== undefined) tests.exact['minecraft:repair_cost'] = toInteger(RepairCost);
 
   // Tests compare the parsed text, so the name does not need the exact spelling of the game.
-  const isWritten = { report };
+  const isWritten = { ...usage, isPattern: false };
   const named = isObject(display) ? convertItemTag({ display }, item, isWritten) : {};
   const { 'minecraft:custom_data': customDisplay, ...displayed } = named;
   if (isObject(customDisplay)) Object.assign(rest, customDisplay);
 
   const components = {
     ...displayed,
-    ...convertItemTag(rest, item, { report, isFilter: true }),
+    ...convertItemTag(rest, item, { ...usage, isPattern: true }),
   };
   for (const [key, value] of Object.entries(components)) {
-    if (value !== undefined) addTest(tests, withoutDefaultNamespace(key), value, { report });
+    if (value !== undefined) addTest(tests, withoutDefaultNamespace(key), value, usage);
   }
   return tests;
 }
@@ -71,17 +81,12 @@ function addEnchantments(
 ): void {
   if (!Array.isArray(enchantments) || enchantments.length === 0) return;
   tests.partial[`minecraft:${name}`] = enchantments.filter(isObject).map(({ id, lvl }) => ({
-    ...(typeof id === 'string' ? { enchantment: fullId(currentEnchantmentId(id)) } : {}),
+    ...(typeof id === 'string' ? { enchantment: fullId(id) } : {}),
     ...(lvl === undefined ? {} : { levels: toInteger(lvl) }),
   }));
 }
 
-function addTest(
-  tests: ItemTests,
-  component: string,
-  value: DataValue,
-  { report }: Conversion,
-): void {
+function addTest(tests: ItemTests, component: string, value: DataValue, { report }: Usage): void {
   const id = `minecraft:${component}`;
   if (component === 'custom_data') tests.partial[id] = value;
   else if (component === 'unbreakable' || component === 'hide_additional_tooltip')

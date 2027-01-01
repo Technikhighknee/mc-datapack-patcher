@@ -47,7 +47,38 @@ const STATES: SchemaType = {
   ],
 };
 
+const RENAMED_ARMOR =
+  'The fixture `entity_data` of 1.20.4-to-1.20.5: horses stored their armor in `ArmorItem` and llamas their carpet in `DecorItem` until `body_armor_item` replaced both.';
+
 const CORRECTIONS: Correction[] = [
+  {
+    type: '::java::world::item::shield::Shield',
+    evidence:
+      'Shields and banners store the same block entity data, which `/give` accepts for both.',
+    correct: (type) => {
+      const data = fieldOf(type, 'BlockEntityTag').type as { fields: SchemaField[] };
+      data.fields.unshift({
+        spread: { kind: 'reference', path: '::java::world::block::banner::Banner' },
+      });
+    },
+  },
+  {
+    type: '::java::world::entity::mob::breedable::horse::Horse',
+    evidence: RENAMED_ARMOR,
+    correct: (type) => addItem(type, 'ArmorItem', '1.20.5'),
+  },
+  {
+    type: '::java::world::entity::mob::breedable::horse::Llama',
+    evidence: RENAMED_ARMOR,
+    correct: (type) => addItem(type, 'DecorItem', '1.20.5'),
+  },
+  {
+    type: '::java::world::entity::projectile::arrow::Arrow',
+    evidence: 'Tipped arrows store a potion such as `minecraft:strong_harming`, not an effect.',
+    correct: (type) => {
+      fieldOf(type, 'Potion').type = { kind: 'string', registry: 'potion' };
+    },
+  },
   {
     type: '::java::data::advancement::RootAdvancementDisplay',
     evidence:
@@ -179,6 +210,15 @@ function replaceField(type: SchemaType, field: SchemaField, replacements: Schema
 
 function argumentOf(type: SchemaType): SchemaType {
   return (type as { args: SchemaType[] }).args[0]!;
+}
+
+function addItem(type: SchemaType, key: string, until: string): void {
+  (type as { fields: SchemaField[] }).fields.push({
+    key,
+    until,
+    type: { kind: 'reference', path: '::java::world::item::ItemStack' },
+    optional: true,
+  });
 }
 
 function removeMinimum(type: SchemaType): void {

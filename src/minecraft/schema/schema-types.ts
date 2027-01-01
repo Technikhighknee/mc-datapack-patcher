@@ -24,13 +24,15 @@ export interface StringContent {
   type?: SchemaType;
 }
 
+export type NumberSize = 'byte' | 'short' | 'int' | 'long' | 'float' | 'double';
+
 type SchemaShape =
   | { kind: 'any' }
   | { kind: 'boolean' }
-  | { kind: 'number'; min?: number; max?: number }
+  | { kind: 'number'; size?: NumberSize; min?: number; max?: number }
   | { kind: 'string' }
   | { kind: 'literal'; value: string | number | boolean }
-  | { kind: 'enum'; values: (string | number)[] }
+  | { kind: 'enum'; size?: NumberSize; values: (string | number)[] }
   | { kind: 'list'; item: SchemaType; min?: number; max?: number }
   | { kind: 'tuple'; items: SchemaType[] }
   | { kind: 'struct'; fields: SchemaField[] }

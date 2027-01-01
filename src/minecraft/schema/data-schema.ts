@@ -1,5 +1,6 @@
 import { type DataObject, type DataValue, isObject, Literal } from '../../formats/data.ts';
 import type {
+  NumberSize,
   SchemaData,
   SchemaField,
   SchemaIndex,
@@ -54,6 +55,8 @@ interface Match {
   problems: SchemaProblem[];
   /** Higher values mean that the value has less in common with the type. */
   cost: number;
+  /** Whether text in it looks like other content, but the type does not say so. */
+  isPlain?: boolean;
 }
 
 /** Where a value is located, because types can depend on neighboring values. */
@@ -174,7 +177,13 @@ export class DataSchema {
       );
       return { owners: [], places: distinctPlaces(items) };
     }
-    const owners = this.structsAt(places).filter(({ fields }) => fields.has(step));
+    const structs = this.structsAt(places);
+    const owners = structs.filter(({ fields }) => fields.has(step));
+    if (owners.length === 0) {
+      // Items accept any property, which then belongs to the author of the datapack.
+      const open = structs.filter(({ acceptsAnyKey }) => acceptsAnyKey);
+      return { owners: open.map(({ names }) => names), places: [] };
+    }
     return {
       owners: owners.map(({ names }) => names),
       places: distinctPlaces(
@@ -186,7 +195,24 @@ export class DataSchema {
     };
   }
 
-  private readonly structs = new Map<string, KnownStruct[]>();
+  /** Whether a place holds a list or an object. Undefined for other and for mixed values. */
+  shapeOf(
+    places: readonly DataPlace[],
+  ): { isList: true } | { isList: false; properties: string[] } | undefined {
+    const kinds = new Set(
+      places.flatMap(({ type, scope }) => this.resolve(type, scope).map(({ type }) => type.kind)),
+    );
+    if (kinds.size !== 1) return undefined;
+    if (kinds.has('list')) return { isList: true };
+    if (!kinds.has('struct')) return undefined;
+    const properties = new Set(this.structsAt(places).flatMap(({ fields }) => [...fields.keys()]));
+    return { isList: false, properties: [...properties] };
+  }
+
+  /** What was found out about objects, and which surrounding data it depends on. */
+  private readonly structs = new Map<string, { reads: Read[]; structs: FoundStruct[] }[]>();
+  /** The surrounding data that was looked at since this was set. */
+  private reads: Read[] | undefined;
 
   /** All objects that are possible at a place, with the properties they can have. */
   private structsAt(places: readonly DataPlace[], value: DataObject = {}): KnownStruct[] {
@@ -195,20 +221,32 @@ export class DataSchema {
       // The entries of a whole table do not depend on the object.
       const isTable = type.kind === 'dispatcher' && type.indices.every((index) => !isPath(index));
       const relevant = isTable ? {} : value;
-      // Without any surrounding data, the answer only depends on the type.
-      const isReusable =
-        scope.isPartial &&
-        scope.parameters.size === 0 &&
-        [...scope.objects, relevant].every(isEmpty);
-      if (!isReusable) return this.findStructs(place, relevant);
-      const key = `${idOf(type)} ${scope.key}`;
-      const structs = this.structs.get(key) ?? this.findStructs(place, relevant);
-      this.structs.set(key, structs);
-      return structs;
+      const objects = [...scope.objects, relevant];
+      const bind = (structs: readonly FoundStruct[]) =>
+        structs.map((struct) => ({ ...struct, fields: new Fields(struct.fields, objects) }));
+      const key = `${idOf(type)} ${scope.key} ${scope.isPartial ?? false} ${describeParameters(scope)}`;
+      const known = this.structs.get(key) ?? [];
+      this.structs.set(key, known);
+      const same = known.find(({ reads }) =>
+        reads.every(({ index, distance, name }) => {
+          const visible = distance === 0 ? objects : objects.slice(0, -distance);
+          return readAccessor(index, { ...scope, objects: visible }) === name;
+        }),
+      );
+      if (same) return bind(same.structs);
+      this.reads = [];
+      const structs = this.findStructs(place, relevant);
+      const reads = this.reads.map((read) => ({
+        ...read,
+        distance: objects.length - read.distance,
+      }));
+      this.reads = undefined;
+      known.push({ reads, structs });
+      return bind(structs);
     });
   }
 
-  private findStructs({ type, scope }: DataPlace, value: DataObject): KnownStruct[] {
+  private findStructs({ type, scope }: DataPlace, value: DataObject): FoundStruct[] {
     return this.resolve(type, scope).flatMap((resolved) => {
       if (resolved.type.kind !== 'struct') return [];
       const { fields } = resolved.type;
@@ -221,8 +259,11 @@ export class DataSchema {
       return (variants || [undefined]).map((variant) => {
         const names = new Set(resolved.names);
         const choice = variable && variant && { field: variable, variant };
-        const { named } = this.collectFields(fields, inner, names, choice);
-        return { names: [...names], fields: named };
+        const { named, dynamic } = this.collectFields(fields, inner, names, choice);
+        const acceptsAnyKey = dynamic.some(
+          ({ key, type }) => key.kind === 'string' && !key.registry && type.kind === 'any',
+        );
+        return { names: [...names], fields: named, acceptsAnyKey };
       });
     });
   }
@@ -254,8 +295,11 @@ export class DataSchema {
     let best: Match | undefined;
     for (const candidate of candidates) {
       const match = this.matchResolved(value, candidate, depth);
-      if (!best || match.cost < best.cost) best = match;
-      if (best.cost === 0) break;
+      const isBetter = !best || match.cost < best.cost;
+      // Text that looks like a text component is one, e.g. on a page of an unknown book.
+      const isClearer = match.cost === best?.cost && best.isPlain && !match.isPlain;
+      if (isBetter || isClearer) best = match;
+      if (best!.cost === 0 && !best!.isPlain) break;
     }
     return best!;
   }
@@ -275,8 +319,13 @@ export class DataSchema {
     // Items and entities can also have properties that the author of the datapack invented.
     const all = Object.keys(value).filter((key) => value[key] !== undefined);
     const keys = all.filter((key) => structs.some(({ fields }) => fields.has(key)));
-    const possible = structs.filter(({ fields }) => keys.every((key) => fields.has(key)));
-    if (keys.length === 0 || possible.length === 0) return undefined;
+    const withKeys = structs.filter(({ fields }) => keys.every((key) => fields.has(key)));
+    if (keys.length === 0 || withKeys.length === 0) return undefined;
+    // `Color:8b` belongs to a sheep and not to an arrow, whose color is an integer.
+    const exact = withKeys.filter(({ fields }) =>
+      keys.every((key) => this.hasSize(fields.get(key)!, value[key]!)),
+    );
+    const possible = exact.length > 0 ? exact : withKeys;
     const children = keys.map((key): [string, Match] => {
       const fields = possible.map((struct) => struct.fields.get(key)!);
       const type = unionOf(fields.map((field) => field.type));
@@ -289,6 +338,19 @@ export class DataSchema {
     const match = this.combine(value, [], children);
     match.typed.alternatives = possible.map(({ names }) => names);
     return match;
+  }
+
+  /** Whether a number with a suffix has the type that a place asks for. */
+  private hasSize({ type, scope }: DataPlace, value: DataValue): boolean {
+    const suffix = value instanceof Literal && /^[-+.\d]+([bslfd])$/i.exec(value.text)?.[1];
+    if (!suffix) return true;
+    const size = SIZE_OF_SUFFIX[suffix.toLowerCase()];
+    return this.resolve(type, scope).some(
+      ({ type }) =>
+        (type.kind !== 'number' && type.kind !== 'enum') ||
+        type.size === undefined ||
+        type.size === size,
+    );
   }
 
   /** Follows references, selects table entries and expands unions into all active alternatives. */
@@ -384,11 +446,14 @@ export class DataSchema {
     scope: Scope,
   ): [key: string, type: SchemaType][] {
     const name = typeof index === 'string' ? index : readAccessor(index, scope);
+    if (isPath(index)) this.reads?.push({ index, distance: scope.objects.length, name });
     // Text components select an entity, as in `{"nbt": "Pos", "entity": "@e[type=pig]"}`.
     const isSelector = name?.startsWith('@') ?? false;
     const key = isSelector ? /[[,]\s*type\s*=\s*([a-z0-9_:]+)/.exec(name!)?.[1] : name;
     if (key === undefined && isSelector) return Object.entries(table);
-    if (key === '%fallback' || (key === undefined && scope.isPartial)) return Object.entries(table);
+    // A tag such as `#minecraft:raiders` can be any entry as well.
+    const isAny = key === '%fallback' || key?.startsWith('#');
+    if (isAny || (key === undefined && scope.isPartial)) return Object.entries(table);
     const found = [key && withoutNamespace(key), key === undefined && '%none', '%unknown'].find(
       (candidate) => candidate && table[candidate],
     );
@@ -419,7 +484,9 @@ export class DataSchema {
       case 'any':
         return accept(value, names, true);
       case 'string':
-        if (typeof value === 'string') return acceptAs();
+        if (typeof value === 'string') {
+          return { ...acceptAs(), isPlain: !inherited.holds && looksLikeContent(value) };
+        }
         return this.isLenient && isScalar(value)
           ? tolerate(acceptAs(), 'string')
           : reject('must be text', WRONG_KIND);
@@ -603,13 +670,52 @@ export class DataSchema {
       ),
       // An object with many mistakes is still more like another object than like a number.
       cost: limitCost(children.reduce((sum, [, match]) => sum + match.cost, 0)),
+      isPlain: children.some(([, match]) => match.isPlain),
     };
   }
 }
 
-interface KnownStruct {
+/** A name that was read from the data around a value, to select an entry of a table. */
+interface Read {
+  index: Exclude<SchemaIndex, string>;
+  /** How many of the innermost objects were not visible. */
+  distance: number;
+  name: string | undefined;
+}
+
+/** Properties whose types were found out earlier, now for other surrounding data. */
+class Fields {
+  private readonly fields: ReadonlyMap<string, DataPlace>;
+  private readonly objects: readonly DataObject[];
+
+  constructor(fields: ReadonlyMap<string, DataPlace>, objects: readonly DataObject[]) {
+    this.fields = fields;
+    this.objects = objects;
+  }
+
+  has(key: string): boolean {
+    return this.fields.has(key);
+  }
+
+  get(key: string): DataPlace | undefined {
+    const place = this.fields.get(key);
+    return place && { type: place.type, scope: { ...place.scope, objects: this.objects } };
+  }
+
+  keys(): Iterable<string> {
+    return this.fields.keys();
+  }
+}
+
+interface KnownStruct extends Omit<FoundStruct, 'fields'> {
+  fields: Fields;
+}
+
+interface FoundStruct {
   names: readonly string[];
   fields: ReadonlyMap<string, DataPlace>;
+  /** Whether it can also have properties with any other name. */
+  acceptsAnyKey: boolean;
 }
 
 const ids = new WeakMap<SchemaType, number>();
@@ -641,18 +747,24 @@ function unionOf(types: readonly SchemaType[]): SchemaType {
   return members.length === 1 ? members[0]! : { kind: 'union', members };
 }
 
-function isPath(index: SchemaIndex): boolean {
+function isPath(index: SchemaIndex): index is Exclude<SchemaIndex, string> {
   return typeof index !== 'string';
-}
-
-function isEmpty(object: DataObject): boolean {
-  for (const _key in object) return false;
-  return true;
 }
 
 function accept(value: DataValue, types: readonly string[], isOpaque: boolean): Match {
   return { typed: { value, types, isOpaque, children: new Map() }, problems: [], cost: 0 };
 }
+
+const looksLikeContent = (value: DataValue) =>
+  typeof value === 'string' && /^\s*[{[]\s*["{[]/.test(value);
+
+const SIZE_OF_SUFFIX: Record<string, NumberSize> = {
+  b: 'byte',
+  s: 'short',
+  l: 'long',
+  f: 'float',
+  d: 'double',
+};
 
 /** The smallest cost, so an alternative that fits exactly is preferred. */
 function tolerate(match: Match, expected: TypedValue['expected']): Match {
@@ -665,6 +777,14 @@ function withProblem(match: Match, message: string): Match {
     problems: [...match.problems, { path: [], message }],
     cost: limitCost(match.cost + WRONG_LITERAL),
   };
+}
+
+/** Identifies the types that the parameters of a type stand for. */
+function describeParameters({ parameters }: Scope): string {
+  if (parameters.size === 0) return '';
+  return [...parameters]
+    .map(([path, { type, scope }]) => `${path}=${idOf(type)}(${describeParameters(scope)})`)
+    .join();
 }
 
 function readAccessor(accessor: Exclude<SchemaIndex, string>, scope: Scope): string | undefined {

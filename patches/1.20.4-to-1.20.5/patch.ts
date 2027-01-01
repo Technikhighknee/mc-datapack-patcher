@@ -1,25 +1,27 @@
 import {
-  customOperation,
+  applyChanges,
+  type DataValue,
   definePatch,
-  isObject,
-  updateCommands,
+  reference,
+  type,
   updateJson,
   updateObjects,
 } from '#patch-api';
-import { convertAdvancement } from './advancements.ts';
-import { convertCommand } from './commands.ts';
-import { convertEntity } from './game-data.ts';
-import { currentEnchantmentId } from './identifiers.ts';
-import { convertItemTags } from './item-tags.ts';
-import { convertPredicates } from './json-predicates.ts';
-import { convertLoot } from './loot-tables.ts';
+import { ADVANCEMENT_CHANGES } from './advancements.ts';
+import { convertCommands } from './commands.ts';
+import { ENTITY_CHANGES } from './entities.ts';
+import { RENAMED_ITEM_TAGS, RENAMED_ITEMS } from './identifiers.ts';
+import { moveItemTags } from './item-tags.ts';
+import { ITEM_CHANGES } from './items.ts';
+import { PREDICATE_CHANGES } from './json-predicates.ts';
+import { LOOT_CHANGES } from './loot-tables.ts';
 import { convertParticleJson } from './particles.ts';
 import { convertRecipe } from './recipes.ts';
 import { toJson } from './snbt.ts';
-import { convertText } from './text-components.ts';
 import { unwrapNumberProvider } from './worldgen.ts';
 
-const PREDICATE_DIRECTORIES = ['advancements', 'item_modifiers', 'loot_tables', 'predicates'];
+const flatten = (list: DataValue[]): DataValue[] =>
+  list.flatMap((item) => (Array.isArray(item) ? flatten(item) : [item]));
 
 export default definePatch({
   summary:
@@ -33,11 +35,11 @@ export default definePatch({
     },
   ],
   limitations: [
-    'Command storages have no fixed structure. Items in them are converted if they have an `id` and `Count` or `tag`, or if a path leads through a typical field such as `Items`. Other paths with `tag` or `Count` are reported.',
+    'Command storages have no fixed structure. Items in them are recognized if the datapack copies or writes an item there, or if a path leads through a property that only items have, such as `tag.Enchantments`. Other paths with `tag` or `Count` are reported.',
     'Items and item data that a macro inserts, for example from a score or storage, must use the new format where they are defined.',
     'Tools without damage and items without a repair cost no longer store these values, so `if data` finds them only after a change.',
-    'Paths and `nbt=` checks with the inventory slots of donkeys, mules and llamas are not renumbered. The first chest slot was 2 and is now 0.',
-    'Paths to `Color` of area effect clouds are not converted because other entities also have a `Color`. It is now `potion_contents.custom_color`.',
+    'Paths with the inventory slots of donkeys, mules and llamas are not renumbered. The first chest slot was 2 and is now 0. Checks with `nbt=` are renumbered if the command tells the type of the entity, and reported otherwise.',
+    'The loot function `copy_nbt` could write any item data, but its replacement only writes custom data. Everything else is left out and reported.',
     'Llama spit now has the damage type `spit` instead of `mob_projectile`. Predicates and tags for damage types are not changed.',
     'Checks that test whether an item has at least a certain enchantment, regardless of the level, cannot be expressed with `nbt=` and are reported.',
     'Several `set_nbt` functions in a row used to merge nested data. Components such as `written_book_content` are now replaced as a whole by the last function.',
@@ -45,47 +47,51 @@ export default definePatch({
     'Structure files are not changed because the game upgrades them when it loads them.',
   ],
   operations: [
-    customOperation(
-      'Rename the item `scute` and the item tags `axolotl_tempt_items` and `tools`',
-      convertItemTags,
-    ),
+    updateJson({
+      title: 'Write lists of item modifiers without further lists in them',
+      in: 'item_modifiers',
+      update: (json) => (Array.isArray(json) ? flatten(json) : json),
+    }),
+    moveItemTags,
+    applyChanges([
+      {
+        title: 'The item `scute` is called `turtle_scute`',
+        at: reference('item'),
+        rename: RENAMED_ITEMS,
+      },
+      {
+        title: 'The item tags `axolotl_tempt_items` and `tools` have new names',
+        at: reference('tags/item'),
+        rename: RENAMED_ITEM_TAGS,
+      },
+      {
+        title: 'The enchantment `sweeping` is called `sweeping_edge`',
+        at: reference('enchantment'),
+        rename: { sweeping: 'sweeping_edge' },
+      },
+      {
+        title: 'The attribute `horse.jump_strength` is called `generic.jump_strength`',
+        at: reference('attribute'),
+        rename: { 'horse.jump_strength': 'generic.jump_strength' },
+      },
+      ...ITEM_CHANGES,
+      ...ENTITY_CHANGES,
+      ...PREDICATE_CHANGES,
+      ...ADVANCEMENT_CHANGES,
+      ...LOOT_CHANGES,
+      {
+        title: 'Structure processors write block entity data without the types of numbers',
+        at: type('AppendStatic'),
+        update: (modifier) => {
+          if (modifier.data !== undefined) modifier.data = toJson(modifier.data);
+        },
+      },
+    ]),
+    convertCommands,
     updateJson({
       title: 'Convert recipe results to item stacks',
       in: 'recipes',
       update: convertRecipe,
-    }),
-    updateObjects({
-      title: 'Rename the enchantment `sweeping` to `sweeping_edge`',
-      in: PREDICATE_DIRECTORIES,
-      update: (object) => {
-        const { enchantment, enchantments } = object;
-        if (typeof enchantment === 'string') object.enchantment = currentEnchantmentId(enchantment);
-        if (Array.isArray(enchantments)) {
-          object.enchantments = enchantments.map((id) =>
-            typeof id === 'string' ? currentEnchantmentId(id) : id,
-          );
-        }
-      },
-    }),
-    updateJson({
-      title: 'Convert item, block, fluid and location predicates',
-      in: PREDICATE_DIRECTORIES,
-      update: (json, { report }) => convertPredicates(json, report),
-    }),
-    updateJson({
-      title: 'Convert advancement icons',
-      in: 'advancements',
-      update: (advancement, { report }) => convertAdvancement(advancement, report),
-    }),
-    updateJson({
-      title: 'Convert loot functions and references to loot tables',
-      in: ['loot_tables', 'item_modifiers'],
-      update: (json, { report }) => convertLoot(json, report),
-    }),
-    updateJson({
-      title: 'Convert items and data paths in the text components of JSON files',
-      in: PREDICATE_DIRECTORIES,
-      update: (json, { report }) => convertText(json, { report }),
     }),
     updateObjects({
       title: 'Unwrap the `value` of int and float providers',
@@ -96,20 +102,6 @@ export default definePatch({
       title: 'Rename the options of biome particles',
       in: 'worldgen/biome',
       update: convertParticleJson,
-    }),
-    updateObjects({
-      title: 'Convert block entity data in structure processors',
-      in: 'worldgen/processor_list',
-      where: { type: 'minecraft:append_static' },
-      update: (modifier, { report }) => {
-        if (isObject(modifier.data)) {
-          modifier.data = toJson(convertEntity(modifier.data, undefined, { report }));
-        }
-      },
-    }),
-    updateCommands({
-      title: 'Convert item data, particles, entity data and data paths in commands',
-      update: convertCommand,
     }),
   ],
 });

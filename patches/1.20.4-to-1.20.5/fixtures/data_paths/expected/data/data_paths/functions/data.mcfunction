@@ -14,7 +14,7 @@ data get block ~ ~ ~ Items[0].components."minecraft:custom_data".key
 data modify entity @e[type=item,limit=1] Item.components."minecraft:custom_data".owner set from entity @s UUID
 data modify entity @e[type=item,limit=1] Item.components."minecraft:custom_model_data" set value 5
 data modify entity @e[type=item,limit=1] Item.components."minecraft:lore" append value '{"text":"New line"}'
-data modify entity @e[type=item,limit=1] Item.components."minecraft:enchantments" merge value {levels:{"minecraft:sharpness":3}}
+data modify entity @e[type=item,limit=1] Item.components."minecraft:enchantments".levels merge value {"minecraft:sharpness":3}
 data modify entity @e[type=item,limit=1] Item.components merge value {"minecraft:damage":3,"minecraft:custom_data":{a:1b}}
 data remove entity @e[type=item,limit=1] Item.components."minecraft:custom_data".owner
 data remove block ~ ~ ~ Items[{Slot:0b}].components."minecraft:custom_name"

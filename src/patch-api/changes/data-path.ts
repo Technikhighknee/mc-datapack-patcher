@@ -3,8 +3,8 @@ import { findClosingQuote } from '../../formats/text-splitting.ts';
 /** A step of a data path such as `Items[0].tag{a:1}."x y"`. */
 export type PathStep =
   | { kind: 'key'; key: string; text: string }
-  /** `[0]`, `[]` or `[{...}]`. */
-  | { kind: 'index'; filter?: string }
+  /** `[0]`, `[]` or `[{...}]`. The text has no brackets. */
+  | { kind: 'index'; text: string; filter?: string }
   /** `{...}` after a key or at the start. */
   | { kind: 'filter'; filter: string };
 
@@ -25,7 +25,7 @@ export function parseDataPath(path: string): PathStep[] | undefined {
       const text = path.slice(position, end);
       const filter = text.slice(1, -1).trim();
       if (character === '{') steps.push({ kind: 'filter', filter: text });
-      else steps.push({ kind: 'index', ...(filter.startsWith('{') && { filter }) });
+      else steps.push({ kind: 'index', text: filter, ...(filter.startsWith('{') && { filter }) });
     } else {
       const isQuoted = character === '"' || character === "'";
       end = isQuoted
@@ -42,6 +42,15 @@ export function parseDataPath(path: string): PathStep[] | undefined {
 }
 
 export function renderDataPath(original: string, before: PathStep[], after: PathStep[]): string {
+  return renderStart(original, before, after).join('');
+}
+
+/** Writes the first steps of a path. Returns them and the rest of the original text. */
+export function renderStart(
+  original: string,
+  before: readonly PathStep[],
+  after: readonly PathStep[],
+): [start: string, rest: string] {
   let result = '';
   let rest = original;
   before.forEach((step, index) => {
@@ -51,7 +60,7 @@ export function renderDataPath(original: string, before: PathStep[], after: Path
     result += rest.slice(0, position) + textOf(after[index]!);
     rest = rest.slice(position + text.length);
   });
-  return result + rest;
+  return [result, rest];
 }
 
 /** Writes a key so that it can be part of a path. */

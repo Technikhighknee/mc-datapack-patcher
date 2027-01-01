@@ -1,15 +1,16 @@
 import {
   asNumber,
+  createIdMapper,
   type DataObject,
   type DataValue,
   isObject,
   Literal,
   parseStructuredArgument,
+  type Usage,
   withNamespace,
   withoutDefaultNamespace,
 } from '#patch-api';
-import type { Conversion } from './conversion.ts';
-import { currentItemId, fullId } from './identifiers.ts';
+import { fullId, RENAMED_ITEMS } from './identifiers.ts';
 import { convertItemTag } from './item-tag.ts';
 import { parseData } from './snbt.ts';
 
@@ -37,12 +38,12 @@ export function optionCount(particle: string): number {
 export function convertParticleOptions(
   particle: string,
   options: string[],
-  conversion: Conversion,
+  usage: Usage,
 ): DataObject | undefined {
   const count = optionCount(particle);
   if (count === 0) return undefined;
   if (options.length < count) {
-    conversion.report.unsupported(
+    usage.report.unsupported(
       `The options of the particle \`${particle}\` are incomplete. Write them in the new format, for example \`dust{color:[1.0,0.0,0.0],scale:1.0}\`.`,
     );
     return undefined;
@@ -66,17 +67,17 @@ export function convertParticleOptions(
         arrival_in_ticks: new Literal(options[3]!),
       };
     case 'item':
-      return { item: toItem(options[0]!, conversion) };
+      return { item: toItem(options[0]!, usage) };
     default:
       return { block_state: toBlockState(options[0]!) };
   }
 }
 
 /** Converts a particle that is stored as text, for example `block stone`. */
-export function convertParticle(text: string, conversion: Conversion): DataObject | undefined {
+export function convertParticle(text: string, usage: Usage): DataObject | undefined {
   const [particle, ...options] = text.trim().split(/ (?![^{[]*[}\]])/);
   if (!particle) return undefined;
-  const converted = convertParticleOptions(particle, options, conversion);
+  const converted = convertParticleOptions(particle, options, usage);
   return { type: withNamespace(particle), ...converted };
 }
 
@@ -89,11 +90,11 @@ function toBlockState(block: string): DataValue {
   };
 }
 
-function toItem(item: string, conversion: Conversion): DataValue {
+function toItem(item: string, usage: Usage): DataValue {
   const { head, data } = parseStructuredArgument(item);
-  const id = currentItemId(head);
+  const id = createIdMapper(RENAMED_ITEMS)(head) ?? head;
   const tag = parseData(data);
-  const components = isObject(tag) ? convertItemTag(tag, id, conversion) : {};
+  const components = isObject(tag) ? convertItemTag(tag, id, usage) : {};
   return Object.keys(components).length === 0 ? id : { id: fullId(id), components };
 }
 

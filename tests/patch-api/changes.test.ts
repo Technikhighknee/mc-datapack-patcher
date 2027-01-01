@@ -2,10 +2,14 @@ import { describe, expect, test } from 'vitest';
 import { migrateDatapack, PatchCollection } from '../../src/engine/index.ts';
 import {
   applyChanges,
+  argument,
   type Change,
   component,
   entity,
+  isObject,
+  item,
   reference,
+  renameKey,
   type,
 } from '../../src/patch-api/index.ts';
 import { createPack, testPatch, textOf } from '../helpers.ts';
@@ -211,4 +215,143 @@ test('commands in data of the author are converted as well', () => {
   expect(migrateCommand(change, command).command).toBe(
     `give @s stick[custom_data={Command:"data get entity @s custom_particle",note:"Particle"}]`,
   );
+});
+
+describe('paths and values follow from the change of an object', () => {
+  const versions = ['1.20.4', '1.20.5'];
+  const nest: Omit<Change, 'title'> = {
+    at: item(),
+    paths: {
+      Enchantments: { path: 'magic.levels', isMap: true, advice: 'Use `levels`.' },
+      HideFlags: { advice: 'Nothing can be hidden.' },
+    },
+    update: (tag) => {
+      const { Damage, Enchantments, HideFlags: _flags, ...others } = tag;
+      for (const key of Object.keys(tag)) delete tag[key];
+      if (Damage !== undefined) tag.state = { damage: Damage };
+      if (Array.isArray(Enchantments) && Enchantments.length > 0) {
+        const entries = Enchantments.filter(isObject);
+        const known = entries.filter(({ id }) => id !== undefined);
+        if (known.length === 0) tag.shines = true;
+        else {
+          const levels = known.map(({ id, lvl }) => [String(id), lvl]);
+          tag.magic = { levels: Object.fromEntries(levels) };
+        }
+      }
+      if (Object.keys(others).length > 0) tag.own = others;
+    },
+  };
+  const S = 'SelectedItem.tag';
+
+  test.each([
+    [`data get entity @s ${S}.Damage`, `data get entity @s ${S}.state.damage`],
+    [`data get entity @s ${S}.mana`, `data get entity @s ${S}.own.mana`],
+    [`data get entity @s ${S}.wand{id:"a"}.x`, `data get entity @s ${S}.own.wand{id:"a"}.x`],
+    [`data remove entity @s ${S}.wand{id:"a"}`, `data remove entity @s ${S}.own.wand{id:"a"}`],
+    [`data remove entity @s ${S}.list[{a:1b}]`, `data remove entity @s ${S}.own.list[{a:1b}]`],
+    [`data get entity @s ${S}.list[2].a`, `data get entity @s ${S}.own.list[2].a`],
+    [
+      `data get entity @s ${S}.Enchantments[{id:"a"}].lvl`,
+      `data get entity @s ${S}.magic.levels.a`,
+    ],
+    [
+      `data modify entity @s ${S}.Enchantments set value [{id:"a",lvl:1}]`,
+      `data modify entity @s ${S}.magic.levels set value {a:1}`,
+    ],
+    [
+      `data modify entity @s ${S}.Enchantments append value {id:"a",lvl:1}`,
+      `data modify entity @s ${S}.magic.levels merge value {a:1}`,
+    ],
+    [
+      `data modify entity @s ${S}.Enchantments set value []`,
+      `data modify entity @s ${S}.magic.levels set value {}`,
+    ],
+    [
+      `data modify entity @s ${S}.Enchantments set value [{}]`,
+      `data modify entity @s ${S}.shines set value true`,
+    ],
+    ['data get storage a:b x.tag.Damage', 'data get storage a:b x.tag.state.damage'],
+    ['data get storage a:b x.tag.mana', 'data get storage a:b x.tag.mana'],
+    ['$data get entity @s $(x).tag.Damage', '$data get entity @s $(x).tag.state.damage'],
+  ])('%s', (command, expected) => {
+    expect(migrateCommand(nest, command, versions)).toEqual({ command: expected, messages: [] });
+  });
+
+  test('a path without a new form keeps its content and is reported', () => {
+    const command = `data get entity @s ${S}.HideFlags`;
+    const messages = ['Nothing can be hidden.'];
+    expect(migrateCommand(nest, command, versions)).toEqual({ command, messages });
+  });
+
+  test('conversions know the item, also from a filter in the path', () => {
+    const onlySticks: Omit<Change, 'title'> = {
+      at: item(),
+      update: (tag, { parents }) => {
+        if (parents.at(-1)?.value.id === 'stick') renameKey(tag, 'a', 'b');
+      },
+    };
+    const command = (id: string, key: string) =>
+      `data get entity @s Inventory[{id:"${id}"}].tag.${key}`;
+    expect(migrateCommand(onlySticks, command('stick', 'a'), versions).command).toBe(
+      command('stick', 'b'),
+    );
+    expect(migrateCommand(onlySticks, command('stone', 'a'), versions).command).toBe(
+      command('stone', 'a'),
+    );
+  });
+});
+
+test('a check keeps its content if a part of it was given up', () => {
+  const change: Omit<Change, 'title'> = {
+    at: entity('pig'),
+    update: (pig, { report }) => {
+      if (pig.Saddle === undefined) return;
+      delete pig.Saddle;
+      report.unsupported('No saddle.');
+    },
+  };
+  const command = 'execute as @e[type=pig,nbt={Saddle:1b,Age:1}] run say hi';
+  expect(migrateCommand(change, command)).toEqual({ command, messages: ['No saddle.'] });
+});
+
+test('a path that may belong to a changed object is reported', () => {
+  const change: Omit<Change, 'title'> = {
+    at: type('Arrow'),
+    mentions: ['Color'],
+    update: (arrow) => renameKey(arrow, 'Color', 'tint'),
+  };
+  const command = 'data get entity @s Color';
+  const result = migrateCommand(change, command, ['1.20.4', '1.20.5']);
+  expect(result.command).toBe(command);
+  expect(result.messages).toHaveLength(1);
+});
+
+test('objects in a list can disappear or become several ones', () => {
+  const change: Omit<Change, 'title'> = {
+    at: type('ItemStack'),
+    split: (stack) => (stack.id === 'air' ? [] : [stack, { ...stack }]),
+  };
+  const command = (items: string) => `setblock ~ ~ ~ chest{Items:[${items}]}`;
+  const result = migrateCommand(change, command('{id:"air"},{id:"stone"}'), ['1.20.4', '1.20.5']);
+  expect(result.command).toBe(command('{id:"stone"},{id:"stone"}'));
+});
+
+test('arguments are rewritten after their content', () => {
+  const change: Omit<Change, 'title'> = {
+    at: argument('item_predicate'),
+    rewrite: (text) => text.replace('{', '[').replace('}', ']'),
+  };
+  const result = migrateCommand(change, 'clear @s stick{a:1}', ['1.20.4', '1.20.5']);
+  expect(result.command).toBe('clear @s stick[a:1]');
+});
+
+test('the type of a number tells entities apart', () => {
+  const change: Omit<Change, 'title'> = { at: type('Arrow'), rename: { Color: 'tint' } };
+  const command = (value: string) => `execute as @e[nbt={Color:${value}}] run say hi`;
+  const versions = ['1.20.4', '1.20.5'];
+  expect(migrateCommand(change, command('8b'), versions)).toEqual({
+    command: command('8b'),
+    messages: [],
+  });
+  expect(migrateCommand(change, command('8'), versions).messages).toHaveLength(1);
 });

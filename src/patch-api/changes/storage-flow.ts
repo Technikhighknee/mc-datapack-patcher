@@ -19,18 +19,22 @@ const MAX_ROUNDS = 8;
 export class StorageFlow {
   private readonly schema: DataSchema;
   private readonly copies: { target: Location; source: Location }[] = [];
+  private isSettled = false;
   private readonly known = new Map<string, Map<string, DataPlace>>();
 
   constructor(schema: DataSchema) {
     this.schema = schema;
   }
 
+  /** Has no effect after the copies were combined. */
   addCopy(target: Location, source: Location): void {
+    if (this.isSettled) return;
     if ('storage' in target || 'storage' in source) this.copies.push({ target, source });
   }
 
   /** Combines all copies. Call it after the last copy was added. */
   settle(): void {
+    this.isSettled = true;
     for (let round = 0; round < MAX_ROUNDS; round++) {
       let hasNews = false;
       for (const { target, source } of this.copies) {

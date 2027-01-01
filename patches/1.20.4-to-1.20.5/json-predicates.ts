@@ -1,88 +1,66 @@
-import { type DataObject, type DataValue, isObject, isSameId, type Reporter } from '#patch-api';
-import { convertFilterText } from './game-data.ts';
-import { currentItemId, currentItemTag } from './identifiers.ts';
-import { convertTagTests } from './item-predicates.ts';
+import {
+  type Change,
+  type DataObject,
+  isObject,
+  type Reporter,
+  replaceProperties,
+  type,
+  type Usage,
+} from '#patch-api';
+import { type ItemTests, isItemTests } from './item-predicates.ts';
 import { parseData, stringifySnbt, toJson } from './snbt.ts';
 
-/** Properties of advancements and predicates that hold item predicates. */
-const ITEM_PROPERTIES = new Set([
-  'chest',
-  'feet',
-  'head',
-  'ingredients',
-  'item',
-  'items',
-  'legs',
-  'mainhand',
-  'offhand',
-  'rod',
-]);
-
-/** Converts all predicates in a JSON file. */
-export function convertPredicates(value: DataValue, report: Reporter, property = ''): DataValue {
-  if (Array.isArray(value)) {
-    return value.map((item) => convertPredicates(item, report, property));
-  }
-  if (!isObject(value)) return value;
-  if (ITEM_PROPERTIES.has(property)) return convertItemPredicate(value, report);
-  if (property === 'block') return convertTaggable(value, 'blocks', 'blocks', report);
-  if (property === 'fluid') return convertTaggable(value, 'fluid', 'fluids', report);
-
-  const isItemMatch = isSameId(value.condition, 'match_tool');
-  for (const [key, child] of Object.entries(value)) {
-    if (child === undefined) continue;
-    const childProperty = isItemMatch && key === 'predicate' ? 'item' : key;
-    value[key] = convertPredicates(child, report, childProperty);
-  }
-  renameLocationProperties(value);
-  // An older sub-predicate that accepted every entity and never had an effect.
-  if (isObject(value.type_specific) && value.type_specific.type === 'any') {
-    delete value.type_specific;
-  }
-  if (typeof value.nbt === 'string' && !isDisplayedPath(value)) {
-    value.nbt = convertFilterText(value.nbt, { report });
-  }
-  return value;
-}
-
-/** Text components also have a property `nbt`, which holds a data path. */
-function isDisplayedPath(object: DataObject): boolean {
-  return ['entity', 'block', 'storage'].some((source) => typeof object[source] === 'string');
-}
-
-function renameLocationProperties(location: DataObject): void {
-  if (typeof location.biome === 'string') {
-    location.biomes = location.biome;
-    delete location.biome;
-  }
-  // Loot functions and structure sets use the same word for other things.
-  if (typeof location.structure === 'string' && !('function' in location)) {
-    location.structures = location.structure;
-    delete location.structure;
-  }
-}
+export const PREDICATE_CHANGES: Change[] = [
+  {
+    title: 'Item predicates test components',
+    at: type('ItemPredicate'),
+    update: convertItemPredicate,
+  },
+  {
+    title: 'Block predicates have one property for blocks and block tags',
+    at: type('BlockPredicate'),
+    update: (predicate, usage) => {
+      // Worldgen has block predicates of another kind, which did not change.
+      if (!('type' in predicate)) convertTaggable(predicate, 'blocks', 'blocks', usage);
+    },
+  },
+  {
+    title: 'Fluid predicates have one property for fluids and fluid tags',
+    at: type('FluidPredicate'),
+    update: (predicate, usage) => convertTaggable(predicate, 'fluid', 'fluids', usage),
+  },
+  {
+    title: 'Location predicates accept several biomes and structures',
+    at: type('LocationPredicate'),
+    rename: { biome: 'biomes', structure: 'structures' },
+  },
+  {
+    title: 'The entity predicate `any`, which accepted every entity, was removed',
+    at: type('OldEntityPredicate'),
+    update: (predicate) => {
+      const { type_specific } = predicate;
+      if (isObject(type_specific) && type_specific.type === 'any') delete predicate.type_specific;
+    },
+  },
+];
 
 /** Converts block and fluid predicates, whose `tag` is now part of the list of identifiers. */
 function convertTaggable(
   predicate: DataObject,
   property: string,
   newProperty: string,
-  report: Reporter,
-): DataObject {
+  { report }: Usage,
+): void {
   const ids = predicate[property];
   const { tag } = predicate;
   if (ids !== undefined && tag !== undefined) {
     reportTagAndIds(report);
-    return predicate;
+    return;
   }
   const { [property]: _ids, tag: _tag, ...rest } = predicate;
   const selected = typeof tag === 'string' ? `#${tag}` : ids;
-  const converted: DataObject =
-    selected === undefined ? rest : { [newProperty]: selected, ...rest };
-  if (typeof converted.nbt === 'string') {
-    converted.nbt = convertFilterText(converted.nbt, { report });
-  }
-  return converted;
+  const converted = selected === undefined ? rest : { [newProperty]: selected, ...rest };
+  replaceProperties(predicate, Object.entries(converted));
 }
 
 function reportTagAndIds(report: Reporter): void {
@@ -98,18 +76,16 @@ const SUB_PREDICATES: [property: string, predicate: string][] = [
 ];
 
 /** Converts `tag`, `nbt` and other tests of an item predicate. */
-export function convertItemPredicate(predicate: DataObject, report: Reporter): DataObject {
+function convertItemPredicate(predicate: DataObject, { report }: Usage): void {
   const { items, tag, count, durability, nbt, enchantments, stored_enchantments, potion, ...rest } =
     predicate;
   if (items !== undefined && tag !== undefined) {
     reportTagAndIds(report);
-    return predicate;
+    return;
   }
   const converted: DataObject = {};
-  if (typeof tag === 'string') converted.items = `#${currentItemTag(tag)}`;
-  else if (Array.isArray(items)) {
-    converted.items = items.map((item) => (typeof item === 'string' ? currentItemId(item) : item));
-  } else if (items !== undefined) converted.items = items;
+  if (typeof tag === 'string') converted.items = `#${tag}`;
+  else if (items !== undefined) converted.items = items;
   if (count !== undefined) converted.count = count;
 
   const predicates: DataObject = {};
@@ -122,30 +98,24 @@ export function convertItemPredicate(predicate: DataObject, report: Reporter): D
   }
   const components: DataObject = {};
   if (typeof nbt === 'string') {
-    const data = parseData(nbt);
-    if (!isObject(data)) {
+    const tests = parseData(nbt);
+    if (!isObject(tests)) {
       report.unsupported('The item data in `nbt` cannot be read. Use `predicates` instead.');
-      return predicate;
+      return;
     }
-    addTagTests(data, singleItem(converted.items), { components, predicates }, report);
+    if (!isItemTests(tests)) return;
+    addTagTests(tests as unknown as ItemTests, { components, predicates }, report);
   }
   if (Object.keys(components).length > 0) converted.components = components;
   if (Object.keys(predicates).length > 0) converted.predicates = predicates;
-  return Object.assign(converted, rest);
-}
-
-function singleItem(items: DataValue | undefined): string | undefined {
-  const [item, ...others] = Array.isArray(items) ? items : [];
-  return typeof item === 'string' && others.length === 0 ? item : undefined;
+  replaceProperties(predicate, Object.entries({ ...converted, ...rest }));
 }
 
 function addTagTests(
-  tag: DataObject,
-  item: string | undefined,
+  { exact, partial, existing, excluded }: ItemTests,
   { components, predicates }: Record<'components' | 'predicates', DataObject>,
   report: Reporter,
 ): void {
-  const { exact, partial, existing, excluded } = convertTagTests(tag, item, { report });
   for (const [id, value] of Object.entries(partial)) {
     const other = predicates[id];
     if (id === 'minecraft:custom_data') {
