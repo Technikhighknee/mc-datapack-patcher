@@ -8,3 +8,5 @@ waypoint modify @s color hex FF00AA
 execute if block ~ ~ ~ #minecraft:concrete_powders run setblock ~ ~ ~ minecraft:white_concrete_powder
 fill ~ ~ ~ ~ ~ ~ air replace #concrete_powders
 say DarkPurple #concrete_powder
+summon sheep ~ ~ ~ {Sheared:1b}
+give @s red_bed[custom_name="Bed"]

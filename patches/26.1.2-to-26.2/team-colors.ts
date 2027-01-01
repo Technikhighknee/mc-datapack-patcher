@@ -1,5 +1,3 @@
-import type { Command } from '#patch-api';
-
 const COLORS = [
   'black',
   'dark_blue',
@@ -23,11 +21,8 @@ const COLORS = [
 /** Colors used to be matched by their letters only, so `DarkPurple` was `dark_purple`. */
 const COLOR_BY_LETTERS = new Map(COLORS.map((color) => [lettersOf(color), color]));
 
-/** `team modify <team> color <color>` and `waypoint modify <waypoint> color <color>` */
-export function convertColorArgument(command: Command): void {
-  const [action, , property, color] = command.args;
-  if (action !== 'modify' || property !== 'color' || color === undefined) return;
-  command.args[3] = COLOR_BY_LETTERS.get(lettersOf(color)) ?? color;
+export function spellColor(color: string): string {
+  return COLOR_BY_LETTERS.get(lettersOf(color)) ?? color;
 }
 
 function lettersOf(color: string): string {

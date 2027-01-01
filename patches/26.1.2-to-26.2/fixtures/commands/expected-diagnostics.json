@@ -1,0 +1,8 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/colors/function/main.mcfunction",
+    "line": 11,
+    "message": "The entity field `HurtByTimestamp` was removed. Minecraft 26.1.2 already ignored it if the entity was hurt, so this command no longer sets it. To forget who hurt an entity, set `ticks_since_last_hurt_by_mob` to a large number such as 1000000."
+  }
+]

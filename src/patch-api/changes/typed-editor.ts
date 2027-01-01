@@ -1580,7 +1580,6 @@ class ChainEditor {
         return editor.editSnbt(text, schema.anyOf(places), usage);
       }
     }
-    if (/^minecraft:item_slots?$/.test(parser)) return editor.editArgument(parser, text, usage);
     const resource = RESOURCE_OF_PARSER[parser];
     if (resource && text.startsWith('{')) {
       return editor.editEmbedded(text, schema.placeOf('minecraft:resource', resource), usage);
@@ -1589,7 +1588,7 @@ class ChainEditor {
       resource ?? REGISTRY_OF_PARSER[parser] ?? readRegistry(parser, name, properties);
     if (!registry) {
       if (before === 'storage') [this.places, this.storage] = [[], { id: text, path: [] }];
-      return text;
+      return editor.editArgument(parser, text, usage);
     }
     if (registry === 'entity_type' && before === 'summon') {
       const place = schema.placeOf('minecraft:entity', text);

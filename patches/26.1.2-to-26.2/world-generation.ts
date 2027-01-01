@@ -3,8 +3,11 @@ import {
   type DataObject,
   type DataValue,
   isObject,
+  isSameId,
   type Reporter,
   renameKey,
+  replaceProperties,
+  type Usage,
   withoutDefaultNamespace,
 } from '#patch-api';
 
@@ -30,7 +33,7 @@ const DIRT_BELOW_TRUNK = {
 const MAX_COLUMN_RADIUS = 16;
 
 /** Makes settings explicit that used to be hard-coded, so features generate as before. */
-export function convertFeature(feature: DataObject, report: Reporter): void {
+export function convertFeature(feature: DataObject, { report }: Usage): void {
   const { config } = feature;
   if (typeof feature.type !== 'string' || !isObject(config)) return;
   switch (withoutDefaultNamespace(feature.type)) {
@@ -121,31 +124,33 @@ const RARITIES: Record<string, { thresholds: number[]; rarities: number[] }> = {
 };
 
 /** Expresses `weird_scaled_sampler` as `abs(rarity * noise(position / rarity))` per interval. */
-export function convertWeirdScaledSampler(sampler: DataObject, report: Reporter): DataValue {
+export function convertWeirdScaledSampler(sampler: DataObject, { report }: Usage): void {
+  if (!isSameId(sampler.type, 'weird_scaled_sampler')) return;
   const mapper = RARITIES[String(sampler.rarity_value_mapper)];
   const { input, noise } = sampler;
   if (!mapper || input === undefined || noise === undefined) {
     report.unsupported(
       'The density function `weird_scaled_sampler` was removed. Replace it with `interval_select`.',
     );
-    return sampler;
+    return;
   }
-  return {
-    type: 'minecraft:abs',
-    argument: {
-      type: 'minecraft:interval_select',
-      input,
-      thresholds: mapper.thresholds,
-      functions: mapper.rarities.map((rarity) => ({
-        type: 'minecraft:mul',
-        argument1: rarity,
-        argument2: {
-          type: 'minecraft:noise',
-          noise,
-          xz_scale: 1 / rarity,
-          y_scale: 1 / rarity,
-        },
-      })),
-    },
+  const select = {
+    type: 'minecraft:interval_select',
+    input,
+    thresholds: mapper.thresholds,
+    functions: mapper.rarities.map((rarity) => ({
+      type: 'minecraft:mul',
+      argument1: rarity,
+      argument2: {
+        type: 'minecraft:noise',
+        noise,
+        xz_scale: 1 / rarity,
+        y_scale: 1 / rarity,
+      },
+    })),
   };
+  replaceProperties(sampler, [
+    ['type', 'minecraft:abs'],
+    ['argument', select],
+  ]);
 }

@@ -1,19 +1,20 @@
 import {
+  applyChanges,
+  argument,
+  components,
   definePatch,
+  isObject,
+  isSameId,
+  reference,
   reportCommands,
-  reportObjects,
-  updateCommandData,
-  updateCommands,
-  updateJson,
-  updateObjects,
+  type,
 } from '#patch-api';
-import { renameConcretePowderTag } from './concrete-powder-tag.ts';
-import { convertAdvancement, convertLootCondition } from './entity-predicates.ts';
-import { convertColorArgument } from './team-colors.ts';
+import { convertEntityPredicate } from './entity-predicates.ts';
+import { spellColor } from './team-colors.ts';
 import { convertFeature, convertWeirdScaledSampler } from './world-generation.ts';
 
 const HURT_TIMESTAMP_REMOVED =
-  'The entity field `HurtByTimestamp` was removed. Use `ticks_since_last_hurt_by_mob`, which counts the ticks since the entity was hurt.';
+  'The entity field `HurtByTimestamp` was removed. Use `ticks_since_last_hurt_by_mob`, which counts the ticks since the entity was hurt and only exists for a few seconds.';
 
 export default definePatch({
   summary:
@@ -37,46 +38,58 @@ export default definePatch({
     'The wind offset of `large_dripstone` features is now limited to the neighboring chunks.',
   ],
   operations: [
-    updateJson({
-      title: 'Convert entity predicates in advancement triggers',
-      in: 'advancement',
-      update: (advancement, { report }) => convertAdvancement(advancement, report),
-    }),
-    updateObjects({
-      title: 'Convert entity predicates in loot conditions and damage predicates',
-      in: undefined,
-      update: (object, { report }) => convertLootCondition(object, report),
-    }),
-    updateCommandData({
-      title: 'Convert entity predicates in inline predicates, item modifiers and loot tables',
-      commands: ['execute', 'item', 'loot'],
-      update: (object, { report }) => convertLootCondition(object, report),
-    }),
-    updateCommands({
-      title: 'Use the underscore names of team colors in `/team` and `/waypoint`',
-      commands: ['team', 'waypoint'],
-      update: convertColorArgument,
-    }),
-    ...renameConcretePowderTag,
-
-    updateObjects({
-      title: 'Convert dripstone features and add settings that are no longer hard-coded',
-      in: ['worldgen/configured_feature', 'worldgen/placed_feature'],
-      update: (feature, { report }) => convertFeature(feature, report),
-    }),
-    updateObjects({
-      title: 'Replace the density function `weird_scaled_sampler` with `interval_select`',
-      in: ['worldgen/density_function', 'worldgen/noise_settings'],
-      where: { type: 'minecraft:weird_scaled_sampler' },
-      update: (sampler, { report }) => convertWeirdScaledSampler(sampler, report),
-    }),
-
-    reportCommands({ pattern: /\bHurtByTimestamp\b/, message: HURT_TIMESTAMP_REMOVED }),
-    reportObjects({
-      in: undefined,
-      where: (object) => typeof object.nbt === 'string' && object.nbt.includes('HurtByTimestamp'),
-      message: HURT_TIMESTAMP_REMOVED,
-    }),
+    applyChanges([
+      {
+        title: 'Entity predicates are maps of sub-predicates',
+        at: type('OldEntityPredicate'),
+        update: convertEntityPredicate,
+      },
+      {
+        title: 'The block tag `concrete_powder` is called `concrete_powders`',
+        at: reference('tags/block'),
+        rename: { concrete_powder: 'concrete_powders' },
+      },
+      {
+        title: 'Team colors must be written with underscores',
+        at: argument('color'),
+        rewrite: spellColor,
+      },
+      {
+        title: 'Settings of features are no longer hard-coded, and dripstone became speleothem',
+        at: type('ConfiguredFeature'),
+        update: convertFeature,
+      },
+      {
+        title: 'The density function `interval_select` replaces `weird_scaled_sampler`',
+        at: type('DensityFunction'),
+        update: convertWeirdScaledSampler,
+      },
+      {
+        title: '`HurtByTimestamp` was removed',
+        at: type('LivingEntity'),
+        update: (entity, { isPattern, report }) => {
+          if (entity.HurtByTimestamp === undefined) return;
+          if (isPattern) {
+            report.unsupported(HURT_TIMESTAMP_REMOVED);
+            return;
+          }
+          // The game already replaced the value with the one from `ticks_since_last_hurt_by_mob`.
+          delete entity.HurtByTimestamp;
+          report.warning(
+            'The entity field `HurtByTimestamp` was removed. Minecraft 26.1.2 already ignored it if the entity was hurt, so this command no longer sets it. To forget who hurt an entity, set `ticks_since_last_hurt_by_mob` to a large number such as 1000000.',
+          );
+        },
+        replaced: { HurtByTimestamp: HURT_TIMESTAMP_REMOVED },
+      },
+      {
+        title: 'Beds are no longer block entities',
+        at: components(),
+        updateComponents: (components) => {
+          const data = components.get('block_entity_data');
+          if (isObject(data) && isSameId(data.id, 'bed')) components.delete('block_entity_data');
+        },
+      },
+    ]),
     reportCommands({
       pattern: /\bid:\s*["']?(?:minecraft:)?bed\b(?![a-z0-9_./-])/,
       message:
