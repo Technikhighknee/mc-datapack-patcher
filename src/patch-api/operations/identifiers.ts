@@ -49,7 +49,7 @@ export function renameIdentifiers(options: {
     apply(context) {
       forEachJson(context, options.in, renameIn);
       forEachCommandLine(context, (line, { report }) => {
-        const parsed = parseCommandLine(line);
+        const parsed = parseCommandLine(line, context.grammars);
         for (const command of parsed.commands) {
           const index = options.commandArguments?.[withoutDefaultNamespace(command.name)];
           const id = index === undefined ? undefined : command.args[index];
@@ -57,7 +57,7 @@ export function renameIdentifiers(options: {
           mapCommandData(command, renameIn);
         }
         const updated = renderCommandLine(parsed);
-        const mention = remaining.exec(commandSyntax(updated))?.[0];
+        const mention = remaining.exec(commandSyntax(updated, context.grammars))?.[0];
         if (mention) {
           report.warning(
             `"${mention}" may refer to the ${options.registry} that was renamed to "${rename(mention)}". Check this command.`,

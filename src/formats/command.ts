@@ -1,3 +1,6 @@
+import type { CommandGrammar, ParsedArgument } from './grammar/command-grammar.ts';
+import { splitArguments } from './text-splitting.ts';
+
 /** Commands whose trailing argument is free text and must never be interpreted. */
 const FREE_TEXT_AFTER: Record<string, number> = {
   say: 0,
@@ -16,10 +19,16 @@ const RUNS_COMMANDS = new Set(['execute', 'return']);
 export class Command {
   name: string;
   args: string[];
+  /**
+   * The official parser of each argument before any modification, e.g. `minecraft:item_stack`.
+   * Keywords have none. Undefined if the command does not follow the grammar of the version.
+   */
+  readonly parsers: readonly (string | undefined)[] | undefined;
 
-  constructor(name: string, args: string[]) {
+  constructor(name: string, args: string[], parsers?: readonly (string | undefined)[]) {
     this.name = name;
     this.args = args;
+    this.parsers = parsers;
   }
 
   /** The index from which arguments are free text, or `args.length` if there is none. */
@@ -42,12 +51,59 @@ export interface CommandLine {
   /** Indentation and the marker of macro lines (`$`) or of commands in text (`/`). */
   prefix: string;
   commands: Command[];
+  /** Spaces after the last command, which the game ignores. */
+  suffix: string;
 }
 
-export function parseCommandLine(line: string): CommandLine {
+/**
+ * Splits a line into commands and arguments. The boundaries are those of the first grammar that
+ * accepts the command. Commands that all grammars reject, for example those of mods, are split by
+ * their spelling.
+ */
+export function parseCommandLine(line: string, grammars: readonly CommandGrammar[]): CommandLine {
+  const { prefix, body, suffix } = splitLine(line);
+  for (const grammar of grammars) {
+    const commands = grammar.tryParse(body)?.map((parts) => createCommand(body, parts));
+    if (commands) return { prefix, commands, suffix };
+  }
+  const isCommandName = (name: string) =>
+    grammars.length === 0 || grammars.some((grammar) => grammar.hasCommand(name));
+  const commands = splitCommands(body, isCommandName);
+  return { prefix, commands, suffix };
+}
+
+export function renderCommandLine(line: CommandLine): string {
+  return line.prefix + line.commands.join(' ') + line.suffix;
+}
+
+/** The command text of a line without indentation, markers and trailing spaces. */
+export function commandBody(line: string): string {
+  return splitLine(line).body;
+}
+
+function splitLine(line: string): { prefix: string; body: string; suffix: string } {
   const prefix = /^\s*[$/]?/.exec(line)![0];
+  const body = line.slice(prefix.length).trimEnd();
+  return { prefix, body, suffix: line.slice(prefix.length + body.length) };
+}
+
+function createCommand(text: string, [name, ...parts]: ParsedArgument[]): Command {
+  const args: string[] = [];
+  const parsers: (string | undefined)[] = [];
+  for (const { parser, start, end, isFreeText } of parts) {
+    const argument = text.slice(start, end);
+    // Coordinates and similar arguments consist of several words.
+    const words = isFreeText ? [argument] : splitArguments(argument);
+    args.push(...words);
+    parsers.push(...words.map(() => parser));
+  }
+  return new Command(text.slice(name!.start, name!.end), args, parsers);
+}
+
+/** Finds commands by their spelling. A `run` that is an argument is not followed by a command. */
+function splitCommands(body: string, isCommandName: (name: string) => boolean): Command[] {
   const commands: Command[] = [];
-  let rest: string | undefined = line.slice(prefix.length);
+  let rest: string | undefined = body;
   while (rest !== undefined) {
     const [name = '', ...args] = splitArguments(rest);
     const command = new Command(name, args);
@@ -58,62 +114,21 @@ export function parseCommandLine(line: string): CommandLine {
         args.slice(command.freeTextStart).join(' '),
       ];
     }
-    const run = RUNS_COMMANDS.has(bareName) ? args.indexOf('run') : -1;
-    rest = run >= 0 && run < args.length - 1 ? args.splice(run + 1).join(' ') : undefined;
+    const run = RUNS_COMMANDS.has(bareName)
+      ? args.findIndex((argument, index) => {
+          const next = args[index + 1];
+          return argument === 'run' && next !== undefined && isCommandName(next);
+        })
+      : -1;
+    rest = run >= 0 ? args.splice(run + 1).join(' ') : undefined;
     commands.push(command);
   }
-  return { prefix, commands };
-}
-
-export function renderCommandLine(line: CommandLine): string {
-  return line.prefix + line.commands.join(' ');
+  return commands;
 }
 
 /** The line without free text such as the message of `/say`. */
-export function commandSyntax(line: string): string {
-  return parseCommandLine(line)
+export function commandSyntax(line: string, grammars: readonly CommandGrammar[]): string {
+  return parseCommandLine(line, grammars)
     .commands.map((command) => command.syntax)
     .join(' ');
-}
-
-/** Splits at spaces that are outside quotes and brackets. Joining with a space is lossless. */
-export function splitArguments(text: string): string[] {
-  return splitTopLevel(text, ' ').map((part) => part.text);
-}
-
-export interface TextPart {
-  text: string;
-  /** The separator that preceded this part, or an empty string for the first one. */
-  separator: string;
-}
-
-/** Splits text at separator characters that are not nested in quotes or brackets. */
-export function splitTopLevel(text: string, separators: string): TextPart[] {
-  const parts: TextPart[] = [];
-  let depth = 0;
-  let start = 0;
-  let separator = '';
-  for (let index = 0; index < text.length; index++) {
-    const character = text[index]!;
-    const opensString = (character === '"' || character === "'") && (depth > 0 || index === start);
-    if (opensString) index = findClosingQuote(text, index);
-    else if ('{['.includes(character)) depth++;
-    else if ('}]'.includes(character)) depth = Math.max(0, depth - 1);
-    else if (depth === 0 && separators.includes(character)) {
-      parts.push({ text: text.slice(start, index), separator });
-      separator = character;
-      start = index + 1;
-    }
-  }
-  parts.push({ text: text.slice(start), separator });
-  return parts;
-}
-
-/** Returns the index of the closing quote, or the end of the text if it is unterminated. */
-export function findClosingQuote(text: string, start: number): number {
-  for (let index = start + 1; index < text.length; index++) {
-    if (text[index] === '\\') index++;
-    else if (text[index] === text[start]) return index;
-  }
-  return text.length;
 }

@@ -21,6 +21,13 @@ export class DiagnosticLog {
     return this.all.some((diagnostic) => diagnostic.severity === 'error');
   }
 
+  /** Whether something at this position already needs manual work. */
+  hasUnsupportedAt(file: string, line: number | undefined): boolean {
+    return this.all.some(
+      (entry) => entry.severity === 'unsupported' && entry.file === file && entry.line === line,
+    );
+  }
+
   add(diagnostic: Diagnostic): void {
     const { severity, file, line, message } = diagnostic;
     const key = JSON.stringify([severity, file, line, message]);

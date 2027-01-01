@@ -16,24 +16,20 @@ export function mapFunctionCommands(
   transform: (command: FunctionCommand) => string,
   { joinsLines }: { joinsLines: boolean },
 ): string {
-  const lines = source.split('\n');
-  const output: string[] = [];
-  for (let index = 0; index < lines.length; index++) {
+  // Like the game, accept every kind of line break. Odd entries are the breaks themselves.
+  const parts = source.split(/(\r\n|\r|\n)/);
+  let output = '';
+  for (let index = 0; index < parts.length; index += 2) {
     const start = index;
-    let text = withoutCarriageReturn(lines[index]!);
-    while (joinsLines && text.trimEnd().endsWith('\\') && index < lines.length - 1) {
-      index++;
-      text = text.trimEnd().slice(0, -1) + withoutCarriageReturn(lines[index]!).trimStart();
+    let text = parts[index]!;
+    while (joinsLines && text.trimEnd().endsWith('\\') && index < parts.length - 2) {
+      index += 2;
+      text = text.trimEnd().slice(0, -1) + parts[index]!.trimStart();
     }
-    const original = lines.slice(start, index + 1).join('\n');
+    const original = parts.slice(start, index + 1).join('');
     const isCommand = text.trim() !== '' && !text.trimStart().startsWith('#');
-    const result = isCommand ? transform({ text, line: start + 1 }) : text;
-    const lineEnding = original.endsWith('\r') ? '\r' : '';
-    output.push(result === text ? original : result + lineEnding);
+    const result = isCommand ? transform({ text, line: start / 2 + 1 }) : text;
+    output += (result === text ? original : result) + (parts[index + 1] ?? '');
   }
-  return output.join('\n');
-}
-
-function withoutCarriageReturn(line: string): string {
-  return line.endsWith('\r') ? line.slice(0, -1) : line;
+  return output;
 }

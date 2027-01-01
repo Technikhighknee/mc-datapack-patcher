@@ -1,6 +1,7 @@
 import { type Command, parseCommandLine, renderCommandLine } from '../../formats/command.ts';
 import { type DataObject, type DataValue, visitObjects } from '../../formats/data.ts';
 import { mapFunctionCommands } from '../../formats/function-file.ts';
+import type { CommandGrammar } from '../../formats/grammar/command-grammar.ts';
 import { mapEmbeddedData } from '../command-argument.ts';
 import { withoutDefaultNamespace } from '../identifiers.ts';
 import { mapNestedCommands, mayContainCommands } from '../nested-commands.ts';
@@ -12,6 +13,8 @@ const FIRST_FORMAT_WITH_JOINED_LINES = 18;
 
 export interface CommandLocation {
   file: ResourceFile;
+  /** One-based line in a function file. Undefined for commands in JSON files. */
+  line?: number;
   report: Reporter;
 }
 
@@ -32,7 +35,7 @@ export function updateCommands(options: {
     title: options.title,
     apply(context) {
       forEachCommandLine(context, (line, location) => {
-        const parsed = parseCommandLine(line);
+        const parsed = parseCommandLine(line, context.grammars);
         for (const command of parsed.commands) {
           if (names && !names.includes(withoutDefaultNamespace(command.name))) continue;
           options.update(command, location);
@@ -87,7 +90,12 @@ export function forEachCommandLine(
       const updated = mapFunctionCommands(
         source,
         ({ text, line }) =>
-          transformLine(text, { file, report: context.reportAt(file.path, line) }, transform),
+          transformLine(
+            text,
+            { file, line, report: context.reportAt(file.path, line) },
+            transform,
+            context.grammars,
+          ),
         { joinsLines },
       );
       if (updated !== source) context.writeText(file.path, updated);
@@ -95,7 +103,9 @@ export function forEachCommandLine(
       const json = context.readJson(file.path);
       if (json === undefined) continue;
       const location = { file, report: context.reportAt(file.path) };
-      const updated = mapNestedCommands(json, (line) => transformLine(line, location, transform));
+      const updated = mapNestedCommands(json, (line) =>
+        transformLine(line, location, transform, context.grammars),
+      );
       context.writeJson(file.path, updated);
     }
   }
@@ -105,13 +115,14 @@ function transformLine(
   line: string,
   location: CommandLocation,
   transform: (line: string, location: CommandLocation) => string,
+  grammars: readonly CommandGrammar[],
 ): string {
   const updated = transform(line, location);
   if (!mayContainCommands(updated)) return updated;
-  const parsed = parseCommandLine(updated);
+  const parsed = parseCommandLine(updated, grammars);
   for (const command of parsed.commands) {
     mapCommandData(command, (value) =>
-      mapNestedCommands(value, (nested) => transformLine(nested, location, transform)),
+      mapNestedCommands(value, (nested) => transformLine(nested, location, transform, grammars)),
     );
   }
   return renderCommandLine(parsed);

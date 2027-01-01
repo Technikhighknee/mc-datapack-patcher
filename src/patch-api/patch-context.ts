@@ -1,4 +1,5 @@
 import type { DataValue } from '../formats/data.ts';
+import type { CommandGrammar } from '../formats/grammar/command-grammar.ts';
 import type { PackFormat } from './patch-definition.ts';
 
 /**
@@ -36,6 +37,8 @@ export interface ResourceFile {
 export interface PatchContext {
   /** The data pack format of the version that this patch starts from. */
   readonly sourceFormat: PackFormat;
+  /** The command grammars of the source and the target version, if they are known. */
+  readonly grammars: readonly CommandGrammar[];
   /** Lists files below a registry directory. Without an argument, lists all data files. */
   resources(registry?: string): ResourceFile[];
   exists(path: string): boolean;

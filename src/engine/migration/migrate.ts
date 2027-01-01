@@ -1,3 +1,4 @@
+import { grammarOf } from '../../formats/grammar/command-grammars.ts';
 import type { Compatibility } from '../../patch-api/patch-definition.ts';
 import type { DatapackFiles } from '../datapack-files.ts';
 import { DatapackError } from '../errors.ts';
@@ -18,6 +19,11 @@ import {
 } from '../patches/patch-collection.ts';
 import { composeOrigins, type FileChange, findChanges, type Origins } from './changes.ts';
 import { type Diagnostic, DiagnosticLog } from './diagnostics.ts';
+import {
+  findInvalidCommands,
+  reportCommandsThatBecameInvalid,
+  reportInvalidSourceCommands,
+} from './verify-commands.ts';
 import { Workspace } from './workspace.ts';
 
 export interface MigrationRequest {
@@ -88,7 +94,7 @@ export function migrateDatapack(request: MigrationRequest): MigrationResult {
     onProgress?.({ patch: patch.id, completed: steps.length, total: path.length });
     const diagnostics = new DiagnosticLog();
     if (steps.length === 0) checkDeclaredFormat(files, patch, diagnostics);
-    const applied = applyPatch(current, patch, diagnostics);
+    const applied = applyPatch(current, patch, diagnostics, steps.length === 0);
     hasFailed = applied === undefined;
     steps.push({
       ...describeStep(patch, applied ? 'applied' : 'failed'),
@@ -133,18 +139,29 @@ function applyPatch(
   files: DatapackFiles,
   patch: Patch,
   diagnostics: DiagnosticLog,
+  isFirst: boolean,
 ): { files: DatapackFiles; origins: Origins } | undefined {
   const { overlays } = readPackMetadata(files);
   const active = overlays.filter((overlay) => includesFormat(overlay.range, patch.packFormat.from));
+  const source = grammarOf(patch.from);
+  const target = grammarOf(patch.to);
   const workspace = new Workspace({
     files,
     overlays: active.map((overlay) => overlay.directory),
     sourceFormat: patch.packFormat.from,
+    grammars: [source, target].filter((grammar) => grammar !== undefined),
     diagnostics,
   });
   try {
+    if (isFirst) reportInvalidSourceCommands(workspace, patch.from, source);
+    const invalidBefore = findInvalidCommands(workspace, source);
     for (const operation of patch.operations) operation.apply(workspace);
     updateMetadata(workspace, patch);
+    reportCommandsThatBecameInvalid(workspace, diagnostics, {
+      version: patch.to,
+      grammar: target,
+      invalidBefore,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     diagnostics.add({ severity: 'error', message: `The patch ${patch.id} failed: ${message}` });

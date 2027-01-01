@@ -1,4 +1,5 @@
 import { cloneData, type DataValue } from '../../formats/data.ts';
+import type { CommandGrammar } from '../../formats/grammar/command-grammar.ts';
 import { detectIndent, type JsonDocument, parseJson, stringifyJson } from '../../formats/json.ts';
 import { DataSyntaxError } from '../../formats/text-scanner.ts';
 import type { PatchContext, Reporter, ResourceFile } from '../../patch-api/patch-context.ts';
@@ -39,6 +40,7 @@ interface WorkspaceOptions {
   /** Directories of the overlays that are active for the source version. */
   overlays: string[];
   sourceFormat: PackFormat;
+  grammars: readonly CommandGrammar[];
   diagnostics: DiagnosticLog;
 }
 
@@ -50,10 +52,12 @@ export class Workspace implements PatchContext {
   private readonly files: Map<string, WorkingFile>;
   private readonly roots: string[];
   readonly sourceFormat: PackFormat;
+  readonly grammars: readonly CommandGrammar[];
   private readonly diagnostics: DiagnosticLog;
 
-  constructor({ files, overlays, sourceFormat, diagnostics }: WorkspaceOptions) {
+  constructor({ files, overlays, sourceFormat, grammars, diagnostics }: WorkspaceOptions) {
     this.sourceFormat = sourceFormat;
+    this.grammars = grammars;
     this.files = new Map(
       [...files].map(([path, content]) => [path, { content, origin: path }] as const),
     );

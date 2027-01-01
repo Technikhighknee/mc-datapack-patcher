@@ -1,14 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import {
-  commandSyntax,
-  parseCommandLine,
-  renderCommandLine,
-  splitArguments,
-} from '../../src/formats/command.ts';
+import { commandSyntax, parseCommandLine, renderCommandLine } from '../../src/formats/command.ts';
 import { asIntegerList, asNumber, Literal } from '../../src/formats/data.ts';
 import { mapFunctionCommands } from '../../src/formats/function-file.ts';
 import { detectIndent, parseJson, stringifyJson } from '../../src/formats/json.ts';
 import { parseSnbt, stringifySnbt } from '../../src/formats/snbt.ts';
+import { splitArguments } from '../../src/formats/text-splitting.ts';
 
 describe('JSON', () => {
   test('keeps 64-bit integers exact', () => {
@@ -86,7 +82,7 @@ describe('commands', () => {
   });
 
   test('finds nested commands', () => {
-    const line = parseCommandLine('  $execute as @a run return run give @s $(item)');
+    const line = parseCommandLine('  $execute as @a run return run give @s $(item)', []);
     expect(line.prefix).toBe('  $');
     expect(line.commands.map((command) => command.name)).toEqual(['execute', 'return', 'give']);
   });
@@ -100,12 +96,12 @@ describe('commands', () => {
     '$(command) x',
     '{ unbalanced',
   ])('renders %j unchanged', (text) => {
-    expect(renderCommandLine(parseCommandLine(text))).toBe(text);
+    expect(renderCommandLine(parseCommandLine(text, []))).toBe(text);
   });
 
   test('excludes chat messages from the syntax', () => {
-    expect(commandSyntax('execute as @a run say minecraft:food')).toBe('execute as @a run say');
-    expect(commandSyntax('msg @a[name="a b"] secret')).toBe('msg @a[name="a b"]');
+    expect(commandSyntax('execute as @a run say minecraft:food', [])).toBe('execute as @a run say');
+    expect(commandSyntax('msg @a[name="a b"] secret', [])).toBe('msg @a[name="a b"]');
   });
 });
 

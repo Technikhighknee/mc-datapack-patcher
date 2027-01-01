@@ -70,7 +70,7 @@ export function updateItemComponent(options: {
     apply(context) {
       forEachJson(context, undefined, (json, { report }) => updateValue(json, report, () => {}));
       forEachCommandLine(context, (line, { report }) => {
-        const parsed = parseCommandLine(line);
+        const parsed = parseCommandLine(line, context.grammars);
         for (const command of parsed.commands) {
           let isUnderstood = false;
           const onMatch = () => {

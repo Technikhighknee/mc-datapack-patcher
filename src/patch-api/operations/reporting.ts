@@ -21,7 +21,7 @@ export function reportCommands(options: {
     title: `Report commands: ${options.message}`,
     apply(context) {
       forEachCommandLine(context, (line, { report }) => {
-        if (commandSyntax(line).search(options.pattern) >= 0) {
+        if (commandSyntax(line, context.grammars).search(options.pattern) >= 0) {
           report[options.severity ?? 'unsupported'](options.message);
         }
         return line;
@@ -84,7 +84,7 @@ export function reportRemovedTags(options: {
       });
       forEachCommandLine(context, (line, { report }) => {
         const isRelevant = options.commandPattern?.test(line) ?? true;
-        const tag = isRelevant ? findRemoved(commandSyntax(line)) : undefined;
+        const tag = isRelevant ? findRemoved(commandSyntax(line, context.grammars)) : undefined;
         if (tag) report.unsupported(message(tag));
         return line;
       });

@@ -1,7 +1,7 @@
-import { findClosingQuote, splitTopLevel } from '../formats/command.ts';
 import { cloneData, type DataValue } from '../formats/data.ts';
 import { parseJson, stringifyJson } from '../formats/json.ts';
 import { parseSnbt, stringifySnbt } from '../formats/snbt.ts';
+import { findClosingQuote, splitTopLevel } from '../formats/text-splitting.ts';
 
 /** JSON or SNBT inside a command argument. */
 export interface EmbeddedData {

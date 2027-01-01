@@ -18,6 +18,11 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # Only needed to generate the command grammar of a release that is newer than `data/`.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
       - run: npm ci
       - run: npm run patch:validate -- --official
 
@@ -32,6 +37,11 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # Only needed to generate the command grammar of a release that is newer than `data/`.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
@@ -47,6 +57,11 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # Only needed to generate the command grammar of a release that is newer than `data/`.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
       - run: npm ci
       - run: npm test
 
@@ -61,6 +76,11 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # Only needed to generate the command grammar of a release that is newer than `data/`.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
       - run: npm ci
       - run: npm run build
       - uses: actions/upload-artifact@v7

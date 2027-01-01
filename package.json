@@ -12,7 +12,8 @@
     "#patch-api": "./src/patch-api/index.ts"
   },
   "scripts": {
-    "releases": "node scripts/sync-releases.ts",
+    "releases": "node scripts/sync-releases.ts && node scripts/sync-grammars.ts",
+    "grammars:update": "node scripts/sync-releases.ts && node scripts/sync-grammars.ts --store",
     "dev": "npm run releases && vite",
     "build": "npm run releases && vite build && node scripts/generate-compatibility.ts dist",
     "preview": "vite preview",
