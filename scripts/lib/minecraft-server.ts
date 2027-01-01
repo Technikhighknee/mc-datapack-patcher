@@ -23,6 +23,9 @@ const STARTUP_TIMEOUT = 240_000;
 const UNRELATED =
   /No key (?:layers|biome) in MapLike|Unknown biome, defaulting to plains|PDH |query Paging File|server\.properties|Ambiguity between arguments|Can't keep up|usercache|OSHI|SLF4J/;
 
+const STACK_TRACE = /^\s*(?:at |\.\.\. \d+ (?:more|common frames))/;
+const MAX_DETAILS = 40;
+
 /** Starts an official server with the datapacks in a new world and collects what it complains about. */
 export async function runServer({ version, datapacks, port }: ServerRun): Promise<ServerResult> {
   const jar = resolve(await downloadServer(version));
@@ -48,15 +51,16 @@ export async function runServer({ version, datapacks, port }: ServerRun): Promis
 
   const functions = listFunctions(datapacks);
   const commands = ['datapack list enabled', ...functions.map((id) => probeFunction(version, id))];
-  let { log, hasStarted } = await startServer(jar, directory, commands);
+  let { log, hasStarted, failure } = await startServer(jar, directory, commands);
   // Some versions ignore the dimensions of datapacks while they create a new world.
   if (hasStarted && hasDimensions(datapacks)) {
-    ({ log, hasStarted } = await startServer(jar, directory, commands));
+    ({ log, hasStarted, failure } = await startServer(jar, directory, commands));
   }
   writeFileSync(join(directory, 'output.log'), log);
   return {
     hasStarted,
     problems: [
+      ...(failure ? [failure] : []),
       ...findProblems(log),
       ...findMissingPacks(log, datapacks),
       ...(hasStarted ? findMissingFunctions(log, functions) : []),
@@ -69,7 +73,7 @@ async function startServer(
   jar: string,
   directory: string,
   commands: string[],
-): Promise<{ log: string; hasStarted: boolean }> {
+): Promise<{ log: string; hasStarted: boolean; failure: string | undefined }> {
   const java = process.env.JAVA ?? 'java';
   const server = spawn(java, ['-Xmx1G', '-jar', jar, 'nogui'], { cwd: directory });
   let log = '';
@@ -83,13 +87,22 @@ async function startServer(
   };
   server.stdout.on('data', onOutput);
   server.stderr.on('data', onOutput);
-  const timeout = setTimeout(() => server.kill('SIGKILL'), STARTUP_TIMEOUT);
-  await new Promise<void>((done, fail) => {
-    server.on('close', () => done());
+  let isTooSlow = false;
+  const timeout = setTimeout(() => {
+    isTooSlow = true;
+    server.kill('SIGKILL');
+  }, STARTUP_TIMEOUT);
+  const exit = await new Promise<string>((done, fail) => {
+    server.on('close', (code, signal) => done(signal ?? `code ${code}`));
     server.on('error', fail);
   });
   clearTimeout(timeout);
-  return { log, hasStarted };
+  const failure = isTooSlow
+    ? `The server was stopped because it did not finish within ${STARTUP_TIMEOUT / 1000} seconds.`
+    : hasStarted
+      ? undefined
+      : `The server ended before the world was ready (${exit}).`;
+  return { log, hasStarted, failure };
 }
 
 function hasDimensions(datapacks: Map<string, DatapackFiles>): boolean {
@@ -98,14 +111,16 @@ function hasDimensions(datapacks: Map<string, DatapackFiles>): boolean {
   );
 }
 
+/** Collects warnings and errors together with their details, but without stack traces. */
 function findProblems(log: string): string[] {
-  const lines = log.split(/\r?\n/);
-  return lines.flatMap((line, index) => {
-    if (!/\/(?:ERROR|WARN|FATAL)\]/.test(line) || UNRELATED.test(line)) return [];
-    const isDetail = (text: string | undefined) =>
-      text !== undefined && /^\S.*(?:Exception|Error)\b/.test(text);
-    const detail = lines[index + 1];
-    return [isDetail(detail) ? `${line}\n    ${detail}` : line];
+  const entries = log.split(/\r?\n(?=\[\d\d:\d\d:\d\d\])/);
+  return entries.flatMap((entry) => {
+    const [message = '', ...details] = entry.split(/\r?\n/);
+    if (!/\/(?:ERROR|WARN|FATAL)\]/.test(message) || UNRELATED.test(message)) return [];
+    const relevant = details.filter((line) => line.trim() !== '' && !STACK_TRACE.test(line));
+    return [
+      [message, ...relevant.slice(0, MAX_DETAILS).map((line) => `    ${line.trim()}`)].join('\n'),
+    ];
   });
 }
 

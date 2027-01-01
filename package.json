@@ -22,10 +22,10 @@
     "format": "biome check --write .",
     "test": "npm run releases && vitest run",
     "check": "npm run typecheck && npm run lint && npm run patch:validate && npm run test",
-    "patch:new": "node scripts/new-patch.ts",
+    "patch:new": "npm run releases && node scripts/new-patch.ts",
     "patch:validate": "npm run releases && node scripts/validate-patches.ts",
-    "patch:test": "node scripts/test-patch.ts",
-    "patch:server-test": "node scripts/validate-on-server.ts"
+    "patch:test": "npm run releases && node scripts/test-patch.ts",
+    "patch:server-test": "npm run releases && node scripts/validate-on-server.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",

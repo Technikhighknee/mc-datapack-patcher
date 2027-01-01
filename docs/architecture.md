@@ -58,7 +58,7 @@ Both create a `PatchCollection`, which rejects invalid metadata, conflicting pat
 | Engine, formats, patch API and scripts | `tests/` |
 | Loading in the official servers | `npm run patch:server-test` |
 
-The server test loads all fixtures before and after their migration with the matching Minecraft versions. It fails if the game reports a problem, does not enable a datapack or does not know a function. This proves that the files are valid, not that the datapack behaves the same.
+The server test loads all fixtures before and after their migration with the matching Minecraft versions. It fails if the game reports a problem, does not enable a datapack or does not know a function. Fixtures that document unsupported constructs are not loaded. The summary of each workflow run lists them with the reason, and any other case that is not migrated completely is a failure. This proves that the files are valid, not that the datapack behaves the same.
 
 ## Automation
 
