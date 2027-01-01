@@ -3,6 +3,7 @@ import {
   asNumber,
   type DataValue,
   isObject,
+  isTrue,
   Literal,
   mapEmbeddedData,
 } from '#patch-api';
@@ -37,10 +38,6 @@ export function toPlainNumber(value: DataValue): DataValue {
 export function toInteger(value: DataValue): DataValue {
   const number = toPlainNumber(value);
   return typeof number === 'number' ? Math.trunc(number) : number;
-}
-
-export function isTrue(value: DataValue | undefined): boolean {
-  return value === true || (asNumber(value) ?? 0) !== 0;
 }
 
 export function toBoolean(value: DataValue): DataValue {

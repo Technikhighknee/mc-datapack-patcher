@@ -165,7 +165,7 @@ export class DataSchema {
   follow(
     places: readonly DataPlace[],
     step: string | number,
-  ): { owners: (readonly string[])[]; places: DataPlace[] } {
+  ): { owners: (readonly string[])[]; places: DataPlace[]; keyRegistry?: string } {
     if (typeof step === 'number') {
       const lists = places.flatMap(({ type, scope }) => this.resolve(type, scope));
       const items = lists.flatMap(({ type, scope }) =>
@@ -180,6 +180,8 @@ export class DataSchema {
     const structs = this.structsAt(places);
     const owners = structs.filter(({ fields }) => fields.has(step));
     if (owners.length === 0) {
+      const entries = this.followEntry(structs, step);
+      if (entries) return entries;
       // Items accept any property, which then belongs to the author of the datapack.
       const open = structs.filter(({ acceptsAnyKey }) => acceptsAnyKey);
       return { owners: open.map(({ names }) => names), places: [] };
@@ -193,6 +195,27 @@ export class DataSchema {
         }),
       ),
     };
+  }
+
+  /** Follows a property that is named after an entry of a registry, e.g. an item component. */
+  private followEntry(structs: readonly KnownStruct[], key: string) {
+    const owners: (readonly string[])[] = [];
+    const places: DataPlace[] = [];
+    let keyRegistry: string | undefined;
+    for (const { names, entries } of structs) {
+      for (const entry of entries) {
+        const scope = { ...entry.scope, key };
+        const { typed, cost } = this.match(key, entry.key, scope, 0);
+        if (cost > 0 || !typed.registry || !this.acceptsKey(key, entry.key)) continue;
+        owners.push(names);
+        places.push({ type: entry.type, scope });
+        keyRegistry = typed.registry;
+        break;
+      }
+    }
+    return keyRegistry === undefined
+      ? undefined
+      : { owners, places: distinctPlaces(places), keyRegistry };
   }
 
   /** Whether a place holds a list or an object. Undefined for other and for mixed values. */
@@ -223,7 +246,14 @@ export class DataSchema {
       const relevant = isTable ? {} : value;
       const objects = [...scope.objects, relevant];
       const bind = (structs: readonly FoundStruct[]) =>
-        structs.map((struct) => ({ ...struct, fields: new Fields(struct.fields, objects) }));
+        structs.map((struct) => ({
+          ...struct,
+          fields: new Fields(struct.fields, objects),
+          entries: struct.entries.map((entry) => ({
+            ...entry,
+            scope: { ...entry.scope, objects },
+          })),
+        }));
       const key = `${idOf(type)} ${scope.key} ${scope.isPartial ?? false} ${describeParameters(scope)}`;
       const known = this.structs.get(key) ?? [];
       this.structs.set(key, known);
@@ -263,7 +293,7 @@ export class DataSchema {
         const acceptsAnyKey = dynamic.some(
           ({ key, type }) => key.kind === 'string' && !key.registry && type.kind === 'any',
         );
-        return { names: [...names], fields: named, acceptsAnyKey };
+        return { names: [...names], fields: named, entries: dynamic, acceptsAnyKey };
       });
     });
   }
@@ -714,6 +744,8 @@ interface KnownStruct extends Omit<FoundStruct, 'fields'> {
 interface FoundStruct {
   names: readonly string[];
   fields: ReadonlyMap<string, DataPlace>;
+  /** Properties with variable names, such as item components. */
+  entries: readonly (DataPlace & { key: SchemaType })[];
   /** Whether it can also have properties with any other name. */
   acceptsAnyKey: boolean;
 }

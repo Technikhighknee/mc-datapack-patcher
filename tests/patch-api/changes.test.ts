@@ -355,3 +355,37 @@ test('the type of a number tells entities apart', () => {
   });
   expect(migrateCommand(change, command('8'), versions).messages).toHaveLength(1);
 });
+
+test('fixed values are renamed by their type', () => {
+  const change: Omit<Change, 'title'> = {
+    at: type('EntityTarget'),
+    rename: { killer: 'attacker' },
+  };
+  const command = (entity: string) =>
+    `execute if predicate {condition:"entity_properties",entity:"${entity}",predicate:{team:"killer"}} run say killer`;
+  const result = migrateCommand(change, command('killer'), ['1.20.5', '1.20.6']);
+  expect(result.command).toBe(command('attacker'));
+});
+
+test('paths lead into item components', () => {
+  const change: Omit<Change, 'title'> = {
+    at: component('attribute_modifiers'),
+    rename: { modifiers: 'entries' },
+  };
+  const command = (key: string, component = 'minecraft:attribute_modifiers') =>
+    `data get entity @s SelectedItem.components."${component}".${key}[0].amount`;
+  const migrate = (text: string) => migrateCommand(change, text, ['1.20.5', '1.20.6']).command;
+  expect(migrate(command('modifiers'))).toBe(command('entries'));
+  expect(migrate(command('modifiers', 'minecraft:custom_data'))).toBe(
+    command('modifiers', 'minecraft:custom_data'),
+  );
+});
+
+test('old item data that no change concerns keeps its notation', () => {
+  const change: Omit<Change, 'title'> = {
+    at: type('EntityTarget'),
+    rename: { killer: 'attacker' },
+  };
+  const command = String.raw`clear @s stick{display:{Name:"\"A\""}}`;
+  expect(migrateCommand(change, command, ['1.20.5', '1.20.6']).command).toBe(command);
+});

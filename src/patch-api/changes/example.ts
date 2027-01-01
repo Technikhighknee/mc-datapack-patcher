@@ -154,7 +154,7 @@ export class Examples {
       const result = this.locateAny([...steps, step], start, next, usage, depth + 1);
       if ('problem' in result) {
         // What is wrong with one of many properties says nothing about the object.
-        if (filter) problems.add(result.problem);
+        if (filter || shape.isList) problems.add(result.problem);
         continue;
       }
       for (const warning of result.warnings) warnings.add(warning);
@@ -209,6 +209,7 @@ export class Examples {
     };
     const value = this.edit(buildExample(steps, leaf), start, {
       ...usage,
+      isExample: true,
       report,
       onDoubt: (message) => warnings.push(message),
     });

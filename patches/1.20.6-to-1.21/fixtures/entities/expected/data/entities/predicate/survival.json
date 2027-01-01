@@ -1,0 +1,5 @@
+{
+  "condition": "minecraft:entity_properties",
+  "entity": "attacker",
+  "predicate": { "type_specific": { "type": "player", "gamemode": ["survival"] } }
+}

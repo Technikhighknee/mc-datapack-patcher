@@ -4,6 +4,7 @@ import {
   type DataObject,
   type DataValue,
   isObject,
+  isTrue,
   Literal,
   parseStructuredArgument,
   type Usage,
@@ -22,7 +23,7 @@ import {
 } from './identifiers.ts';
 import { reportOmittedDefault } from './omitted-defaults.ts';
 import { convertPosition } from './positions.ts';
-import { isMacro, isTrue, stringifySnbt, toBoolean, toInteger, toPlainNumber } from './snbt.ts';
+import { isMacro, stringifySnbt, toBoolean, toInteger, toPlainNumber } from './snbt.ts';
 import { isValidText, storedItemText } from './text-components.ts';
 
 const POTIONS = ['potion', 'splash_potion', 'lingering_potion', 'tipped_arrow'];

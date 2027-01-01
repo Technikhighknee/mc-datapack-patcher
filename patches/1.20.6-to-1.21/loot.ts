@@ -1,39 +1,62 @@
-import { asNumber, type DataObject, isSameId, renameKey } from '#patch-api';
+import { asNumber, type Change, type DataObject, renameKey, type } from '#patch-api';
 
-const ENTITY_TARGETS: Record<string, string> = {
-  killer: 'attacker',
-  direct_killer: 'direct_attacker',
-  killer_player: 'attacking_player',
-};
-
-const COPY_NAME_SOURCES: Record<string, string> = {
-  killer: 'attacking_entity',
-  killer_player: 'last_damage_player',
-};
-
-/** Converts a loot function, loot condition or number provider. */
-export function convertLootObject(object: DataObject): void {
-  if (isSameId(object.function, 'copy_name')) {
-    renameValue(object, 'source', COPY_NAME_SOURCES);
-  } else {
-    for (const property of ['entity', 'source', 'target']) {
-      renameValue(object, property, ENTITY_TARGETS);
-    }
-  }
-
-  if (isSameId(object.function, 'looting_enchant')) {
-    object.function = 'minecraft:enchanted_count_increase';
-    object.enchantment = 'minecraft:looting';
-  }
-  if (isSameId(object.function, 'enchant_randomly')) convertEnchantRandomly(object);
-  if (isSameId(object.function, 'enchant_with_levels')) {
-    // Without `options`, the new version would also pick enchantments that were never available.
-    const isTreasure = object.treasure === true;
-    delete object.treasure;
-    object.options = isTreasure ? '#minecraft:on_random_loot' : '#minecraft:in_enchanting_table';
-  }
-  if (isSameId(object.condition, 'random_chance_with_looting')) convertLootingChance(object);
-}
+export const LOOT_CHANGES: Change[] = [
+  {
+    title: 'Loot tables call the attacker `attacker` instead of `killer`',
+    at: [type('EntityTarget'), type('NbtProviderSource')],
+    rename: {
+      killer: 'attacker',
+      direct_killer: 'direct_attacker',
+      killer_player: 'attacking_player',
+    },
+  },
+  {
+    title: 'The loot function `copy_name` has new names for the attacker',
+    at: type('CopyNameSource'),
+    rename: { killer: 'attacking_entity', killer_player: 'last_damage_player' },
+  },
+  {
+    title: 'The loot function `looting_enchant` is called `enchanted_count_increase`',
+    at: type('LootingEnchant'),
+    update: (lootFunction) => {
+      lootFunction.function = 'minecraft:enchanted_count_increase';
+      lootFunction.enchantment = 'minecraft:looting';
+    },
+  },
+  {
+    title: 'The loot function `enchant_randomly` has `options` instead of `enchantments`',
+    at: type('EnchantRandomly'),
+    update: convertEnchantRandomly,
+  },
+  {
+    title: 'The loot function `enchant_with_levels` has `options` instead of `treasure`',
+    at: type('EnchantWithLevels'),
+    update: (lootFunction) => {
+      // Without `options`, the new version would also pick enchantments that were never available.
+      const isTreasure = lootFunction.treasure === true;
+      delete lootFunction.treasure;
+      lootFunction.options = isTreasure
+        ? '#minecraft:on_random_loot'
+        : '#minecraft:in_enchanting_table';
+    },
+  },
+  {
+    title:
+      'The condition `random_chance_with_looting` is called `random_chance_with_enchanted_bonus`',
+    at: type('RandomChanceWithLooting'),
+    update: convertLootingChance,
+  },
+  {
+    title: 'Enchantment predicates accept several `enchantments`',
+    at: type('EnchantmentPredicate'),
+    rename: { enchantment: 'enchantments' },
+  },
+  {
+    title: 'Player predicates accept a list of game modes',
+    at: type('PlayerPredicate'),
+    values: { gamemode: { convert: (mode) => (Array.isArray(mode) ? mode : [mode]) } },
+  },
+];
 
 function convertEnchantRandomly(lootFunction: DataObject): void {
   const enchantments = lootFunction.enchantments;
@@ -64,9 +87,4 @@ function convertLootingChance(condition: DataObject): void {
     base: Number((chance + multiplier).toPrecision(7)),
     per_level_above_first: multiplier,
   };
-}
-
-function renameValue(object: DataObject, property: string, names: Record<string, string>): void {
-  const value = object[property];
-  if (typeof value === 'string' && Object.hasOwn(names, value)) object[property] = names[value];
 }

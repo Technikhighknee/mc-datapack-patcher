@@ -1,28 +1,19 @@
 import {
+  applyChanges,
+  type DataValue,
   definePatch,
+  isObject,
+  isSameId,
+  reference,
   renameDirectories,
-  reportCommands,
-  reportObjects,
   reportRemovedFeatureFlag,
   reportRemovedTags,
-  updateCommandData,
   updateCommands,
-  updateItemComponent,
-  updateObjects,
+  updateJson,
 } from '#patch-api';
-import {
-  convertAttributeCommand,
-  convertComponentModifiers,
-  convertEntityAttributes,
-  convertSetAttributes,
-} from './attributes.ts';
-import {
-  convertEnchantmentPredicateArguments,
-  convertEnchantmentPredicates,
-} from './enchantments.ts';
-import { convertLootObject } from './loot.ts';
-
-const LOOT_REGISTRIES = ['loot_table', 'predicate', 'item_modifier', 'advancement'];
+import { ATTRIBUTE_CHANGES, convertAttributeCommand } from './attributes.ts';
+import { LOOT_CHANGES } from './loot.ts';
+import { PROJECTILE_CHANGES } from './projectiles.ts';
 
 export default definePatch({
   summary:
@@ -40,10 +31,9 @@ export default definePatch({
     },
   ],
   limitations: [
-    'The renamed sound events of the ominous trial spawner are not migrated.',
-    'The new `campfire` damage type was split from `in_fire`. Datapacks that detect campfire damage through `in_fire` are not adapted.',
+    'The new `campfire` damage type was split from `in_fire`. Damage type tags are adapted. Datapacks that detect campfire damage in another way are not.',
     'Attribute modifier UUIDs that are only known at runtime (function macros) are reported, not migrated.',
-    'Projectile `power` vectors have no equivalent and are reported.',
+    'Projectiles now accelerate in the direction in which they move. Commands that change the `power` of existing projectiles are reported.',
   ],
   operations: [
     renameDirectories({
@@ -67,72 +57,33 @@ export default definePatch({
       commands: 'attribute',
       update: convertAttributeCommand,
     }),
-    updateItemComponent({
-      title: 'Replace the UUID and name in the `attribute_modifiers` component with an identifier',
-      component: 'attribute_modifiers',
-      update: convertComponentModifiers,
-    }),
-    updateObjects({
-      title: 'Give the modifiers of the `set_attributes` loot function identifiers',
-      in: LOOT_REGISTRIES,
-      where: { function: 'minecraft:set_attributes' },
-      update: (lootFunction, { report }) => convertSetAttributes(lootFunction, report),
-    }),
-    updateCommandData({
-      title: 'Convert `Attributes` entity data to the new `attributes` format',
-      update: (compound, { report }) => convertEntityAttributes(compound, report),
-    }),
-
-    updateObjects({
-      title: 'Adapt loot functions, conditions and entity targets',
-      in: LOOT_REGISTRIES,
-      update: convertLootObject,
-    }),
-    updateCommandData({
-      title: 'Adapt inline loot functions and conditions in commands',
-      commands: ['loot', 'item', 'execute'],
-      update: convertLootObject,
-    }),
-    updateObjects({
-      title: 'Rename `enchantment` to `enchantments` in enchantment predicates',
-      in: LOOT_REGISTRIES,
-      update: convertEnchantmentPredicates,
-    }),
-    updateCommands({
-      title: 'Rename `enchantment` to `enchantments` in item predicate arguments',
-      update: convertEnchantmentPredicateArguments,
-    }),
-
-    reportObjects({
-      in: LOOT_REGISTRIES,
-      where: (object) =>
-        'minecraft:attribute_modifiers' in object &&
-        'predicates' in object === false &&
-        hasModifierPredicate(object['minecraft:attribute_modifiers']),
-      message:
-        'Predicates on attribute modifiers used UUIDs and names, which no longer exist. Rewrite this predicate to use the modifier `id`.',
-    }),
-    reportCommands({
-      pattern: /(?<![\w:#/."'])Attributes(?=[[.\s]|$)/,
-      message:
-        'This data path uses the entity field `Attributes`, which is now `attributes` with a different structure.',
-    }),
-    reportCommands({
-      pattern: /\bShotFromCrossbow\b/,
-      message: 'The projectile field `ShotFromCrossbow` was removed. Use the new `weapon` field.',
-    }),
-    reportCommands({
-      pattern: /(?:fireball|wind_charge|wither_skull)\b.*\bpower\b/,
-      message:
-        'The projectile field `power` (a vector) was replaced by the number `acceleration_power`. Combine it with `Motion` to keep the direction.',
+    applyChanges([
+      {
+        title: 'The sounds of ominous trial spawners have new names',
+        at: reference('sound_event'),
+        rename: {
+          'block.trial_spawner.ambient_charged': 'block.trial_spawner.ambient_ominous',
+          'block.trial_spawner.charge_activate': 'block.trial_spawner.ominous_activate',
+        },
+      },
+      ...ATTRIBUTE_CHANGES,
+      ...LOOT_CHANGES,
+      ...PROJECTILE_CHANGES,
+    ]),
+    updateJson({
+      title: 'Damage type tags with `in_fire` also contain the new type `campfire`',
+      in: 'tags/damage_type',
+      update: addCampfire,
     }),
     reportRemovedTags({ registry: 'tags/item', tags: ['music_discs'] }),
     reportRemovedFeatureFlag('update_1_21'),
   ],
 });
 
-function hasModifierPredicate(value: unknown): boolean {
-  return (
-    typeof value === 'object' && value !== null && /"(?:uuid|name)":/.test(JSON.stringify(value))
-  );
+/** Campfires used to cause the damage `in_fire`. */
+function addCampfire(tag: DataValue): void {
+  if (!isObject(tag) || !Array.isArray(tag.values)) return;
+  const ids = tag.values.map((entry) => (isObject(entry) ? entry.id : entry));
+  const contains = (id: string) => ids.some((entry) => isSameId(entry, id));
+  if (contains('in_fire') && !contains('campfire')) tag.values.push('minecraft:campfire');
 }

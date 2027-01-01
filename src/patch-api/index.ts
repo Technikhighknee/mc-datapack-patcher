@@ -9,6 +9,7 @@ export {
   type DataObject,
   type DataValue,
   isObject,
+  isTrue,
   Literal,
   renameKey,
   replaceProperties,

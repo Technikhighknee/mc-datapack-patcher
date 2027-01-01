@@ -33,6 +33,11 @@ export function isObject(value: unknown): value is DataObject {
 
 const SNBT_NUMBER = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)[bslfd]?$/i;
 
+/** Whether the game reads a value as true: any number except 0. */
+export function isTrue(value: DataValue | undefined): boolean {
+  return value === true || (asNumber(value) ?? 0) !== 0;
+}
+
 /** Reads a number regardless of whether it is a plain number or a typed literal such as `5.0f`. */
 export function asNumber(value: DataValue | undefined): number | undefined {
   if (typeof value === 'number') return value;

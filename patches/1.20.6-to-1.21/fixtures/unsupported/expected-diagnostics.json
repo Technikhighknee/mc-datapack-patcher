@@ -17,14 +17,15 @@
   },
   {
     "severity": "unsupported",
-    "file": "data/unsupported/loot_table/broken.json",
-    "message": "Invalid JSON was not migrated"
+    "file": "data/unsupported/function/main.mcfunction",
+    "line": 2,
+    "message": "Attribute modifiers now have an `id`"
   },
   {
     "severity": "unsupported",
     "file": "data/unsupported/function/main.mcfunction",
-    "line": 2,
-    "message": "uses the entity field `Attributes`"
+    "line": 3,
+    "message": "`power` (a vector) was replaced"
   },
   {
     "severity": "unsupported",
@@ -34,9 +35,8 @@
   },
   {
     "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 3,
-    "message": "`power` (a vector) was replaced"
+    "file": "data/unsupported/loot_table/broken.json",
+    "message": "Invalid JSON was not migrated"
   },
   {
     "severity": "unsupported",

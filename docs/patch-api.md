@@ -46,7 +46,7 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 
 | Property | Meaning |
 | --- | --- |
-| `rename` | New names of properties or identifiers. Files that replace a renamed entry of the game move with it |
+| `rename` | New names of properties, identifiers or fixed values such as `killer` in `EntityTarget`. Files that replace a renamed entry of the game move with it |
 | `removed` | Identifiers without a replacement, with advice for the author |
 | `values` | Properties whose values changed, such as numbers that became identifiers. `convert` is also used for `data modify ... set value`. Commands that read the value are reported with `advice`. With `isStructure`, paths into the value follow as well |
 | `update` | Changes an object in any other way. `isPattern` tells that it is only compared, as in `@e[nbt={...}]`, `isPartial` that it is merged into existing data, and `parents` what surrounds it |

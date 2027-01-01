@@ -62,7 +62,10 @@ export interface Change {
   title: string;
   /** Where it applies. Several places can share a change. */
   at: Place | Place[];
-  /** New names of properties, or of identifiers if the place is a reference. */
+  /**
+   * New names of properties, of identifiers if the place is a reference, or of fixed values if the
+   * type lists them, such as `killer` in `EntityTarget`.
+   */
   rename?: Record<string, string>;
   /** Identifiers without a replacement, and what the author of the datapack can do. */
   removed?: Record<string, string>;
@@ -181,6 +184,11 @@ export function applyChanges(changes: readonly Change[]): Operation {
           const text = value instanceof Literal ? value.text : String(value);
           return expected === 'string' ? text : text.toLowerCase() === 'true';
         },
+        word: (value, types) =>
+          objectChanges.reduce((word, change) => {
+            const name = change.rename?.[word];
+            return name !== undefined && matches(change, [types]) === 'yes' ? name : word;
+          }, value),
         id(registry, id, { report }) {
           for (const { rename, removed } of references.get(registry) ?? []) {
             const name = withoutDefaultNamespace(id);

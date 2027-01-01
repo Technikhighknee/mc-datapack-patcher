@@ -44,6 +44,8 @@ export interface Usage {
   isPartial?: boolean;
   /** Whether the data was written as `item{...}`, where `air` can have data, too. */
   isArgument?: boolean;
+  /** Whether the data is an example with `$(example)`, which tells where a value moves. */
+  isExample?: boolean;
   /** Called when a part of the data was given up. */
   onLoss?(): void;
   /** Called when it is unknown whether a change applies. Otherwise, this is unsupported. */
@@ -104,6 +106,8 @@ export interface Edits {
   pathValue(key: string, owners: Alternatives): ValueChange | undefined;
   /** Returns the new form of a value that only older versions accept, see `expected`. */
   tolerated(value: DataValue, expected: 'boolean' | 'string'): DataValue;
+  /** Returns the new form of a fixed value such as `killer`, by the names of its types. */
+  word(value: string, types: readonly string[]): string;
   /** Returns the new identifier of a reference. Tags belong to registries such as `tags/item`. */
   id(registry: string, id: string, usage: Usage): string;
 }
@@ -166,6 +170,7 @@ const NO_EDITS: Edits = {
   knownPath: ignore,
   unknownKey: ignore,
   argument: (_parser, text) => text,
+  word: (value) => value,
   id: (_registry, id) => id,
 };
 
@@ -306,7 +311,7 @@ export class TypedEditor {
     if (typed.expected && usage.isFile) return this.edits.tolerated(value, typed.expected);
     if (typeof value === 'string') {
       if (registry) return this.editId(registry, value, usage, typed.tags === 'implicit');
-      return holds ? this.editText(value, holds, usage) : value;
+      return holds ? this.editText(value, holds, usage) : this.edits.word(value, typed.types);
     }
     if (isObject(value)) {
       for (const [key, keyRegistry] of typed.keyRegistries ?? []) {
@@ -499,7 +504,9 @@ export class TypedEditor {
         }
         this.edits.reportDoubts(step.key, next.owners, usage);
         valueChange = this.edits.pathValue(step.key, next.owners);
-        const key = this.edits.pathKey(step.key, next.owners, usage);
+        const key = next.keyRegistry
+          ? this.editId(next.keyRegistry, step.key, usage)
+          : this.edits.pathKey(step.key, next.owners, usage);
         updated.push(key === step.key ? step : { ...step, key, text: renderKey(key, step.text) });
         continue;
       }
@@ -714,9 +721,11 @@ export class TypedEditor {
       const parents = [{ value: stack, types: ['ItemPredicate'] }];
       const place = this.schema.placeOf('minecraft:item', item.head);
       const tracked = trackProblems({ ...usage, parents });
-      const updated = this.editData(tag, place, tracked.usage);
+      const before = stringifySnbt(tag);
+      const after = stringifySnbt(this.editData(tag, place, tracked.usage));
       if (tracked.hasProblem()) return text;
-      edited = this.editId('item', item.head, usage) + stringifySnbt(updated);
+      const data = before === after ? text.slice(item.head.length) : after;
+      edited = this.editId('item', item.head, usage) + data;
     } else edited = this.editItem(text, usage);
     return this.editArgument('item_predicate', edited, usage);
   }

@@ -1,13 +1,14 @@
 import {
   asIntegerList,
   asNumber,
+  type Change,
   type Command,
   type DataObject,
   type DataValue,
-  type ItemComponents,
-  isObject,
   type Reporter,
   replaceProperties,
+  type,
+  type Usage,
 } from '#patch-api';
 
 /** The game gave the modifiers of vanilla tools and weapons new names. */
@@ -61,41 +62,73 @@ export function convertAttributeCommand({ args }: Command, { report }: { report:
   if (args[3] === 'add') args.splice(uuidIndex + 1, 1);
 }
 
-export function convertComponentModifiers(components: ItemComponents, report: Reporter): void {
-  const component = components.get('attribute_modifiers');
-  const modifiers = isObject(component) ? component.modifiers : component;
-  if (Array.isArray(modifiers)) convertModifiers(modifiers, 'uuid', report);
-}
+export const ATTRIBUTE_CHANGES: Change[] = [
+  {
+    title: 'The modifiers of entities have lowercase properties and a name for the operation',
+    at: type('AttributeModifier'),
+    values: {
+      Operation: {
+        convert: (operation) => OPERATIONS[asNumber(operation) ?? -1],
+        advice:
+          'The operation of an attribute modifier is now a name such as `add_value` instead of a number.',
+      },
+    },
+    rename: { Amount: 'amount', Operation: 'operation' },
+  },
+  {
+    title: 'Entities store `attributes` with `id`, `base` and `modifiers`',
+    at: type('LivingEntity'),
+    rename: { Attributes: 'attributes' },
+  },
+  {
+    title: 'The properties of attributes are lowercase',
+    at: type('Attribute'),
+    rename: { Name: 'id', Base: 'base', Modifiers: 'modifiers' },
+  },
+  {
+    title: 'Attribute modifiers have an identifier instead of a UUID and a name',
+    at: [type('AttributeModifier'), type('AttributeModifiersPredicateEntry')],
+    update: convertModifier,
+    mentions: ['UUID', 'Name', 'uuid', 'name'],
+  },
+];
 
-export function convertSetAttributes(lootFunction: DataObject, report: Reporter): void {
-  const { modifiers } = lootFunction;
-  if (Array.isArray(modifiers)) convertModifiers(modifiers, 'id', report);
-  else if (isObject(modifiers)) convertModifiers([modifiers], 'id', report);
-}
-
-function convertModifiers(modifiers: DataValue[], uuidProperty: string, report: Reporter): void {
-  for (const modifier of modifiers) {
-    if (!isObject(modifier)) continue;
-    const id =
-      uuidToModifierId(modifier[uuidProperty]) ?? idFromName(modifier, uuidProperty, report);
-    if (!id) {
-      report.unsupported('An attribute modifier has no usable UUID. Give it an `id` manually.');
-      continue;
-    }
-    const entries = Object.entries(modifier).filter(
-      ([key]) => key !== uuidProperty && key !== 'name',
-    );
-    replaceProperties(modifier, [['id', id], ...entries]);
+/** Entities write the same properties with a capital letter, and the loot function has an `id`. */
+function convertModifier(modifier: DataObject, usage: Usage): void {
+  if (usage.parents.at(-1)?.types.includes('SetAttributes')) {
+    convertLootModifier(modifier, usage);
+    return;
   }
+  const { UUID, Name, uuid = UUID, name = Name, ...others } = modifier;
+  if (uuid === undefined && name === undefined) return;
+  const id = uuidToModifierId(uuid);
+  if (!id) {
+    usage.report.unsupported(
+      'Attribute modifiers now have an `id` such as `example:speed_boost` instead of a UUID and a name. This one cannot be converted.',
+    );
+    return;
+  }
+  if (typeof Name === 'string') {
+    usage.report.info(
+      `The modifier name "${Name}" was removed because modifiers are identified by id.`,
+    );
+  }
+  replaceProperties(modifier, Object.entries({ id, ...others }));
+}
+
+function convertLootModifier(modifier: DataObject, { report }: Usage): void {
+  const id = uuidToModifierId(modifier.id) ?? idFromName(modifier, report);
+  if (!id) {
+    report.unsupported('An attribute modifier has no usable UUID. Give it an `id` manually.');
+    return;
+  }
+  const entries = Object.entries(modifier).filter(([key]) => key !== 'id' && key !== 'name');
+  replaceProperties(modifier, [['id', id], ...entries]);
 }
 
 /** Loot functions could omit the UUID and received a random one for every item. */
-function idFromName(
-  modifier: DataObject,
-  uuidProperty: string,
-  report: Reporter,
-): string | undefined {
-  if (modifier[uuidProperty] !== undefined || typeof modifier.name !== 'string') return undefined;
+function idFromName(modifier: DataObject, report: Reporter): string | undefined {
+  if (modifier.id !== undefined || typeof modifier.name !== 'string') return undefined;
   const path = modifier.name
     .toLowerCase()
     .replace(/[^a-z0-9_./-]+/g, '_')
@@ -105,47 +138,4 @@ function idFromName(
     `The modifier "${modifier.name}" had a random UUID and now has the fixed id \`minecraft:${path}\`. Modifiers with equal ids do not stack.`,
   );
   return `minecraft:${path}`;
-}
-
-export function convertEntityAttributes(entity: DataObject, report: Reporter): void {
-  const attributes = entity.Attributes;
-  if (!Array.isArray(attributes)) return;
-  const converted = attributes.map((attribute) => convertEntityAttribute(attribute, report));
-  if (converted.includes(undefined)) {
-    report.unsupported('This `Attributes` entity data cannot be converted automatically.');
-    return;
-  }
-  replaceProperties(
-    entity,
-    Object.entries(entity).map(([key, value]) =>
-      key === 'Attributes' ? ['attributes', converted as DataValue[]] : [key, value],
-    ),
-  );
-}
-
-function convertEntityAttribute(attribute: DataValue, report: Reporter): DataObject | undefined {
-  if (!isObject(attribute)) return undefined;
-  const { Name, Base, Modifiers, ...unknown } = attribute;
-  if (Name === undefined || Object.keys(unknown).length > 0) return undefined;
-  const modifiers = Array.isArray(Modifiers)
-    ? Modifiers.map((modifier) => convertEntityModifier(modifier, report))
-    : undefined;
-  if (modifiers?.includes(undefined)) return undefined;
-  const result: DataObject = { id: Name };
-  if (Base !== undefined) result.base = Base;
-  if (modifiers) result.modifiers = modifiers as DataValue[];
-  return result;
-}
-
-function convertEntityModifier(modifier: DataValue, report: Reporter): DataObject | undefined {
-  if (!isObject(modifier)) return undefined;
-  const id = uuidToModifierId(modifier.UUID);
-  const operation = OPERATIONS[asNumber(modifier.Operation) ?? 0];
-  if (!id || !operation || modifier.Amount === undefined) return undefined;
-  if (typeof modifier.Name === 'string') {
-    report.info(
-      `The modifier name "${modifier.Name}" was removed because modifiers are identified by id.`,
-    );
-  }
-  return { id, amount: modifier.Amount, operation };
 }

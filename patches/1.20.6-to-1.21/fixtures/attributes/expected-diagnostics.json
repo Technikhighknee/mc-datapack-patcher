@@ -1,13 +1,13 @@
 [
   {
-    "severity": "warning",
-    "file": "data/attributes/item_modifier/random.json",
-    "message": "had a random UUID and now has the fixed id `minecraft:bonus_speed`"
-  },
-  {
     "severity": "info",
     "file": "data/attributes/function/commands.mcfunction",
     "line": 7,
     "message": "The modifier name \"Rage\" was removed"
+  },
+  {
+    "severity": "warning",
+    "file": "data/attributes/item_modifier/random.json",
+    "message": "had a random UUID and now has the fixed id `minecraft:bonus_speed`"
   }
 ]
