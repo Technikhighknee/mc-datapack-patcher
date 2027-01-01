@@ -2,7 +2,7 @@
 
 A patch upgrades datapacks from one Minecraft release to the next. You only need to know what changed between these two versions. You do not need to know how the application works.
 
-**A patch contribution only changes files in its own directory, `patches/<source>-to-<target>/`.** You never have to register it, edit the README or touch a workflow.
+**Most patches only need files in their own directory, `patches/<source>-to-<target>/`.** You never have to register a patch, edit the README or touch a workflow. If you notice that the patcher lacks a general capability, adding it to the shared code is welcome, in the same pull request.
 
 If you want to improve the application itself, read [Improve the application](#improve-the-application).
 
@@ -139,12 +139,12 @@ A partial patch is a valuable contribution. A patch that claims too much is not.
 
 ## 8. Open a pull request
 
-Commit your patch directory and open a pull request. Automated checks validate the metadata, the version order, the pack formats and all tests. They also make sure that nothing outside of your patch directory changed.
+Commit your patch directory and open a pull request. Automated checks validate the metadata, the version order, the pack formats and all tests.
 
 After the review and merge, the website and its documentation include your patch automatically.
 
 ## Improve the application
 
-Changes to the engine, the patch API, the website or the workflows are welcome in separate pull requests. Read [the architecture](docs/architecture.md) first and run `npm run check` before you submit.
+Changes to the engine, the patch API, the website or the workflows are welcome. Read [the architecture](docs/architecture.md) first and run `npm run check` before you submit.
 
-If a patch needs a new operation, contribute the operation first. If both belong together, a maintainer can allow it with the label `infrastructure`.
+A patch should describe what changed in Minecraft. Code that is true for datapacks in general, such as how to find a data path or read a selector, belongs in `src/`, where every patch can use it. Shared code affects all patches, so add tests and explain every fixture that changes.

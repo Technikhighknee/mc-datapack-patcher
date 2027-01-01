@@ -1,4 +1,4 @@
-<!-- A patch contribution only changes files in patches/<source>-to-<target>/. -->
+<!-- Did a patch need a general capability? Add it to the shared code in src/, not to the patch. -->
 
 ## What does this change?
 

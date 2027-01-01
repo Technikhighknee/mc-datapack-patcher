@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/conflict/loot_table/chest.json.disabled",
+    "message": "does not read the directory `loot_table`, so this file had no effect"
+  }
+]

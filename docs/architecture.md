@@ -1,6 +1,6 @@
 # Architecture
 
-One requirement shapes this project: **a new version patch must only add files in its own directory.** Everything else follows from it.
+One goal shapes this project: **a patch describes what changed in Minecraft, and the shared code knows how datapacks work.** Nobody has to register a version, update the website or edit a workflow, so most patches only add files in their own directory. If a patch needs a general capability that is missing, it belongs in `src/`, where every patch can use it.
 
 ```text
 patches/            one directory per version transition
@@ -39,7 +39,9 @@ Both create a `PatchCollection`, which rejects invalid metadata, conflicting pat
 
 **Values keep their notation.** JavaScript cannot represent `1b` or 64-bit integers. The parsers keep such values as `Literal` objects. Text that did not change is never rewritten.
 
-**Official data is fetched, not stored.** The list of releases comes from Mojang's version manifest during the build. A committed list would be a central registry that somebody has to update. Pull requests also compare the pack formats of all patches with the official servers.
+**Official data decides what exists.** The list of releases comes from Mojang's version manifest during the build. The command grammars, registries and vanilla files of every version come from the data generator of the official servers. They are stored in `data/` only to save time: `npm run releases` generates the data of a new release itself, so nobody has to update a list. Pull requests also compare the pack formats of all patches with the official servers.
+
+**Only what the source version uses is migrated.** Datapacks often contain directories and overlays for other versions. The original version ignores them, so they are kept inactive instead of becoming part of the migrated datapack. Files get the ending `.disabled`, and the report names them.
 
 **The patcher reports instead of guessing.** Several versions can share a pack format, so the user selects the version if the metadata is ambiguous. Constructs without a safe conversion stay unchanged and are reported.
 
@@ -64,10 +66,8 @@ The server test loads all fixtures before and after their migration with the mat
 
 | Workflow | Purpose |
 | --- | --- |
-| `pull-request.yml` | Checks the contribution scope and runs all checks without access to secrets |
+| `pull-request.yml` | Runs all checks without access to secrets |
 | `checks.yml` | The checks shared by pull requests and deployments |
 | `deploy.yml` | Builds and publishes the website from the default branch |
 | `minecraft-releases.yml` | Creates issues for missing transitions every day and closes resolved ones |
 | `server-validation.yml` | Runs the server test if the repository variable `MINECRAFT_EULA` is `true` |
-
-A pull request that changes a patch and other files needs the label `infrastructure`, which only maintainers can add.

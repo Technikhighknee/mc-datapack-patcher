@@ -19,6 +19,7 @@ import {
 } from '../patches/patch-collection.ts';
 import { composeOrigins, type FileChange, findChanges, type Origins } from './changes.ts';
 import { type Diagnostic, DiagnosticLog } from './diagnostics.ts';
+import { disableInactiveContent } from './inactive-files.ts';
 import {
   findInvalidCommands,
   reportCommandsThatBecameInvalid,
@@ -81,8 +82,9 @@ export function migrateDatapack(request: MigrationRequest): MigrationResult {
   const path = patches.findPath(from, to);
   if (!path) throw new DatapackError(`There is no complete migration path from ${from} to ${to}.`);
 
-  let current = files;
-  let origins: Origins = new Map([...files.keys()].map((file) => [file, file]));
+  const preparation = new DiagnosticLog();
+  const prepared = disableInactiveContent(files, path, preparation);
+  let { files: current, origins }: { files: DatapackFiles; origins: Origins } = prepared;
   const steps: StepReport[] = [];
   let hasFailed = false;
 
@@ -92,7 +94,7 @@ export function migrateDatapack(request: MigrationRequest): MigrationResult {
       continue;
     }
     onProgress?.({ patch: patch.id, completed: steps.length, total: path.length });
-    const diagnostics = new DiagnosticLog();
+    const diagnostics = steps.length === 0 ? preparation : new DiagnosticLog();
     if (steps.length === 0) checkDeclaredFormat(files, patch, diagnostics);
     const applied = applyPatch(current, patch, diagnostics, steps.length === 0);
     hasFailed = applied === undefined;

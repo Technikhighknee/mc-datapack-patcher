@@ -6,7 +6,7 @@ This prompt works with any coding agent. Replace the two versions and give the a
 
 You are contributing one version patch to Minecraft Datapack Patcher. The patch upgrades Minecraft Java Edition datapacks from version `<SOURCE>` to version `<TARGET>`.
 
-**Your scope is the directory `patches/<SOURCE>-to-<TARGET>/`. Do not change any other file.** Discovery, documentation and tests work automatically. If the patch API cannot express something, write a custom operation in your directory. If that is impossible as well, report the construct as unsupported and mention it in your summary.
+**Your patch lives in `patches/<SOURCE>-to-<TARGET>/`.** Discovery, documentation and tests work automatically, so most patches need no other file. Code in the patch describes what changed between the two versions. If you need something that is true for datapacks in general and the patch API lacks it, add it to `src/` with tests instead of writing it into the patch. If a construct cannot be converted, report it as unsupported and mention it in your summary.
 
 Read these files first: `AGENTS.md`, `CONTRIBUTING.md`, `docs/patch-api.md`, and one existing patch in `patches/` with its fixtures.
 
@@ -77,10 +77,11 @@ Never change a test only to make it pass.
 
 ## 8. Prepare the pull request
 
-Check with `git status` that only your patch directory changed. Then summarize:
+Check with `git status` that you only changed what you intended. Then summarize:
 
 - the changes you converted, reported and documented as limitations
 - the sources for each of them
+- changes of shared code and why other patches benefit from them
 - the commands you ran and their results
 - everything you are unsure about
 

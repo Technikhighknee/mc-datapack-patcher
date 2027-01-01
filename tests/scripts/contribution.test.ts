@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { classifyChanges } from '../../scripts/lib/contribution-scope.ts';
 import { parsePackFormat } from '../../scripts/lib/official-versions.ts';
 import {
   draftIssue,
@@ -7,29 +6,6 @@ import {
   transitionMarker,
   withoutIssue,
 } from '../../scripts/lib/transition-issues.ts';
-
-describe('contribution scope', () => {
-  test('accepts changes in a single patch directory', () => {
-    expect(classifyChanges(['patches/a-to-b/patch.ts', 'patches/a-to-b/fixtures/x'])).toEqual({
-      kind: 'patch',
-      patch: 'a-to-b',
-    });
-  });
-
-  test('accepts changes outside of patches', () => {
-    expect(classifyChanges(['src/a.ts', 'README.md']).kind).toBe('infrastructure');
-  });
-
-  test.each([
-    [['patches/a-to-b/patch.ts', 'README.md'], /files outside of them: README.md/],
-    [['patches/a-to-b/patch.ts', 'patches/b-to-c/patch.ts'], /several patches: a-to-b, b-to-c/],
-  ])('rejects %j', (files, problem) => {
-    expect(classifyChanges(files)).toMatchObject({
-      kind: 'mixed',
-      problem: expect.stringMatching(problem),
-    });
-  });
-});
 
 describe('issues for missing transitions', () => {
   const transition = {

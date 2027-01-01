@@ -5,7 +5,7 @@ import {
   isObject,
   replaceProperties,
 } from '../formats/data.ts';
-import { parseJson } from '../formats/json.ts';
+import { detectIndent, parseJson, stringifyJson } from '../formats/json.ts';
 import { DataSyntaxError } from '../formats/text-scanner.ts';
 import type { PackFormat } from '../patch-api/patch-definition.ts';
 import type { DatapackFiles } from './datapack-files.ts';
@@ -72,6 +72,19 @@ export function retargetMetadata(value: DataValue, from: PackFormat, to: PackFor
     const range = readRange(entry);
     if (range && includesFormat(range, from)) setFormat(entry, to, 'formats', false);
   }
+}
+
+/** Returns the metadata without the overlays in the given directories. */
+export function removeOverlays(metadata: Uint8Array, directories: readonly string[]): Uint8Array {
+  const text = new TextDecoder().decode(metadata);
+  const { value } = parseJson(text);
+  const overlays = isObject(value) && isObject(value.overlays) ? value.overlays : undefined;
+  if (overlays && Array.isArray(overlays.entries)) {
+    overlays.entries = overlays.entries.filter(
+      (entry) => !(isObject(entry) && directories.includes(String(entry.directory))),
+    );
+  }
+  return new TextEncoder().encode(`${stringifyJson(value, detectIndent(text))}\n`);
 }
 
 export function includesFormat(range: FormatRange, format: PackFormat): boolean {

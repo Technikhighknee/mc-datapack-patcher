@@ -1,0 +1,82 @@
+import { type IdsByRange, parseRanges, type RegistryData } from './registry-data.ts';
+
+/** Directories that had plural names before Minecraft 1.21. */
+const LEGACY_NAMES: Record<string, string> = {
+  advancement: 'advancements',
+  function: 'functions',
+  item_modifier: 'item_modifiers',
+  loot_table: 'loot_tables',
+  predicate: 'predicates',
+  recipe: 'recipes',
+  structure: 'structures',
+  'tags/block': 'tags/blocks',
+  'tags/entity_type': 'tags/entity_types',
+  'tags/fluid': 'tags/fluids',
+  'tags/function': 'tags/functions',
+  'tags/game_event': 'tags/game_events',
+  'tags/item': 'tags/items',
+};
+const CURRENT_NAMES = Object.fromEntries(
+  Object.entries(LEGACY_NAMES).map(([current, legacy]) => [legacy, current]),
+);
+
+/** The name of a directory since Minecraft 1.21, which identifies a registry in all versions. */
+export function currentDirectoryName(directory: string): string {
+  return CURRENT_NAMES[directory] ?? directory;
+}
+
+/** Answers what exists in one Minecraft version. Identifiers may omit the `minecraft` namespace. */
+export class Registries {
+  private readonly data: RegistryData;
+  private readonly index: number;
+  private readonly cache = new Map<string, ReadonlySet<string>>();
+
+  constructor(data: RegistryData, version: string) {
+    this.data = data;
+    this.index = data.versions.indexOf(version);
+    if (this.index < 0) throw new Error(`There is no registry data for Minecraft ${version}`);
+  }
+
+  /** Whether the game reads files in this directory of a namespace, e.g. `recipe`. */
+  readsDirectory(directory: string): boolean {
+    return this.idsOf('directories', this.data.directories).has(directory);
+  }
+
+  /** Whether any version reads files in this directory. Mods add directories of their own. */
+  isKnownDirectory(directory: string): boolean {
+    return Object.values(this.data.directories).some((names) => names.includes(directory));
+  }
+
+  /**
+   * Whether the game itself provides an entry, e.g. `('item', 'stick')` or
+   * `('tags/item', 'logs')`. Undefined if the official data does not answer this.
+   */
+  has(registry: string, id: string): boolean | undefined {
+    const name = currentDirectoryName(registry);
+    const sources = [this.data.entries[name], this.data.files[name]].filter(
+      (source) => source !== undefined,
+    );
+    const sets = sources.map((source, position) => this.idsOf(`${name}#${position}`, source));
+    if (sets.every((ids) => ids.size === 0)) return undefined;
+    if (id.includes(':') && !id.startsWith('minecraft:')) return false;
+    return sets.some((ids) => ids.has(id.replace(/^minecraft:/, '')));
+  }
+
+  /** Whether datapacks can add entries to the registry. */
+  isExtensible(registry: string): boolean {
+    const name = currentDirectoryName(registry);
+    return this.readsDirectory(name) || this.readsDirectory(LEGACY_NAMES[name] ?? name);
+  }
+
+  private idsOf(key: string, source: IdsByRange): ReadonlySet<string> {
+    let ids = this.cache.get(key);
+    if (!ids) {
+      const active = Object.entries(source).filter(([ranges]) =>
+        parseRanges(ranges).some(([first, last]) => first <= this.index && this.index <= last),
+      );
+      ids = new Set(active.flatMap(([, names]) => names));
+      this.cache.set(key, ids);
+    }
+    return ids;
+  }
+}
