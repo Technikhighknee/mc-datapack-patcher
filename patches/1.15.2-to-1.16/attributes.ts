@@ -1,14 +1,12 @@
 import {
-  type Command,
-  createIdMapper,
-  type DataObject,
-  isObject,
+  type Change,
+  type DataValue,
+  type,
   withNamespace,
   withoutDefaultNamespace,
 } from '#patch-api';
-import { dataPathIndexes } from './paths.ts';
 
-const RENAMED = {
+const RENAMED: Record<string, string> = {
   'generic.maxHealth': 'generic.max_health',
   'generic.followRange': 'generic.follow_range',
   'generic.knockbackResistance': 'generic.knockback_resistance',
@@ -24,47 +22,34 @@ const RENAMED = {
 
 const ATTRIBUTES = [...Object.values(RENAMED), 'generic.armor', 'generic.luck'];
 
-const renameAttribute = createIdMapper(RENAMED);
+const rename = (name: DataValue): DataValue =>
+  typeof name === 'string' ? (RENAMED[name] ?? name) : name;
 
 /**
  * Entities store attributes with their namespace, so data conditions only match names that
  * include it.
  */
-function entityAttribute(name: string): string {
-  const id = renameAttribute(name) ?? name;
-  return ATTRIBUTES.includes(withoutDefaultNamespace(id)) ? withNamespace(id) : id;
+function renameOfEntity(name: DataValue): DataValue {
+  const id = rename(name);
+  const isKnown = typeof id === 'string' && ATTRIBUTES.includes(withoutDefaultNamespace(id));
+  return isKnown ? withNamespace(id) : id;
 }
 
-export function convertAttributeData(compound: DataObject): void {
-  const { AttributeName, Attributes, Name, Base } = compound;
-  if (typeof AttributeName === 'string') {
-    compound.AttributeName = renameAttribute(AttributeName) ?? AttributeName;
-  }
-  if (typeof Name === 'string' && Base !== undefined) compound.Name = entityAttribute(Name);
-  for (const attribute of Array.isArray(Attributes) ? Attributes : []) {
-    if (isObject(attribute) && typeof attribute.Name === 'string') {
-      attribute.Name = entityAttribute(attribute.Name);
-    }
-  }
-}
-
-/** Converts paths such as `Attributes[{Name:"generic.maxHealth"}].Base`. */
-export function convertAttributePaths(command: Command): void {
-  for (const index of dataPathIndexes(command)) {
-    command.args[index] = command.args[index]!.replace(
-      /\b((?:Name|AttributeName)\s*:\s*["']?)([a-z]+\.[a-zA-Z]+)/g,
-      (_, prefix: string, name: string) =>
-        prefix +
-        (prefix.startsWith('Attribute') ? (renameAttribute(name) ?? name) : entityAttribute(name)),
-    );
-  }
-}
-
-export function convertSetAttributes(lootFunction: DataObject): void {
-  const { modifiers } = lootFunction;
-  for (const modifier of Array.isArray(modifiers) ? modifiers : []) {
-    if (isObject(modifier) && typeof modifier.attribute === 'string') {
-      modifier.attribute = renameAttribute(modifier.attribute) ?? modifier.attribute;
-    }
-  }
-}
+export const attributeChanges: Change[] = [
+  {
+    title: 'The attributes of entities were renamed',
+    at: type('Attribute'),
+    values: { Name: { convert: renameOfEntity } },
+    mentions: [...Object.keys(RENAMED), ...ATTRIBUTES],
+  },
+  {
+    title: 'The attributes of items were renamed',
+    at: type('AttributeModifier'),
+    values: { AttributeName: { convert: rename } },
+  },
+  {
+    title: 'The attributes of `set_attributes` were renamed',
+    at: type('AttributeModifier'),
+    values: { attribute: { convert: rename } },
+  },
+];

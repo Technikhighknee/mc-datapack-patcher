@@ -13,6 +13,7 @@ import { stringifySnbt } from '../../formats/snbt.ts';
 import { currentDirectoryName, directoryNames } from '../../minecraft/registries.ts';
 import type { DataPlace, DataSchema, TypedValue } from '../../minecraft/schema/data-schema.ts';
 import { schemaOf } from '../../minecraft/schema/official-schema.ts';
+import { compareVersions } from '../../minecraft/versions.ts';
 import {
   type BracketEntry,
   parseEmbeddedData,
@@ -78,6 +79,11 @@ export interface Usage {
   onLoss?(): void;
   /** Called when it is unknown whether a change applies. Otherwise, this is unsupported. */
   onDoubt?(message: string): void;
+  /**
+   * Checks a loot condition in addition to the remaining data, for what the data of an entity no
+   * longer tells. Undefined where this is impossible, e.g. in data paths.
+   */
+  checkInstead?: ((condition: DataObject) => void) | undefined;
   /** Whether the changed object certainly has a type, e.g. `ArmorStand`. */
   isA?(type: string): boolean;
   /** The objects around the data with the names of their types, innermost last. */
@@ -1068,12 +1074,18 @@ export class TypedEditor {
         return [edited === value ? entry : { ...entry, value: negation + edited }];
       }
       if (key !== 'nbt') return [entry];
+      const checks: string[] = [];
       const result = this.editEntity(typed?.value.trim(), value, place, {
         ...usage,
         isPattern: true,
+        checkInstead: (condition) => checks.push(usage.createPredicate('entity', condition)),
       });
-      if (result.id === typed?.value.trim()) {
-        const { text, predicates } = this.extractEntryTests(result.text, place, usage);
+      const isRenamed =
+        typed && result.id === this.editId('entity_type', typed.value.trim(), usage);
+      if (result.id === typed?.value.trim() || isRenamed) {
+        const rest = this.extractEntryTests(result.text, place, usage);
+        const text = checks.length > 0 && result.isEmpty ? '' : rest.text;
+        const predicates = [...rest.predicates, ...checks];
         if (predicates.length === 0) return [{ ...entry, value: negation + text }];
         if (!negation.includes('!')) {
           return [
@@ -1095,9 +1107,7 @@ export class TypedEditor {
           ...predicates.map((name) => ({ condition: 'minecraft:reference', name })),
         ];
         const predicate =
-          terms.length === 1
-            ? predicates[0]!
-            : usage.createPredicate('all', { condition: 'minecraft:all_of', terms });
+          terms.length === 1 ? predicates[0]! : usage.createPredicate('all', this.allOf(terms));
         return [{ ...entry, key: 'predicate', value: `!${predicate}` }];
       }
       if (!negation.includes('!')) {
@@ -1201,6 +1211,12 @@ export class TypedEditor {
         return isCriterion ? match : start + this.editId('advancement', id, usage);
       },
     );
+  }
+
+  /** Lists of conditions are older than `all_of`. */
+  private allOf(terms: DataObject[]): DataValue {
+    const isNew = compareVersions(this.context.versions.to, '1.20') >= 0;
+    return isNew ? { condition: 'minecraft:all_of', terms } : terms;
   }
 
   private editEntityType(type: string, usage: Usage): string {

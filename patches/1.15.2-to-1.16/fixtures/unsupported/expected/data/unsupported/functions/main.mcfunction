@@ -1,10 +1,8 @@
-execute store result score @s x run data get entity @s UUIDMost
-execute store result score @s x run data get entity @s Dimension
-data modify entity @s Anger set value 100s
-data get entity @s Leash.UUIDLeast
-execute as @e[type=zombie,nbt={Dimension:-1}] run say hi
-summon wolf ~ ~ ~ {Angry:1b}
+execute as @e[nbt={Passengers:[{Dimension:-1}]}] run say hi
+execute store result entity @s UUID long 1 run scoreboard players get @s x
+data get entity @e[type=wolf,limit=1] AngerTime
+execute as @e[type=wolf,nbt={AngerTime:1b}] run say angry
 summon wolf ~ ~ ~ {OwnerUUID:"Notch"}
 kill @e[nbt={UUIDMost:1L}]
-execute if block ~ ~ ~ cobblestone_wall[north=true] run say connected
-advancement grant @s only minecraft:husbandry/break_diamond_hoe
+kill @e[type=wolf,nbt={OwnerUUID:""}]
+fill ~ ~ ~ ~ ~ ~ stone replace cobblestone_wall[north=true]

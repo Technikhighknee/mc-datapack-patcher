@@ -1,5 +1,0 @@
-{
-  "criteria": {
-    "honey": { "trigger": "minecraft:safely_harvest_honey" }
-  }
-}

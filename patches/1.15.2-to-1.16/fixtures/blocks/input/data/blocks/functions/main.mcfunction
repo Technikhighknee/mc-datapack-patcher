@@ -6,3 +6,5 @@ setblock 0 64 0 oak_fence[north=true]
 setblock 0 64 0 wall_torch[facing=north]
 summon falling_block ~ ~ ~ {BlockState:{Name:"minecraft:granite_wall",Properties:{north:"true",up:"true",east:"false"}},Time:1}
 execute if block 0 64 0 cobblestone_wall[up=true] run say wall
+execute if block ~ ~ ~ cobblestone_wall[north=true,up=true] run say connected
+execute unless block ~ ~ ~ cobblestone_wall[north=true] if block ~ ~-1 ~ #walls[east=true,west=true] run say connected

@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/dimensions/predicates/nether.json",
+    "message": "Only players store their `Dimension` now, so this predicate no longer matches other entities. Check the `dimension` of their `location` instead."
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "condition": "minecraft:location_check",
+  "predicate": {
+    "block": {
+      "block": "minecraft:brick_wall",
+      "state": {
+        "north": {
+          "min": "low"
+        }
+      }
+    }
+  }
+}

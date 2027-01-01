@@ -203,6 +203,23 @@ const CORRECTIONS: Correction[] = [
       });
     },
   },
+  {
+    type: '::java::world::entity::EntityBase',
+    evidence:
+      'Every entity has an `id`, which `/data get entity` shows. Before 1.16, every entity also stored the number of its `Dimension` (`Entity.saveWithoutId` in the official server of 1.15.2).',
+    correct: (type) => {
+      addField(type, { key: 'id', type: { kind: 'string', registry: 'entity_type' } });
+      addField(type, { key: 'Dimension', until: '1.16', type: { kind: 'number', size: 'int' } });
+    },
+  },
+  {
+    type: '::java::world::block::jigsaw::Jigsaw',
+    evidence:
+      'The name of this property has a typing error in the official server of 1.15.2 (`JigsawBlockEntity`).',
+    correct: (type) => {
+      (fieldOf(type, 'attachment_type') as { key: string }).key = 'attachement_type';
+    },
+  },
 ];
 
 export function correctSchema(data: SchemaData): SchemaData {
@@ -237,12 +254,15 @@ function argumentOf(type: SchemaType): SchemaType {
 }
 
 function addItem(type: SchemaType, key: string, until: string): void {
-  (type as { fields: SchemaField[] }).fields.push({
+  addField(type, {
     key,
     until,
     type: { kind: 'reference', path: '::java::world::item::ItemStack' },
-    optional: true,
   });
+}
+
+function addField(type: SchemaType, field: KeyedField): void {
+  (type as { fields: SchemaField[] }).fields.push({ ...field, optional: true });
 }
 
 function removeMinimum(type: SchemaType): void {

@@ -1,0 +1,12 @@
+{
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": {
+    "type": "minecraft:enderman",
+    "nbt": "{OnGround:1b}",
+    "location": {
+      "biome": "minecraft:the_end",
+      "dimension": "minecraft:the_end"
+    }
+  }
+}

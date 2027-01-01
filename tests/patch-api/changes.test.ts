@@ -1198,3 +1198,35 @@ test.each([
   const other = { ...change, at: argument('particle') };
   expect(migrateCommand(other, command).command).toBe(command);
 });
+
+describe('data that a condition replaces', () => {
+  const change = {
+    at: type('EntityBase'),
+    update: (data: DataObject, { checkInstead, isPattern }: Usage) => {
+      if (!isPattern || !checkInstead || data.Air === undefined) return;
+      delete data.Air;
+      checkInstead({ condition: 'minecraft:killed_by_player' });
+    },
+    mentions: ['Air'],
+  };
+  const versions = ['1.15.2', '1.16'];
+
+  test.each([
+    ['{Air:0s}', /^kill @e\[predicate=datapack_patcher:entity_\w+\]$/],
+    [
+      '{Air:0s,OnGround:1b}',
+      /^kill @e\[nbt=\{OnGround:1b\},predicate=datapack_patcher:entity_\w+\]$/,
+    ],
+    ['!{Air:0s}', /^kill @e\[predicate=!datapack_patcher:entity_\w+\]$/],
+    ['!{Air:0s,OnGround:1b}', /^kill @e\[predicate=!datapack_patcher:all_\w+\]$/],
+  ])('selectors with %s', (nbt, expected) => {
+    expect(migrateCommand(change, `kill @e[nbt=${nbt}]`, versions).command).toMatch(expected);
+  });
+});
+
+test('a type and the data of a selector can change together', () => {
+  const change = { at: reference('entity_type'), rename: { pig: 'hog' } };
+  const { command, messages } = migrateCommand(change, 'kill @e[type=pig,nbt=!{OnGround:1b}]');
+  expect(command).toBe('kill @e[type=hog,nbt=!{OnGround:1b}]');
+  expect(messages).toEqual([]);
+});

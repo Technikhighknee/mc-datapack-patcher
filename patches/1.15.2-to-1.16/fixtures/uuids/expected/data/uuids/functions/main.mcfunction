@@ -14,3 +14,14 @@ give @s player_head{SkullOwner:"Notch"}
 setblock ~ ~ ~ player_head{SkullOwner:{Id:[I;-132296786,2112623056,-1486552928,-920753162],Name:"Notch"}}
 data merge block ~ ~ ~ {SkullOwner:{Name:"Notch"}}
 data merge entity @s {Owner:[I;1,2,3,4]}
+execute store result score @s uuid run data get entity @s UUID[0] 1
+execute store result score @s uuid run data get entity @s Leash.UUID[2] 4294967296
+data modify entity @e[type=arrow,limit=1] Owner set from entity @s UUID
+data modify entity @e[type=arrow,limit=1] Owner set from entity @s UUID
+data modify entity @e[type=snowball,limit=1] Owner set from entity @s UUID
+data modify entity @e[type=wolf,limit=1] Owner set from entity @e[type=cat,limit=1] Owner
+execute as @e[type=wolf] if data entity @s Owner run say tame
+execute as @e[type=wolf] unless data entity @s Owner at @s run say wild
+summon pig ~ ~ ~ {Leash:{UUID:[I;0,1,0,2]}}
+summon shulker_bullet ~ ~ ~ {Owner:[I;0,1,0,2],Target:[I;0,1,0,2]}
+summon villager ~ ~ ~ {Gossips:[{Type:"trading",Value:10,Target:[I;0,1,0,2]}]}

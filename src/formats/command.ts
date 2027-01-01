@@ -72,8 +72,10 @@ export function parseCommandLine(line: string, grammars: readonly CommandGrammar
   return { prefix, commands, suffix };
 }
 
+/** Commands without a name disappear, for example because the one before replaces them. */
 export function renderCommandLine(line: CommandLine): string {
-  return line.prefix + line.commands.join(' ') + line.suffix;
+  const commands = line.commands.filter(({ name }) => name !== '');
+  return line.prefix + commands.join(' ') + line.suffix;
 }
 
 /** The command text of a line without indentation, markers and trailing spaces. */
