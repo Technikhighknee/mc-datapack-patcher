@@ -81,7 +81,8 @@ export function commandBody(line: string): string {
   return splitLine(line).body;
 }
 
-function splitLine(line: string): { prefix: string; body: string; suffix: string } {
+/** Separates the command text from indentation, markers and trailing spaces. */
+export function splitLine(line: string): { prefix: string; body: string; suffix: string } {
   const prefix = /^\s*[$/]?/.exec(line)![0];
   const body = line.slice(prefix.length).trimEnd();
   return { prefix, body, suffix: line.slice(prefix.length + body.length) };

@@ -1,36 +1,16 @@
 import {
+  applyChanges,
+  component,
   customOperation,
   definePatch,
-  isObject,
-  isSameId,
-  mapEmbeddedData,
-  moveResources,
-  renameIdentifiers,
-  reportCommands,
-  reportObjects,
-  updateCommands,
-  updateItemComponent,
-  updateJson,
-  updateObjects,
+  entity,
+  reference,
+  type,
 } from '#patch-api';
-import {
-  convertCloudCommand,
-  convertCloudPattern,
-  convertNestedCloud,
-} from './area-effect-clouds.ts';
-import { keepClouds, keepCloudsOfDimension } from './clouds.ts';
-import {
-  ADVANCEMENTS,
-  renameTagInCommand,
-  renameTagInData,
-  SAND_SOUND_TAG,
-  SOUND_PROPERTIES,
-  SOUNDS,
-} from './renamed-ids.ts';
+import { keepPotionColor } from './area-effect-clouds.ts';
+import { keepClouds } from './clouds.ts';
+import { ADVANCEMENTS, SOUNDS } from './renamed-ids.ts';
 import { removeJsonComments } from './strict-json.ts';
-
-const REMOVED_SOUND = 'entity.puffer_fish.ambient';
-const REMOVED_SOUND_MESSAGE = `The sound event \`${REMOVED_SOUND}\` was removed. It was silent, so you can remove this reference.`;
 
 export default definePatch({
   summary:
@@ -56,85 +36,50 @@ export default definePatch({
   operations: [
     customOperation('Remove comments from JSON files', removeJsonComments),
 
-    updateJson({
-      title: 'Add `cloud_height` to dimension types with overworld effects',
-      in: 'dimension_type',
-      update: keepClouds,
-    }),
-    updateObjects({
-      title: 'Add `cloud_height` to dimension types inside of dimensions',
-      in: ['dimension', 'worldgen/world_preset'],
-      update: keepCloudsOfDimension,
-    }),
-
-    renameIdentifiers({
-      registry: 'sound event',
-      ids: SOUNDS,
-      properties: SOUND_PROPERTIES,
-      commandArguments: { playsound: 0, stopsound: 2 },
-    }),
-    reportCommands({
-      pattern: /(?<![a-z0-9_./-])entity\.puffer_fish\.ambient(?![a-z0-9_./-])/,
-      message: REMOVED_SOUND_MESSAGE,
-    }),
-    reportObjects({
-      in: undefined,
-      where: (object) => SOUND_PROPERTIES.some((name) => isSameId(object[name], REMOVED_SOUND)),
-      message: REMOVED_SOUND_MESSAGE,
-    }),
-
-    moveResources('tags/block', {
-      [`minecraft:${SAND_SOUND_TAG.from}`]: `minecraft:${SAND_SOUND_TAG.to}`,
-    }),
-    updateJson({
-      title: `Rename the block tag \`${SAND_SOUND_TAG.from}\` to \`${SAND_SOUND_TAG.to}\``,
-      in: undefined,
-      update: renameTagInData,
-    }),
-    updateCommands({
-      title: `Rename the block tag \`${SAND_SOUND_TAG.from}\` in commands`,
-      update: renameTagInCommand,
-    }),
-
-    moveResources('advancement', ADVANCEMENTS),
-    renameIdentifiers({
-      registry: 'advancement',
-      ids: ADVANCEMENTS,
-      properties: ['parent'],
-      in: 'advancement',
-      commandArguments: { advancement: 3 },
-    }),
-
-    updateCommands({
-      title: 'Rename `Particle` of area effect clouds to `custom_particle`',
-      update: convertCloudCommand,
-    }),
-    updateObjects({
-      title: 'Rename `Particle` of area effect clouds in JSON files',
-      in: undefined,
-      update: convertNestedCloud,
-    }),
-    updateObjects({
-      title: 'Rename `Particle` of area effect clouds in entity predicates',
-      in: ['advancement', 'predicate', 'loot_table', 'item_modifier', 'enchantment'],
-      update: (predicate, { report }) => {
-        if (typeof predicate.nbt !== 'string') return;
-        predicate.nbt = mapEmbeddedData(predicate.nbt, (data) => {
-          if (isObject(data)) convertCloudPattern(data, report);
-          return data;
-        });
+    applyChanges([
+      {
+        title: 'Dimension types with overworld effects need `cloud_height` to show clouds',
+        at: type('DimensionType'),
+        update: keepClouds,
       },
-    }),
-
-    updateItemComponent({
-      title: 'Report inline variants in the `painting/variant` component',
-      component: 'painting/variant',
-      update: (components, report) => {
-        if (!isObject(components.get('painting/variant'))) return;
-        report.unsupported(
-          'The `painting/variant` component no longer accepts an inline painting. Move it to a file in `data/<namespace>/painting_variant/` and use its id here.',
-        );
+      {
+        title: 'Area effect clouds store their particle in `custom_particle`',
+        at: entity('area_effect_cloud'),
+        update: keepPotionColor,
+        rename: { Particle: 'custom_particle' },
+        noteForPaths:
+          'The field `Particle` of area effect clouds was renamed to `custom_particle`. It only exists if the particle was set explicitly, and its color now replaces the potion color. Check this command.',
       },
-    }),
+      {
+        title: 'Some sounds were renamed or removed',
+        at: reference('sound_event'),
+        rename: SOUNDS,
+        removed: {
+          'entity.puffer_fish.ambient':
+            'The sound event `entity.puffer_fish.ambient` was removed. It was silent, so you can remove this reference.',
+        },
+      },
+      {
+        title: 'The block tag for the sounds of desert sand was renamed',
+        at: reference('tags/block'),
+        rename: {
+          plays_ambient_desert_block_sounds: 'triggers_ambient_desert_sand_block_sounds',
+        },
+      },
+      {
+        title: 'Recipe advancements for dyed beds and carpets moved to `decorations`',
+        at: reference('advancement'),
+        rename: ADVANCEMENTS,
+      },
+      {
+        title: 'The `painting/variant` component only accepts the id of a painting',
+        at: component('painting/variant'),
+        update: (_painting, { report }) => {
+          report.unsupported(
+            'The `painting/variant` component no longer accepts an inline painting. Move it to a file in `data/<namespace>/painting_variant/` and use its id here.',
+          );
+        },
+      },
+    ]),
   ],
 });

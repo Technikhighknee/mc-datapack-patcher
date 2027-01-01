@@ -3,12 +3,21 @@ import type {
   SchemaField,
   SchemaIndex,
   SchemaType,
+  StringContent,
 } from '../../src/minecraft/schema/schema-types.ts';
 
 // The names follow the format of `symbols.json` in the `generated` branch of vanilla-mcdoc.
 // biome-ignore lint/suspicious/noExplicitAny: an external format that is only read here
 type Raw = any;
 
+const STRING_FORMATS: Record<string, StringContent['format']> = {
+  command: 'command',
+  nbt: 'snbt',
+  nbt_path: 'data-path',
+  text_component: 'text-component',
+  entity: 'selector',
+  score_holder: 'selector',
+};
 const NUMBERS = new Set(['byte', 'short', 'int', 'long', 'float', 'double']);
 const ARRAYS = new Set(['byte_array', 'int_array', 'long_array']);
 /** Everything about resource packs and the client does not concern datapacks. */
@@ -108,7 +117,10 @@ function compileAttributes(attributes: Raw[] = []): Partial<SchemaType> {
   const literal = (value: Raw) => value?.value?.value;
   for (const { name, value } of attributes) {
     if (name === 'since' || name === 'until') result[name as 'since'] = literal(value);
-    if (name === 'command') result.isCommand = true;
+    if (name in STRING_FORMATS) {
+      const type = (name === 'nbt' || name === 'nbt_path') && value && compileType(value);
+      result.holds = { format: STRING_FORMATS[name]!, ...(type && { type }) };
+    }
     if (name === 'id') {
       result.registry =
         (value?.kind === 'tree' ? literal(value.values.registry) : literal(value)) ?? '';

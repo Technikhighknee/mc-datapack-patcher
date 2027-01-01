@@ -37,6 +37,8 @@ export interface ResourceFile {
  * matching overlay directories.
  */
 export interface PatchContext {
+  /** The Minecraft versions before and after the patch. */
+  readonly versions: { from: string; to: string };
   /** The data pack format of the version that this patch starts from. */
   readonly sourceFormat: PackFormat;
   /** The command grammars of the source and the target version, if they are known. */

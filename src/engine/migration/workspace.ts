@@ -39,6 +39,7 @@ interface WorkspaceOptions {
   files: DatapackFiles;
   /** Directories of the overlays that are active for the source version. */
   overlays: string[];
+  versions: { from: string; to: string };
   sourceFormat: PackFormat;
   grammars: readonly CommandGrammar[];
   diagnostics: DiagnosticLog;
@@ -51,11 +52,20 @@ interface WorkspaceOptions {
 export class Workspace implements PatchContext {
   private readonly files: Map<string, WorkingFile>;
   private readonly roots: string[];
+  readonly versions: { from: string; to: string };
   readonly sourceFormat: PackFormat;
   readonly grammars: readonly CommandGrammar[];
   private readonly diagnostics: DiagnosticLog;
 
-  constructor({ files, overlays, sourceFormat, grammars, diagnostics }: WorkspaceOptions) {
+  constructor({
+    files,
+    overlays,
+    versions,
+    sourceFormat,
+    grammars,
+    diagnostics,
+  }: WorkspaceOptions) {
+    this.versions = versions;
     this.sourceFormat = sourceFormat;
     this.grammars = grammars;
     this.files = new Map(

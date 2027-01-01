@@ -2,6 +2,7 @@ import { useEffect } from 'preact/hooks';
 import releases from '../../../generated/minecraft-releases.json';
 import { formatPackFormat, type Patch, pathCompatibility } from '../../engine/index.ts';
 import { findGapsToLatest, findMissingTransitions } from '../../engine/patches/coverage.ts';
+import { describeChanges } from '../../patch-api/patch-definition.ts';
 import { patches } from '../patches.ts';
 import { CONTRIBUTING_URL, patchSourceUrl } from '../project-links.ts';
 import { CompatibilityBadge } from './CompatibilityBadge.tsx';
@@ -144,7 +145,7 @@ function PatchDocumentation({ patch }: { patch: Patch }) {
           <strong>Why nothing has to change:</strong> <RichText text={patch.evidence} />
         </p>
       )}
-      <TextList title="What it does" items={patch.operations.map(({ title }) => title)} />
+      <TextList title="What it does" items={describeChanges(patch)} />
       <TextList title="Known limitations" items={patch.limitations} />
       <h4>Sources</h4>
       <ul>

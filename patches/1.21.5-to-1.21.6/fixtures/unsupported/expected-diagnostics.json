@@ -6,18 +6,8 @@
   },
   {
     "severity": "unsupported",
-    "file": "data/unsupported/loot_table/unquoted.json",
-    "message": "Invalid JSON"
-  },
-  {
-    "severity": "unsupported",
     "file": "data/unsupported/function/main.mcfunction",
     "line": 1,
-    "message": "was silent"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/recipe/painting.json",
     "message": "was silent"
   },
   {
@@ -28,13 +18,23 @@
   },
   {
     "severity": "unsupported",
+    "file": "data/unsupported/function/main.mcfunction",
+    "line": 4,
+    "message": "no longer accepts an inline painting"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/loot_table/unquoted.json",
+    "message": "Invalid JSON"
+  },
+  {
+    "severity": "unsupported",
     "file": "data/unsupported/recipe/painting.json",
     "message": "no longer accepts an inline painting"
   },
   {
     "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 4,
-    "message": "no longer accepts an inline painting"
+    "file": "data/unsupported/recipe/painting.json",
+    "message": "was silent"
   }
 ]

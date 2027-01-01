@@ -166,6 +166,7 @@ function applyPatch(
   const workspace = new Workspace({
     files,
     overlays: active.map((overlay) => overlay.directory),
+    versions: { from: patch.from, to: patch.to },
     sourceFormat: patch.packFormat.from,
     grammars: [source, target].filter((grammar) => grammar !== undefined),
     diagnostics,

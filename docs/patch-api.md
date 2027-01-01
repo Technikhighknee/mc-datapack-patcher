@@ -2,6 +2,7 @@
 
 Patches import everything from `#patch-api`. They must not import the engine or other patches.
 
+- [Describe changes](#describe-changes)
 - [Choose an operation](#choose-an-operation)
 - [Files](#files)
 - [JSON](#json)
@@ -12,7 +13,47 @@ Patches import everything from `#patch-api`. They must not import the engine or 
 - [Custom operations](#custom-operations)
 - [Values](#values)
 
+## Describe changes
+
+State what changed in Minecraft, and the shared code finds every place where a datapack uses it. This is the preferred way to write a patch.
+
+```ts
+applyChanges([
+  {
+    title: 'Area effect clouds store their particle in `custom_particle`',
+    at: entity('area_effect_cloud'),
+    rename: { Particle: 'custom_particle' },
+  },
+  {
+    title: 'Some sounds were renamed',
+    at: reference('sound_event'),
+    rename: { 'block.sand.wind': 'block.dry_grass.ambient' },
+  },
+]);
+```
+
+The first change is applied to `summon`, `data`, selectors, passengers, spawn eggs, predicates, data paths, text components and commands inside of them. Data of the author, such as `custom_data` and storages, stays the same.
+
+| `at` | Meaning |
+| --- | --- |
+| `entity('creeper')` | The data of an entity |
+| `component('food')` | The value of an item component |
+| `type('DimensionType')` | Any other object, by its name in [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc) |
+| `reference('sound_event')` | Identifiers of a registry. Use `tags/block` for tags |
+
+| Property | Meaning |
+| --- | --- |
+| `rename` | New names of properties or identifiers. Files that replace a renamed entry of the game move with it |
+| `removed` | Identifiers without a replacement, with advice for the author |
+| `update` | Changes an object in any other way. `isPattern` tells that it is only compared, as in `@e[nbt={...}]` |
+| `noteForPaths` | A warning for commands that use a renamed property on its own |
+
+All changes describe the **source** version and are applied together, from the inside to the outside. Some commands do not tell what they belong to, such as `data merge entity @s {...}`. Then the properties decide: only area effect clouds have a `Particle`. If several entities are possible and not all of them changed, the author gets a report instead of a guess.
+
 ## Choose an operation
+
+Use these operations for everything that is not a change of data or identifiers.
+
 
 | Change in Minecraft | Operation |
 | --- | --- |

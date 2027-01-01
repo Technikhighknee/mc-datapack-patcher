@@ -1,16 +1,29 @@
 import { type DataObject, type DataValue, isObject, Literal } from '../../formats/data.ts';
-import type { SchemaData, SchemaField, SchemaIndex, SchemaType } from './schema-types.ts';
+import type {
+  SchemaData,
+  SchemaField,
+  SchemaIndex,
+  SchemaType,
+  StringContent,
+} from './schema-types.ts';
 
 /** What the schema knows about a value and everything inside it. */
 export interface TypedValue {
   value: DataValue;
-  /** Names of the types that describe this value, e.g. `ItemStack`, from outer to inner. */
+  /**
+   * Names of the types that describe this value, from outer to inner: types of the schema, e.g.
+   * `ItemStack`, and entries of tables, e.g. `entity/zombie`.
+   */
   types: readonly string[];
+  /** The types of every possibility, if the data does not tell which one it is. */
+  alternatives?: readonly (readonly string[])[];
   /** The registry that this string refers to, e.g. `item` or `attribute`. */
   registry?: string;
   /** Whether the string can name a tag. See {@link SchemaType}. */
   tags?: SchemaType['tags'];
-  isCommand?: boolean;
+  holds?: { format: StringContent['format']; place?: DataPlace };
+  /** The registries that the keys of this object refer to. */
+  keyRegistries?: ReadonlyMap<string, string>;
   /**
    * Whether the game does not define this value: custom data, or properties it does not know.
    * They belong to the author of the datapack and must not be changed by their name.
@@ -25,6 +38,12 @@ export interface SchemaProblem {
   message: string;
 }
 
+/** Where data is located: its type, and what is known about the data around it. */
+export interface DataPlace {
+  type: SchemaType;
+  scope: Scope;
+}
+
 interface Match {
   typed: TypedValue;
   problems: SchemaProblem[];
@@ -37,7 +56,9 @@ interface Scope {
   /** The objects that contain the value, innermost last. */
   objects: readonly DataObject[];
   key?: string;
-  parameters: ReadonlyMap<string, { type: SchemaType; scope: Scope }>;
+  parameters: ReadonlyMap<string, DataPlace>;
+  /** Whether the surrounding data is unknown, so types that depend on it can be any of them. */
+  isPartial?: boolean;
 }
 
 interface Resolved {
@@ -45,7 +66,7 @@ interface Resolved {
   scope: Scope;
   names: readonly string[];
   /** Properties of references, such as the registry, apply to the type they refer to. */
-  inherited: Pick<SchemaType, 'registry' | 'tags' | 'isCommand'>;
+  inherited: Pick<TypedValue, 'registry' | 'tags' | 'holds'>;
 }
 
 const WRONG_KIND = 100;
@@ -94,6 +115,102 @@ export class DataSchema {
     return { typed, problems: isDescribed ? problems : [] };
   }
 
+  /** Like {@link check} for data that is located anywhere. */
+  describe(value: DataValue, { type, scope }: DataPlace): TypedValue {
+    return this.match(value, type, scope, 0).typed;
+  }
+
+  /** The content of the files in a directory, e.g. `loot_table`. */
+  placeOfFile(directory: string): DataPlace {
+    return { type: this.entry('minecraft:resource', directory), scope: ROOT };
+  }
+
+  /** The data of an entry in a table, e.g. of an entity. Without a key, it can be any entry. */
+  placeOf(table: string, key = '%fallback'): DataPlace {
+    return { type: this.entry(table, key), scope: { ...ROOT, isPartial: true } };
+  }
+
+  placeOfType(path: string): DataPlace {
+    return { type: this.type(path), scope: { ...ROOT, isPartial: true } };
+  }
+
+  /** One place for data that can belong to any of several places. */
+  anyOf(places: readonly DataPlace[]): DataPlace | undefined {
+    const [first] = places;
+    if (!first || places.length === 1) return first;
+    return { ...first, type: { kind: 'union', members: places.map(({ type }) => type) } };
+  }
+
+  /**
+   * Follows one step of a data path. Only objects that have the property are possible, so a
+   * property can reveal what an unknown object is.
+   */
+  follow(
+    places: readonly DataPlace[],
+    step: string | number,
+  ): { owners: (readonly string[])[]; places: DataPlace[] } {
+    if (typeof step === 'number') {
+      const lists = places.flatMap(({ type, scope }) => this.resolve(type, scope));
+      const items = lists.flatMap(({ type, scope }) =>
+        type.kind === 'list'
+          ? [{ type: type.item, scope }]
+          : type.kind === 'tuple'
+            ? type.items.map((item) => ({ type: item, scope }))
+            : [],
+      );
+      return { owners: [], places: distinctPlaces(items) };
+    }
+    const owners = this.structsAt(places).filter(({ fields }) => fields.has(step));
+    return {
+      owners: owners.map(({ names }) => names),
+      places: distinctPlaces(
+        owners.map(({ fields }) => {
+          const { type, scope } = fields.get(step)!;
+          return { type, scope: { ...scope, key: step } };
+        }),
+      ),
+    };
+  }
+
+  private readonly structs = new Map<SchemaType, KnownStruct[]>();
+
+  /** All objects that are possible at a place, with the properties they can have. */
+  private structsAt(places: readonly DataPlace[], value: DataObject = {}): KnownStruct[] {
+    return places.flatMap(({ type, scope }) => {
+      const isGlobal = type.kind === 'dispatcher' && type.indices[0] === '%fallback';
+      const key = isGlobal ? this.globalKey(type) : type;
+      const known = isGlobal ? this.structs.get(key) : undefined;
+      if (known) return known;
+      const structs = this.resolve(type, scope).flatMap((resolved) => {
+        if (resolved.type.kind !== 'struct') return [];
+        const { fields } = resolved.type;
+        const inner = { ...resolved.scope, objects: [...resolved.scope.objects, value] };
+        // For example `{id, ...data of the entity}` is a different object for every entity.
+        const variable = fields.find(
+          (field) => 'spread' in field && this.resolve(field.spread, inner).length > 1,
+        );
+        const variants = variable && 'spread' in variable && this.resolve(variable.spread, inner);
+        return (variants || [undefined]).map((variant) => {
+          const names = new Set(resolved.names);
+          const choice = variable && variant && { field: variable, variant };
+          const { named } = this.collectFields(fields, inner, names, choice);
+          return { names: [...names], fields: named };
+        });
+      });
+      if (isGlobal) this.structs.set(key, structs);
+      return structs;
+    });
+  }
+
+  private readonly globalTypes = new Map<string, SchemaType>();
+
+  /** Equal types are different objects, so the first one represents all of them. */
+  private globalKey(type: SchemaType & { kind: 'dispatcher' }): SchemaType {
+    const key = this.globalTypes.get(type.table) ?? type;
+    this.globalTypes.set(type.table, key);
+    return key;
+  }
+
   private isActive({ since, until }: { since?: string; until?: string }): boolean {
     return (
       (since === undefined || compareVersions(this.version, parseVersion(since)) >= 0) &&
@@ -103,6 +220,10 @@ export class DataSchema {
 
   private match(value: DataValue, type: SchemaType, scope: Scope, depth: number): Match {
     if (depth > MAX_DEPTH) return accept(value, [], true);
+    if (scope.isPartial && isObject(value)) {
+      const match = this.matchPartial(value, type, scope, depth);
+      if (match) return match;
+    }
     const candidates = this.resolve(type, scope);
     if (candidates.length === 0) return accept(value, [], true);
     let best: Match | undefined;
@@ -112,6 +233,32 @@ export class DataSchema {
       if (best.cost === 0) break;
     }
     return best!;
+  }
+
+  /**
+   * Describes an object that leaves open what it belongs to, such as an entity without `id`. Only
+   * the objects that have all of its properties are possible.
+   */
+  private matchPartial(
+    value: DataObject,
+    type: SchemaType,
+    scope: Scope,
+    depth: number,
+  ): Match | undefined {
+    const structs = this.structsAt([{ type, scope }], value);
+    if (structs.length < 2) return undefined;
+    const keys = Object.keys(value).filter((key) => value[key] !== undefined);
+    const possible = structs.filter(({ fields }) => keys.every((key) => fields.has(key)));
+    if (possible.length === 0) return undefined;
+    const children = keys.map((key): [string, Match] => {
+      const fields = possible.map((struct) => struct.fields.get(key)!);
+      const members = distinct(fields.map((field) => field.type));
+      const inner = { ...fields[0]!.scope, key };
+      return [key, this.match(value[key]!, { kind: 'union', members }, inner, depth + 1)];
+    });
+    const match = this.combine(value, [], children);
+    match.typed.alternatives = possible.map(({ names }) => names);
+    return match;
   }
 
   /** Follows references, selects table entries and expands unions into all active alternatives. */
@@ -125,7 +272,14 @@ export class DataSchema {
     const attributes = {
       ...inherited,
       ...(type.registry !== undefined && { registry: type.registry, tags: type.tags }),
-      ...(type.isCommand && { isCommand: true }),
+      ...(type.holds && {
+        holds: {
+          format: type.holds.format,
+          ...(type.holds.type && {
+            place: { type: type.holds.type, scope: { ...scope, isPartial: true } },
+          }),
+        },
+      }),
     };
     switch (type.kind) {
       case 'union':
@@ -162,8 +316,13 @@ export class DataSchema {
         return this.resolve(type.child, scope, names, attributes);
       case 'dispatcher':
         return type.indices.flatMap((index) =>
-          this.select(this.data.tables[type.table] ?? {}, index, scope).flatMap((entry) =>
-            this.resolve(entry, scope, names, attributes),
+          this.select(this.data.tables[type.table] ?? {}, index, scope).flatMap(([key, entry]) =>
+            this.resolve(
+              entry,
+              scope,
+              [...names, `${type.table.replace(/^\w+:/, '')}/${key}`],
+              attributes,
+            ),
           ),
         );
       case 'indexed':
@@ -179,7 +338,7 @@ export class DataSchema {
           const others = fields.flatMap(({ key, type }) => (typeof key === 'string' ? [] : [type]));
           return type.indices
             .flatMap((index) => {
-              const selected = this.select(named, index, scope);
+              const selected = this.select(named, index, scope).map(([, entry]) => entry);
               return selected.length > 0 ? selected : others;
             })
             .flatMap((entry) => this.resolve(entry, resolved.scope, names, attributes));
@@ -193,14 +352,17 @@ export class DataSchema {
     table: Record<string, SchemaType>,
     index: SchemaIndex,
     scope: Scope,
-  ): SchemaType[] {
-    const key = typeof index === 'string' ? index : readAccessor(index, scope);
-    if (key === '%fallback') return Object.values(table);
-    const entry =
-      key === undefined
-        ? (table['%none'] ?? table['%unknown'])
-        : (table[withoutNamespace(key)] ?? table['%unknown']);
-    return entry ? [entry] : [];
+  ): [key: string, type: SchemaType][] {
+    const name = typeof index === 'string' ? index : readAccessor(index, scope);
+    // Text components select an entity, as in `{"nbt": "Pos", "entity": "@e[type=pig]"}`.
+    const isSelector = name?.startsWith('@') ?? false;
+    const key = isSelector ? /[[,]\s*type\s*=\s*([a-z0-9_:]+)/.exec(name!)?.[1] : name;
+    if (key === undefined && isSelector) return Object.entries(table);
+    if (key === '%fallback' || (key === undefined && scope.isPartial)) return Object.entries(table);
+    const found = [key && withoutNamespace(key), key === undefined && '%none', '%unknown'].find(
+      (candidate) => candidate && table[candidate],
+    );
+    return found ? [[found, table[found]!]] : [];
   }
 
   private matchResolved(value: DataValue, resolved: Resolved, depth: number): Match {
@@ -295,10 +457,11 @@ export class DataSchema {
     { scope, names }: Resolved,
     depth: number,
   ): Match {
-    const inner: Scope = { objects: [...scope.objects, value], parameters: scope.parameters };
+    const inner: Scope = { ...scope, objects: [...scope.objects, value], key: undefined };
     const allNames = new Set(names);
     const properties = this.collectFields(fields, inner, allNames);
     const children: [string, Match][] = [];
+    const keyRegistries = new Map<string, string>();
     const missing: string[] = [];
     for (const [key, { type, optional, scope: fieldScope }] of properties.named) {
       const child = value[key];
@@ -308,11 +471,13 @@ export class DataSchema {
     }
     for (const [key, child] of Object.entries(value)) {
       if (child === undefined || properties.named.has(key)) continue;
-      const dynamic = properties.dynamic.find(
-        (field) =>
-          this.match(key, field.key, { ...field.scope, key }, depth + 1).cost === 0 &&
-          this.acceptsKey(key, field.key),
-      );
+      let registry: string | undefined;
+      const dynamic = properties.dynamic.find((field) => {
+        const match = this.match(key, field.key, { ...field.scope, key }, depth + 1);
+        ({ registry } = match.typed);
+        return match.cost === 0 && this.acceptsKey(key, field.key);
+      });
+      if (dynamic && registry) keyRegistries.set(key, registry);
       children.push([
         key,
         dynamic
@@ -321,6 +486,7 @@ export class DataSchema {
       ]);
     }
     const match = this.combine(value, [...allNames], children);
+    if (keyRegistries.size > 0) match.typed.keyRegistries = keyRegistries;
     return missing.reduce((result, key) => withProblem(result, `\`${key}\` is missing`), match);
   }
 
@@ -331,14 +497,21 @@ export class DataSchema {
   }
 
   /** Later fields replace earlier ones with the same name, as in the schema language. */
-  private collectFields(fields: readonly SchemaField[], scope: Scope, names: Set<string>) {
+  private collectFields(
+    fields: readonly SchemaField[],
+    scope: Scope,
+    names: Set<string>,
+    choice?: { field: SchemaField; variant: Resolved },
+  ) {
     const named = new Map<string, { type: SchemaType; optional: boolean; scope: Scope }>();
     const dynamic: { key: SchemaType; type: SchemaType; scope: Scope }[] = [];
     const add = (current: readonly SchemaField[], currentScope: Scope) => {
       for (const field of current) {
         if (!this.isActive(field)) continue;
         if ('spread' in field) {
-          for (const resolved of this.resolve(field.spread, currentScope)) {
+          const included =
+            field === choice?.field ? [choice.variant] : this.resolve(field.spread, currentScope);
+          for (const resolved of included) {
             for (const name of resolved.names) names.add(name);
             if (resolved.type.kind === 'struct') {
               add(resolved.type.fields, { ...resolved.scope, objects: scope.objects });
@@ -382,6 +555,19 @@ export class DataSchema {
       cost: limitCost(children.reduce((sum, [, match]) => sum + match.cost, 0)),
     };
   }
+}
+
+interface KnownStruct {
+  names: readonly string[];
+  fields: ReadonlyMap<string, DataPlace>;
+}
+
+function distinct(types: readonly SchemaType[]): SchemaType[] {
+  return [...new Map(types.map((type) => [JSON.stringify(type), type])).values()];
+}
+
+function distinctPlaces(places: readonly DataPlace[]): DataPlace[] {
+  return [...new Map(places.map((place) => [JSON.stringify(place.type), place])).values()];
 }
 
 function accept(value: DataValue, types: readonly string[], isOpaque: boolean): Match {

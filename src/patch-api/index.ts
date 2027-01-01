@@ -15,6 +15,16 @@ export {
   visitObjects,
 } from '../formats/data.ts';
 export {
+  applyChanges,
+  type Change,
+  component,
+  entity,
+  type Place,
+  reference,
+  type,
+} from './changes/change.ts';
+export type { Usage } from './changes/typed-editor.ts';
+export {
   mapEmbeddedData,
   parseStructuredArgument,
   renderStructuredArgument,

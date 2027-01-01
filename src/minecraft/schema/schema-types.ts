@@ -14,9 +14,15 @@ export type SchemaType = SchemaShape & {
    * `implicit`.
    */
   tags?: 'allowed' | 'required' | 'implicit';
-  /** Whether a string holds a command. */
-  isCommand?: boolean;
+  /** What a string contains, if it is more than text. */
+  holds?: StringContent;
 };
+
+export interface StringContent {
+  format: 'command' | 'snbt' | 'data-path' | 'text-component' | 'selector';
+  /** The type of the SNBT, or of the data to which a data path belongs. */
+  type?: SchemaType;
+}
 
 type SchemaShape =
   | { kind: 'any' }

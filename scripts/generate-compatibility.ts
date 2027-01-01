@@ -8,6 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatPackFormat, type PatchCollection } from '../src/engine/index.ts';
 import { findGapsToLatest, type Release } from '../src/engine/patches/coverage.ts';
+import { describeChanges } from '../src/patch-api/patch-definition.ts';
 import { loadPatches } from './lib/load-patches.ts';
 import { loadReleases } from './lib/load-releases.ts';
 
@@ -32,7 +33,7 @@ function renderJson(collection: PatchCollection, allReleases: Release[]): string
       },
       compatibility: patch.compatibility,
       summary: patch.summary,
-      operations: patch.operations.map((operation) => operation.title),
+      operations: describeChanges(patch),
       limitations: patch.limitations,
       sources: patch.sources,
     })),

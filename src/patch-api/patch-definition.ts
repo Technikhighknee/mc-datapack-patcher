@@ -19,6 +19,8 @@ export interface Source {
 export interface Operation {
   /** Shown in the generated documentation, e.g. "Rename `recipes` to `recipe`". */
   title: string;
+  /** The titles of the single changes, if the operation applies several. */
+  changes?: readonly string[];
   apply(context: PatchContext): void;
 }
 
@@ -36,6 +38,11 @@ export interface PatchDefinition {
   operations: Operation[];
   /** For transitions without changes: how it was verified that nothing has to change. */
   evidence?: string;
+}
+
+/** What a patch does, one entry per change. */
+export function describeChanges({ operations }: Pick<PatchDefinition, 'operations'>): string[] {
+  return operations.flatMap(({ title, changes }) => changes ?? [title]);
 }
 
 /** Defines a patch that transforms datapacks. */
