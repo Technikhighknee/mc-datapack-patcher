@@ -1,0 +1,18 @@
+{
+  "name": "review:pool",
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 200,
+      "element": {
+        "element_type": "minecraft:empty_pool_element"
+      }
+    },
+    {
+      "weight": 100,
+      "element": {
+        "element_type": "minecraft:empty_pool_element"
+      }
+    }
+  ]
+}

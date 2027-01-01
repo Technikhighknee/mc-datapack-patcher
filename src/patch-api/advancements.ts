@@ -41,3 +41,34 @@ export function addPlayerLocation(conditions: DataObject, location: DataValue): 
 export function checkEntity(predicate: DataValue): DataObject {
   return { condition: 'minecraft:entity_properties', entity: 'this', predicate };
 }
+
+/**
+ * Replaces criteria with several ones, of which any is enough. For triggers that cannot express a
+ * condition in a single criterion anymore.
+ */
+export function splitCriteria(
+  advancement: DataObject,
+  variantsOf: (criterion: DataValue) => DataValue[],
+): void {
+  const { criteria } = advancement;
+  if (!isObject(criteria)) return;
+  const replacements = new Map<string, string[]>();
+  const updated: DataObject = {};
+  for (const [name, criterion] of Object.entries(criteria)) {
+    const variants = variantsOf(criterion ?? {});
+    const names = variants.map((_, index) => (index === 0 ? name : `${name}_${index + 1}`));
+    for (const [index, variant] of variants.entries()) updated[names[index]!] = variant;
+    replacements.set(name, names);
+  }
+  advancement.criteria = updated;
+  if (Object.keys(updated).length === replacements.size) return;
+  // Without requirements, all criteria are necessary.
+  const requirements = Array.isArray(advancement.requirements)
+    ? advancement.requirements
+    : Object.keys(criteria).map((name) => [name]);
+  advancement.requirements = requirements.map((group) =>
+    Array.isArray(group)
+      ? group.flatMap((name) => replacements.get(String(name)) ?? [name])
+      : group,
+  );
+}

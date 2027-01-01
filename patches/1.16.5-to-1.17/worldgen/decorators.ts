@@ -1,9 +1,11 @@
 import {
   asNumber,
+  type Change,
   type DataObject,
   type DataValue,
   isObject,
   type Reporter,
+  type,
   withNamespace,
 } from '#patch-api';
 
@@ -49,20 +51,29 @@ export function uniformInteger(minimum: number, maximum: number): DataObject {
   };
 }
 
-/** Random numbers were written as `{ "base": 1, "spread": 2 }`. */
-export function convertRandomNumber(object: DataObject): DataObject | undefined {
-  const base = asNumber(object.base);
-  const spread = asNumber(object.spread);
-  if (base === undefined || spread === undefined || Object.keys(object).length !== 2) return;
-  return uniformInteger(base, base + spread);
-}
+export const decoratorChanges: Change[] = [
+  {
+    title: 'Random numbers in features are number providers',
+    at: type('UniformInt'),
+    replace: convertRandomNumber,
+    mentions: ['base', 'spread'],
+  },
+  {
+    title: 'Decorators were removed and have other settings',
+    at: type('ConfiguredDecorator'),
+    replace: (decorator, { report }) =>
+      isObject(decorator) ? (convertDecorator(decorator, report) ?? decorator) : decorator,
+    mentions: ['config'],
+  },
+];
 
-/** Converts the decorators of a feature. Some of them have the same names as features. */
-export function convertDecorators(object: DataObject, { report }: { report: Reporter }): void {
-  for (const key of ['decorator', 'outer', 'inner']) {
-    const value = object[key];
-    if (isObject(value)) object[key] = convertDecorator(value, report) ?? value;
-  }
+/** Random numbers were written as `{ "base": 1, "spread": 2 }`. */
+function convertRandomNumber(value: DataValue): DataValue {
+  if (!isObject(value)) return value;
+  const base = asNumber(value.base);
+  const spread = asNumber(value.spread);
+  if (base === undefined || spread === undefined) return value;
+  return uniformInteger(base, base + spread);
 }
 
 /** Converts a decorator that was removed or that has other settings now. */
@@ -154,6 +165,7 @@ function convertDepthAverage(config: DataObject): DataObject | undefined {
 /** Negative numbers counted as zero before. They are an error now. */
 function convertNegativeCount(config: DataObject): undefined {
   const { count } = config;
+  if ((asNumber(count) ?? 0) < 0) config.count = 0;
   if (!isObject(count) || !isObject(count.value)) return;
   const minimum = asNumber(count.value.min_inclusive);
   const maximum = asNumber(count.value.max_inclusive);
@@ -202,12 +214,12 @@ function convertNetherCount(
   config: DataObject,
   report: Reporter,
 ): DataObject | undefined {
-  const count = asNumber(config.count);
-  if (count === undefined || count < 1) {
-    report.unsupported(
-      `The decorator \`${type}\` was removed and its random \`count\` has no equivalent. Combine the decorators \`count\`, \`square\` and \`range\` instead.`,
+  const count = averageOf(config.count);
+  if (count === undefined) return;
+  if (isObject(config.count)) {
+    report.warning(
+      `The decorator \`${type}\` was removed. The decorators that replace it cannot choose a random limit, so they use the average ${count} of its \`count\`.`,
     );
-    return;
   }
   // Minecraft replaced its own fires in the same way.
   const amount =
@@ -215,4 +227,13 @@ function convertNetherCount(
       ? uniformInteger(0, Math.floor(count / 2))
       : { ...uniformInteger(0, count - 1), type: 'minecraft:biased_to_bottom' };
   return chain(decorator('count', { count: amount }), SQUARE, range(uniformHeight(4, 123)));
+}
+
+/** The average of a number provider, as whole number that is at least one. */
+function averageOf(count: DataValue | undefined): number | undefined {
+  const limits = isObject(count) && isObject(count.value) ? count.value : undefined;
+  const minimum = asNumber(limits ? limits.min_inclusive : count);
+  const maximum = asNumber(limits ? limits.max_inclusive : count);
+  if (minimum === undefined || maximum === undefined) return;
+  return Math.max(1, Math.round((minimum + maximum) / 2));
 }

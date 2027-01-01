@@ -24,6 +24,7 @@ export {
   checkEntity,
   LOCATION_TRIGGERS,
   moveLocationToPlayer,
+  splitCriteria,
 } from './advancements.ts';
 export {
   applyChanges,

@@ -1,0 +1,22 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/review/worldgen/configured_feature/blobs.json",
+    "message": "The `radius` of `netherrack_replace_blobs` is limited to 12 now, so larger blobs are smaller."
+  },
+  {
+    "severity": "warning",
+    "file": "data/review/worldgen/configured_feature/fire.json",
+    "message": "The decorator `minecraft:fire` was removed. The decorators that replace it cannot choose a random limit, so they use the average 2 of its `count`."
+  },
+  {
+    "severity": "warning",
+    "file": "data/review/worldgen/configured_feature/magma.json",
+    "message": "`magma` was removed"
+  },
+  {
+    "severity": "warning",
+    "file": "data/review/worldgen/template_pool/uneven.json",
+    "message": "The `weight` of elements in template pools is limited to 150 now, so the weights of this pool were reduced. Their proportions can differ slightly."
+  }
+]

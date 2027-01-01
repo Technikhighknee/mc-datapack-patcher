@@ -1,0 +1,32 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/limits/functions/main.mcfunction",
+    "line": 6,
+    "message": "The `Size` of slimes is limited to 126 now, so the datapack uses it instead of 200."
+  },
+  {
+    "severity": "warning",
+    "file": "data/limits/functions/main.mcfunction",
+    "line": 8,
+    "message": "The `Radius` of area effect clouds is limited to 32 now, so the datapack uses it instead of 40."
+  },
+  {
+    "severity": "warning",
+    "file": "data/limits/functions/main.mcfunction",
+    "line": 9,
+    "message": "The `Size` of slimes is limited to 126 now, so the datapack uses it instead of 500."
+  },
+  {
+    "severity": "warning",
+    "file": "data/limits/functions/main.mcfunction",
+    "line": 10,
+    "message": "The `ExplosionPower` of fireballs is limited to 127 now, so the datapack uses it instead of 200."
+  },
+  {
+    "severity": "warning",
+    "file": "data/limits/functions/main.mcfunction",
+    "line": 4,
+    "message": "The size of the world border is limited to 59999968 now, so this command uses it instead of 60000000."
+  }
+]

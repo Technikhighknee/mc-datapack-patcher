@@ -13,3 +13,7 @@ setblock ~ ~ ~ structure_block
 setblock ~ ~ ~ structure_block{mode:"LOAD"}
 setblock ~ ~ ~ structure_block[mode=corner]
 execute if block ~ ~ ~ structure_block run say structure
+clone ~ ~ ~ ~1 ~ ~1 ~ ~5 ~ filtered cauldron
+particle block cauldron[level=3] ~ ~ ~
+give @p bucket{CanDestroy:["minecraft:cauldron[level=0]","cauldron"],BlockEntityTag:{id:"minecraft:cauldron"}}
+execute as @e[type=falling_block,nbt={BlockState:{Name:"minecraft:cauldron",Properties:{level:"2"}}}] run kill @s

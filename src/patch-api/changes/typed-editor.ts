@@ -652,7 +652,7 @@ export class TypedEditor {
       case 'selector':
         return this.editSelector(text, usage);
       case 'block-predicate':
-        return this.editBlock(text, { ...usage, isPattern: true });
+        return this.editBlockPredicate(text, usage);
     }
   }
 
@@ -1358,7 +1358,16 @@ export class TypedEditor {
     if (attempt.hasProblem()) attempt.report();
   }
 
-  editBlock(text: string, usage: Usage): string {
+  editBlockState(text: string, usage: Usage): string {
+    return this.editArgument('block_state', this.editBlock(text, usage), usage);
+  }
+
+  editBlockPredicate(text: string, usage: Usage): string {
+    const edited = this.editBlock(text, { ...usage, isPattern: true });
+    return this.editArgument('block_predicate', edited, usage);
+  }
+
+  private editBlock(text: string, usage: Usage): string {
     const block = parseStructuredArgument(text);
     const id = block.head;
     block.head = this.editId('block', id, usage);
@@ -1383,7 +1392,7 @@ export class TypedEditor {
     const [, space, content] = /^(\s+)([a-z#][\s\S]*)$/.exec(options) ?? [];
     if (content !== undefined) {
       const isItem = withoutDefaultNamespace(id) === 'item';
-      const edited = isItem ? this.editItem(content, usage) : this.editBlock(content, usage);
+      const edited = isItem ? this.editItem(content, usage) : this.editBlockState(content, usage);
       return this.editId('particle_type', id, usage) + space + edited;
     }
     const values = options.trim() === '' ? {} : tryParseSnbt(options);
@@ -1448,6 +1457,8 @@ function toSnbt(text: string): string {
 }
 
 function reportSplit(id: string, { ids }: Successors, { report }: Usage): void {
+  // The identifier still exists, so it is only too narrow for conditions, which `update` changes.
+  if (ids.some((name) => isSameId(id, withoutDefaultNamespace(name)))) return;
   report.unsupported(
     `\`${id}\` was split into ${ids.map((name) => `\`${withoutDefaultNamespace(name)}\``).join(', ')}. Choose the one that fits.`,
   );
@@ -1605,9 +1616,9 @@ class ChainEditor {
       case 'minecraft:item_predicate':
         return editor.editItemPredicate(text, { ...usage, isPattern: true });
       case 'minecraft:block_state':
-        return editor.editBlock(text, usage);
+        return editor.editBlockState(text, usage);
       case 'minecraft:block_predicate':
-        return editor.editBlock(text, { ...usage, isPattern: true });
+        return editor.editBlockPredicate(text, usage);
       case 'minecraft:component': {
         const edited = editor.editEmbedded(text, schema.placeOfType(TEXT), usage);
         return editor.editArgument(parser, edited, usage);

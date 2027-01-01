@@ -1,24 +1,53 @@
 import {
   asNumber,
-  createIdMapper,
+  type Change,
   type DataObject,
   type DataValue,
   isObject,
   isSameId,
   type Reporter,
+  reference,
   renameKey,
   replaceProperties,
+  type,
+  type Usage,
   withNamespace,
+  withoutDefaultNamespace,
 } from '#patch-api';
 import { chain, heightmap, uniformInteger, waterDepthThreshold } from './decorators.ts';
 
-export const FEATURES = {
-  'minecraft:oak_badlands': 'minecraft:trees_badlands',
-  'minecraft:spruce_snowy': 'minecraft:trees_snowy',
-  'minecraft:swamp_tree': 'minecraft:trees_swamp',
+/** Heightmaps of the vanilla trees, which chose their height themselves. */
+const TREES: Record<string, string> = {
+  ...Object.fromEntries(
+    [
+      'acacia',
+      'birch',
+      'birch_bees_0002',
+      'birch_bees_002',
+      'birch_bees_005',
+      'jungle_tree',
+      'jungle_tree_no_vine',
+      'mega_jungle_tree',
+      'mega_pine',
+      'mega_spruce',
+      'oak',
+      'oak_bees_0002',
+      'oak_bees_002',
+      'oak_bees_005',
+      'pine',
+      'spruce',
+      'super_birch_bees_0002',
+    ].map((tree) => [tree, 'OCEAN_FLOOR']),
+  ),
+  dark_oak: 'MOTION_BLOCKING',
+  fancy_oak: 'MOTION_BLOCKING',
+  fancy_oak_bees_0002: 'MOTION_BLOCKING',
+  fancy_oak_bees_002: 'MOTION_BLOCKING',
+  fancy_oak_bees_005: 'MOTION_BLOCKING',
+  jungle_bush: 'MOTION_BLOCKING_NO_LEAVES',
 };
 
-const renameFeature = createIdMapper(FEATURES);
+const MAXIMUM_BLOB_RADIUS = 12;
 
 const FOSSILS = ['spine', 'skull'].flatMap((part) => [1, 2, 3, 4].map((n) => `${part}_${n}`));
 
@@ -26,11 +55,74 @@ function simpleProvider(state: DataValue): DataObject {
   return { type: 'minecraft:simple_state_provider', state };
 }
 
+export const featureChanges: Change[] = [
+  {
+    title: 'The vanilla features for trees of some biomes were renamed',
+    at: reference('worldgen/configured_feature'),
+    rename: {
+      oak_badlands: 'trees_badlands',
+      spruce_snowy: 'trees_snowy',
+      swamp_tree: 'trees_swamp',
+    },
+  },
+  {
+    title: 'Vanilla trees no longer choose their height',
+    at: type('ConfiguredFeatureRef'),
+    replace: placeVanillaTree,
+    mentions: Object.keys(TREES),
+  },
+  {
+    title: 'Trees, ores, fossils and other features have other settings',
+    at: type('ConfiguredFeature'),
+    replace: (feature, { report }) =>
+      isObject(feature) ? (convertFeature(feature, report) ?? feature) : feature,
+    mentions: ['config'],
+  },
+  {
+    title: 'The height of `nether_fossil` can be configured',
+    at: type('Structure'),
+    update: ({ type: structure, config }) => {
+      if (!isSameId(structure, 'nether_fossil') || !isObject(config)) return;
+      config.height ??= {
+        type: 'minecraft:uniform',
+        min_inclusive: { absolute: 32 },
+        max_inclusive: { below_top: 2 },
+      };
+    },
+    mentions: ['nether_fossil'],
+  },
+  {
+    title: 'The height of columns such as sugar cane is a number provider',
+    at: type('ColumnPlacer'),
+    update: convertColumnPlacer,
+    mentions: ['min_size', 'extra_size'],
+  },
+];
+
+/** Places a tree of the game where it placed itself, because custom features do not do this. */
+function placeVanillaTree(feature: DataValue, { hasFile }: Usage): DataValue {
+  if (typeof feature !== 'string') return feature;
+  const name = withoutDefaultNamespace(feature);
+  const map = Object.hasOwn(TREES, name) ? TREES[name] : undefined;
+  // Trees of the datapack itself are converted together with their files.
+  if (!map || hasFile('worldgen/configured_feature', feature)) return feature;
+  const isInWater = name === 'dark_oak';
+  return placeTree(feature, isInWater ? undefined : 0, map);
+}
+
+function placeTree(feature: DataValue, waterDepth: DataValue | undefined, map: string): DataObject {
+  const height = heightmap(map);
+  return {
+    type: 'minecraft:decorated',
+    config: {
+      feature,
+      decorator: waterDepth === undefined ? height : chain(waterDepthThreshold(waterDepth), height),
+    },
+  };
+}
+
 /** Converts features whose configuration changed. */
-export function convertFeature(
-  feature: DataObject,
-  { report }: { report: Reporter },
-): DataObject | undefined {
+function convertFeature(feature: DataObject, report: Reporter): DataObject | undefined {
   const { type, config } = feature;
   if (typeof type !== 'string' || !isObject(config)) return;
   switch (withNamespace(type)) {
@@ -54,15 +146,8 @@ export function convertFeature(
     case 'minecraft:fossil':
       if (Object.keys(config).length === 0) replaceProperties(config, vanillaFossils());
       return;
-    case 'minecraft:nether_fossil':
-      config.height ??= {
-        type: 'minecraft:uniform',
-        min_inclusive: { absolute: 32 },
-        max_inclusive: { below_top: 2 },
-      };
-      return;
     case 'minecraft:netherrack_replace_blobs':
-      reportLargeRadius(config.radius, report);
+      limitRadius(config, report);
       return;
   }
 }
@@ -81,25 +166,18 @@ function convertTree(tree: DataObject, config: DataObject): DataObject | undefin
     Name: 'minecraft:oak_sapling',
     Properties: { stage: '0' },
   });
-  return {
-    type: 'minecraft:decorated',
-    config: {
-      feature: { ...tree },
-      decorator: chain(
-        waterDepthThreshold(max_water_depth ?? 0),
-        heightmap(typeof map === 'string' ? map : 'OCEAN_FLOOR'),
-      ),
-    },
-  };
+  return placeTree(
+    { ...tree },
+    max_water_depth ?? 0,
+    typeof map === 'string' ? map : 'OCEAN_FLOOR',
+  );
 }
 
 /** Converts the height of columns, for example of sugar cane. */
-export function convertColumnPlacer(placer: DataObject): void {
+function convertColumnPlacer(placer: DataObject): void {
   const minimum = asNumber(placer.min_size);
   const extra = asNumber(placer.extra_size);
-  if (!isSameId(placer.type, 'column_placer') || minimum === undefined || extra === undefined) {
-    return;
-  }
+  if (minimum === undefined || extra === undefined) return;
   delete placer.min_size;
   delete placer.extra_size;
   placer.size = {
@@ -135,24 +213,21 @@ function vanillaFossils(): [string, DataValue][] {
   ];
 }
 
-function reportLargeRadius(radius: DataValue | undefined, report: Reporter): void {
-  const range = isObject(radius) && isObject(radius.value) ? radius.value.max_inclusive : radius;
-  if ((asNumber(range) ?? 0) <= 12) return;
-  report.unsupported(
-    'The `radius` of `netherrack_replace_blobs` is limited to 12. Choose a smaller radius.',
+function limitRadius(config: DataObject, report: Reporter): void {
+  const { radius } = config;
+  const range = isObject(radius) && isObject(radius.value) ? radius.value : undefined;
+  if ((asNumber(range ? range.max_inclusive : radius) ?? 0) <= MAXIMUM_BLOB_RADIUS) return;
+  config.radius = range
+    ? {
+        type: 'minecraft:clamped',
+        value: {
+          source: radius,
+          min_inclusive: 0,
+          max_inclusive: MAXIMUM_BLOB_RADIUS,
+        },
+      }
+    : MAXIMUM_BLOB_RADIUS;
+  report.warning(
+    `The \`radius\` of \`netherrack_replace_blobs\` is limited to ${MAXIMUM_BLOB_RADIUS} now, so larger blobs are smaller.`,
   );
-}
-
-/** Follows vanilla features that Minecraft renamed, for example in the feature list of a biome. */
-export function renameFeatureReferences(json: DataValue): DataValue {
-  if (Array.isArray(json)) return json.map(renameFeatureReferences);
-  if (typeof json === 'string') return renameFeature(json) ?? json;
-  if (isObject(json)) {
-    for (const key of ['feature', 'features', 'default', 'feature_true', 'feature_false']) {
-      const value = json[key];
-      if (value !== undefined) json[key] = renameFeatureReferences(value);
-    }
-    if (isObject(json.config)) renameFeatureReferences(json.config);
-  }
-  return json;
 }

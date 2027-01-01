@@ -1167,3 +1167,34 @@ test('particles can change their syntax', () => {
   const change = { at: argument('particle'), rewrite, mentions: ['flame'] };
   expect(migrateCommand(change, 'particle flame ~ ~ ~').command).toBe('particle small_flame ~ ~ ~');
 });
+
+describe('identifiers that are one of their own successors', () => {
+  const change = {
+    at: reference('block'),
+    becomes: { cauldron: { ids: ['cauldron', 'water_cauldron'] } },
+  };
+  const predicate = JSON.stringify({ condition: 'block_state_property', block: 'cauldron' });
+  const path = 'data/a/predicate/x.json';
+
+  test('tags get all of them, and single references stay without a report', () => {
+    const tag = 'data/a/tags/block/x.json';
+    const { text, messages } = migrate(change, {
+      [path]: JSON.parse(predicate),
+      [tag]: { values: ['cauldron'] },
+    });
+    expect(JSON.parse(text(tag))).toEqual({ values: ['cauldron', 'water_cauldron'] });
+    expect(JSON.parse(text(path))).toEqual(JSON.parse(predicate));
+    expect(messages).toEqual([]);
+  });
+});
+
+test.each([
+  ['block_state', 'setblock ~ ~ ~ stone'],
+  ['block_predicate', 'execute if block ~ ~ ~ stone'],
+])('blocks can change their syntax: %s', (parser, command) => {
+  const rewrite = (block: string) => `${block}[a=b]`;
+  const change = { at: argument(parser), rewrite, mentions: ['stone'] };
+  expect(migrateCommand(change, command).command).toBe(`${command}[a=b]`);
+  const other = { ...change, at: argument('particle') };
+  expect(migrateCommand(other, command).command).toBe(command);
+});

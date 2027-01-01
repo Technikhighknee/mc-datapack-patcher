@@ -1,0 +1,19 @@
+{
+  "criteria": {
+    "in": {
+      "trigger": "minecraft:enter_block",
+      "conditions": {
+        "block": "minecraft:cauldron"
+      }
+    },
+    "wet": {
+      "trigger": "minecraft:enter_block",
+      "conditions": {
+        "block": "minecraft:cauldron",
+        "state": {
+          "level": "3"
+        }
+      }
+    }
+  }
+}

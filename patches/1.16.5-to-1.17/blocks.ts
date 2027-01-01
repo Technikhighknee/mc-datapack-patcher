@@ -1,114 +1,181 @@
 import {
-  type Command,
+  argument,
+  asNumber,
+  type Change,
   type DataObject,
   type DataValue,
   isObject,
   isSameId,
   parseStructuredArgument,
-  type Reporter,
+  reference,
   renderStructuredArgument,
+  splitCriteria,
+  type,
+  type Usage,
   withoutDefaultNamespace,
 } from '#patch-api';
 
-type Location = { report: Reporter };
+const MENTIONS = ['cauldron'];
 
-const AMBIGUOUS_CAULDRON =
-  'Cauldrons with water are the block `water_cauldron` now, so this condition only matches empty cauldrons. Check for `cauldron`, `water_cauldron` or the tag `#minecraft:cauldrons`, depending on what you need.';
+/** What matches the same cauldrons as before, each with the properties it needs. */
+type Cauldron = { block: string; properties?: DataObject };
 
-/** Converts blocks in commands such as `setblock ~ ~ ~ cauldron[level=3]`. */
-export function convertBlockArguments(command: Command): void {
-  const { args } = command;
-  const convert = (index: number, isCondition: boolean) => {
-    if (args[index] !== undefined) args[index] = convertBlock(args[index], isCondition);
-  };
-  switch (withoutDefaultNamespace(command.name)) {
-    case 'setblock':
-      convert(3, false);
-      break;
-    case 'fill':
-      convert(6, false);
-      if (args[7] === 'replace') convert(8, true);
-      break;
-    case 'clone':
-      if (args[9] === 'filtered') convert(10, true);
-      break;
-    case 'particle':
-      if (/^(?:minecraft:)?(?:block|falling_dust)$/.test(args[0] ?? '')) convert(1, false);
-      break;
-    case 'execute':
-      args.forEach((argument, index) => {
-        const isTest = args[index - 1] === 'if' || args[index - 1] === 'unless';
-        if (argument === 'block' && isTest) convert(index + 4, true);
-      });
-      break;
-  }
+export const blockChanges: Change[] = [
+  {
+    title: 'The block `dirt_path` replaces `grass_path`',
+    at: [reference('block'), reference('item')],
+    rename: { grass_path: 'dirt_path' },
+  },
+  {
+    title: 'Cauldrons with water are the block `water_cauldron` in tags',
+    at: reference('block'),
+    becomes: {
+      cauldron: {
+        ids: ['minecraft:cauldron', 'minecraft:water_cauldron'],
+        tag: 'minecraft:cauldrons',
+      },
+    },
+  },
+  {
+    title: 'Cauldrons with water are the block `water_cauldron`',
+    at: argument('block_state'),
+    rewrite: (block) => convertCauldron(block, false),
+    mentions: MENTIONS,
+  },
+  {
+    title: 'Conditions for any cauldron check the tag `cauldrons`',
+    at: argument('block_predicate'),
+    rewrite: (block) => convertCauldron(block, true),
+    mentions: MENTIONS,
+  },
+  {
+    title: 'New structure blocks have the mode `load` instead of `save`',
+    at: argument('block_state'),
+    rewrite: keepSaveMode,
+    mentions: ['structure_block'],
+  },
+  {
+    title: 'Cauldrons with water are the block `water_cauldron` in data and world generation',
+    at: type('BlockState'),
+    update: convertBlockState,
+    mentions: MENTIONS,
+  },
+  {
+    title: 'Conditions for cauldrons check both blocks',
+    at: type('LootCondition'),
+    replace: convertCondition,
+    mentions: MENTIONS,
+  },
+  {
+    title: 'Triggers for cauldrons check both blocks',
+    at: type('Advancement'),
+    update: (advancement) => splitCriteria(advancement, convertCriterion),
+    mentions: MENTIONS,
+  },
+  {
+    title: 'Structure processors replace both blocks of cauldrons',
+    at: type('ProcessorRule'),
+    split: splitRule,
+    mentions: MENTIONS,
+  },
+];
+
+function convertCauldron(argument: string, isCondition: boolean): string {
+  const block = parseStructuredArgument(argument);
+  if (!isSameId(block.head, 'cauldron')) return argument;
+  const namespace = block.head.startsWith('minecraft:') ? 'minecraft:' : '';
+  const level = block.brackets?.find(({ key }) => key.trim() === 'level')?.value.trim();
+  if (level === '0') block.brackets = undefined;
+  else if (level !== undefined) block.head = `${namespace}water_cauldron`;
+  else if (isCondition) block.head = '#minecraft:cauldrons';
+  return renderStructuredArgument(block);
 }
 
-function convertBlock(argument: string, isCondition: boolean): string {
+function keepSaveMode(argument: string): string {
   const block = parseStructuredArgument(argument);
-  const { head } = block;
   const states = block.brackets ?? [];
-  const namespace = head.startsWith('minecraft:') ? 'minecraft:' : '';
-  if (isSameId(head, 'grass_path')) block.head = `${namespace}dirt_path`;
-  if (isSameId(head, 'cauldron')) {
-    const level = states.find((entry) => entry.key.trim() === 'level')?.value.trim();
-    if (level !== undefined && level !== '0') block.head = `${namespace}water_cauldron`;
-    if (level === '0') block.brackets = undefined;
-    if (level === undefined && isCondition) block.head = '#minecraft:cauldrons';
-  }
-  const isStructureBlock = !isCondition && isSameId(head, 'structure_block');
-  if (isStructureBlock && !states.some((entry) => entry.key.trim() === 'mode')) {
-    // The mode of a new structure block was `save` before and is `load` now.
-    const separator = states.length > 0 ? ',' : '';
-    block.brackets = [...states, { separator, key: 'mode', operator: '=', value: 'save' }];
-  }
+  if (!isSameId(block.head, 'structure_block')) return argument;
+  if (states.some(({ key }) => key.trim() === 'mode')) return argument;
+  const separator = states.length > 0 ? ',' : '';
+  block.brackets = [...states, { separator, key: 'mode', operator: '=', value: 'save' }];
   return renderStructuredArgument(block);
 }
 
 /** Converts block states in data, e.g. `{Name:"minecraft:cauldron",Properties:{level:"3"}}`. */
-export function convertBlockState(compound: DataObject): void {
-  const { Name, Properties } = compound;
-  if (!isSameId(Name, 'cauldron') || !isObject(Properties)) return;
-  const level = Properties.level;
-  if (level === undefined) return;
-  if (String(level) === '0') delete compound.Properties;
-  else compound.Name = 'minecraft:water_cauldron';
-}
-
-/** Converts the blocks on which an item can be used in adventure mode. */
-export function convertAdventureBlocks(compound: DataObject): void {
-  for (const key of ['CanPlaceOn', 'CanDestroy']) {
-    const blocks = compound[key];
-    if (!Array.isArray(blocks)) continue;
-    compound[key] = blocks.map((block) =>
-      typeof block === 'string' ? convertBlock(block, true) : block,
+function convertBlockState(state: DataObject, { isPattern, report }: Usage): void {
+  const { Name, Properties } = state;
+  if (!isSameId(Name, 'cauldron')) return;
+  const level = isObject(Properties) ? String(Properties.level) : undefined;
+  if (level === '0') delete state.Properties;
+  else if (level && /^[1-3]$/.test(level)) state.Name = 'minecraft:water_cauldron';
+  else if (isPattern) {
+    report.unsupported(
+      'Cauldrons with water are the block `water_cauldron` now, so this data only matches empty cauldrons. Check for both blocks.',
     );
   }
 }
 
-/** Converts `{ "block": "cauldron", "properties": { "level": "3" } }`. */
-export function convertBlockCondition(object: DataObject, { report }: Location): void {
-  const isTest = object.condition !== undefined;
-  // Location predicates contain the block and its state in an object.
-  const condition = isObject(object.block) ? object.block : object;
-  if (!isSameId(condition.block, 'cauldron') || object.function !== undefined) return;
-  const key = condition.properties === undefined ? 'state' : 'properties';
-  const states = condition[key];
-  const level = isObject(states) ? states.level : undefined;
-  if (level === undefined || isObject(level)) {
-    // Other criteria are about placing a cauldron, which is still empty.
-    if (isTest || condition !== object) report.unsupported(AMBIGUOUS_CAULDRON);
-  } else if (String(level) === '0') {
-    delete condition[key];
-  } else {
-    condition.block = 'minecraft:water_cauldron';
+/** Finds the blocks that were a cauldron with a level, which can also be a range. */
+export function cauldronsWith(properties: DataValue | undefined): Cauldron[] {
+  const level = isObject(properties) ? properties.level : undefined;
+  if (level === undefined) return [{ block: 'cauldron' }, { block: 'water_cauldron' }];
+  const isRange = isObject(level);
+  const minimum = asNumber(Number((isRange ? level.min : level) ?? 0)) ?? 0;
+  const maximum = asNumber(Number((isRange ? level.max : level) ?? 3)) ?? 3;
+  const cauldrons: Cauldron[] = [];
+  if (minimum <= 0) cauldrons.push({ block: 'cauldron' });
+  if (maximum >= 1) {
+    const isLimited = !isRange || minimum > 1 || maximum < 3;
+    const limits = isRange && minimum <= 1 ? { max: level.max } : level;
+    cauldrons.push({
+      block: 'water_cauldron',
+      ...(isLimited && { properties: { level: limits } }),
+    });
   }
+  return cauldrons;
 }
 
-/** Block tags with cauldrons keep matching cauldrons that contain water. */
-export function addWaterCauldron(json: DataValue): void {
-  if (!isObject(json) || !Array.isArray(json.values)) return;
-  json.values = json.values.flatMap((value) =>
-    isSameId(value, 'cauldron') ? [value, 'minecraft:water_cauldron'] : [value],
-  );
+/** Writes an object again for each cauldron. */
+function variantsOf(object: DataObject, key: 'properties' | 'state'): DataObject[] {
+  return cauldronsWith(object[key]).map(({ block, properties }) => {
+    const variant: DataObject = { ...object, block: `minecraft:${block}` };
+    if (properties) variant[key] = properties;
+    else delete variant[key];
+    return variant;
+  });
+}
+
+function convertCondition(condition: DataValue): DataValue {
+  if (!isObject(condition) || !isSameId(condition.condition, 'block_state_property')) {
+    return condition;
+  }
+  if (!isSameId(condition.block, 'cauldron')) return condition;
+  const terms = variantsOf(condition, 'properties');
+  return terms.length === 1 ? terms[0]! : { condition: 'minecraft:alternative', terms };
+}
+
+function convertCriterion(criterion: DataValue): DataValue[] {
+  if (!isObject(criterion) || !isObject(criterion.conditions)) return [criterion];
+  const { conditions, trigger } = criterion;
+  if (!isSameId(conditions.block, 'cauldron')) return [criterion];
+  // A cauldron that someone places is still empty.
+  const isPlaced = withoutDefaultNamespace(String(trigger)) === 'placed_block';
+  if (isPlaced && !isObject(conditions.state)) return [criterion];
+  return variantsOf(conditions, 'state').map((variant) => ({ ...criterion, conditions: variant }));
+}
+
+/** Rules compare a single block, so a cauldron needs one rule for each block. */
+function splitRule(rule: DataObject): DataObject[] {
+  let rules = [rule];
+  for (const key of ['input_predicate', 'location_predicate']) {
+    rules = rules.flatMap((current) => {
+      const predicate = current[key];
+      if (!isObject(predicate) || !isSameId(predicate.block, 'cauldron')) return [current];
+      return ['minecraft:cauldron', 'minecraft:water_cauldron'].map((block) => ({
+        ...current,
+        [key]: { ...predicate, block },
+      }));
+    });
+  }
+  return rules;
 }

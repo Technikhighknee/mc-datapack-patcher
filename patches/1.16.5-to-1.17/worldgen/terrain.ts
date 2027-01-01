@@ -1,34 +1,67 @@
 import {
   asNumber,
+  type Change,
   type DataObject,
-  type DataValue,
   isObject,
   type Reporter,
+  type,
+  type Usage,
   withNamespace,
 } from '#patch-api';
 
-type Location = { report: Reporter };
+export const terrainChanges: Change[] = [
+  {
+    title: 'Dimension types have a lowest block and a height',
+    at: type('DimensionType'),
+    update: (dimension) => {
+      dimension.min_y ??= 0;
+      dimension.height ??= 256;
+    },
+  },
+  {
+    title: 'Noise settings have options for caves, and their height is a multiple of 16',
+    at: type('NoiseGeneratorSettings'),
+    update: convertNoiseSettings,
+  },
+  {
+    title: 'Carvers describe their shape',
+    at: type('ConfiguredCarver'),
+    update: convertCarver,
+  },
+  {
+    title: 'The weights in template pools are limited to 150',
+    at: type('TemplatePool'),
+    update: limitWeights,
+    mentions: ['weight'],
+  },
+];
 
-const INVALID_HEIGHT =
-  'The height of the terrain has to be a multiple of 16 now. Change `height` and check the terrain.';
-
-/** Dimension types can be separate files or part of a dimension. */
-export function addWorldHeight(type: DataObject): void {
-  if (type.logical_height === undefined || type.coordinate_scale === undefined) return;
-  type.min_y ??= 0;
-  type.height ??= 256;
-}
-
-/** Noise settings can be separate files or part of a dimension. */
-export function convertNoiseSettings(settings: DataObject, { report }: Location): void {
+function convertNoiseSettings(settings: DataObject, { report }: Usage): void {
   const { noise } = settings;
-  if (!isObject(noise) || settings.sea_level === undefined) return;
-  if ((asNumber(noise.height) ?? 0) % 16 !== 0) report.unsupported(INVALID_HEIGHT);
+  if (!isObject(noise)) return;
+  roundHeight(settings, noise, report);
   noise.min_y ??= 0;
   settings.min_surface_level ??= 0;
   for (const option of ['aquifers', 'noise_caves', 'deepslate', 'ore_veins', 'noodle_caves']) {
     settings[`${option}_enabled`] ??= false;
   }
+}
+
+/** The game generated whole cells of noise and ignored the rest of the height. */
+function roundHeight(settings: DataObject, noise: DataObject, report: Reporter): void {
+  const height = asNumber(noise.height) ?? 0;
+  if (height % 16 === 0) return;
+  const cell = 4 * (asNumber(noise.size_vertical) ?? 1);
+  const generated = Math.floor(height / cell) * cell;
+  const rounded = Math.ceil(generated / 16) * 16;
+  noise.height = rounded;
+  // The distance of the bedrock roof starts at the height.
+  const roof = asNumber(settings.bedrock_roof_position);
+  if (roof !== undefined) settings.bedrock_roof_position = roof + rounded - height;
+  if (rounded === generated) return;
+  report.warning(
+    `The height of the terrain has to be a multiple of 16 now, so it is ${rounded} instead of ${generated}. Check the top of the terrain.`,
+  );
 }
 
 const uniform = (minimum: number, maximum: number): DataObject => ({
@@ -83,24 +116,34 @@ function vanillaShape(type: string): DataObject | undefined {
   }
 }
 
-export function convertCarver(json: DataValue): void {
-  if (!isObject(json) || typeof json.type !== 'string' || !isObject(json.config)) return;
-  const shape = vanillaShape(withNamespace(json.type));
-  if (!shape || json.config.probability === undefined || json.config.y !== undefined) return;
-  Object.assign(json.config, { lava_level: { above_bottom: 10 }, aquifers_enabled: false }, shape);
+function convertCarver({ type, config }: DataObject): void {
+  if (typeof type !== 'string' || !isObject(config)) return;
+  const shape = vanillaShape(withNamespace(type));
+  if (!shape || config.y !== undefined) return;
+  Object.assign(config, { lava_level: { above_bottom: 10 }, aquifers_enabled: false }, shape);
 }
 
-/** Biomes can contain carvers instead of referring to them. */
-export function convertBiomeCarvers(biome: DataValue): void {
-  if (!isObject(biome) || !isObject(biome.carvers)) return;
-  for (const carvers of Object.values(biome.carvers)) {
-    if (Array.isArray(carvers)) carvers.forEach(convertCarver);
+const MAXIMUM_WEIGHT = 150;
+
+/** Keeps the proportions of the weights, because only they matter. */
+function limitWeights({ elements }: DataObject, { report }: Usage): void {
+  if (!Array.isArray(elements)) return;
+  const entries = elements.filter(isObject);
+  const weights = entries.map(({ weight }) => asNumber(weight) ?? 1);
+  const largest = Math.max(...weights);
+  if (largest <= MAXIMUM_WEIGHT) return;
+  const divisor = weights.reduce(greatestCommonDivisor);
+  const isExact = largest / divisor <= MAXIMUM_WEIGHT;
+  const scale = isExact ? 1 / divisor : MAXIMUM_WEIGHT / largest;
+  for (const [index, entry] of entries.entries()) {
+    entry.weight = Math.max(1, Math.round(weights[index]! * scale));
   }
+  if (isExact) return;
+  report.warning(
+    `The \`weight\` of elements in template pools is limited to ${MAXIMUM_WEIGHT} now, so the weights of this pool were reduced. Their proportions can differ slightly.`,
+  );
 }
 
-export function reportHeavyTemplates(element: DataObject, { report }: Location): void {
-  if (!isObject(element.element) || (asNumber(element.weight) ?? 0) <= 150) return;
-  report.unsupported(
-    'The `weight` of an element in a template pool is limited to 150. Reduce the weights of all elements proportionally.',
-  );
+function greatestCommonDivisor(left: number, right: number): number {
+  return right === 0 ? left : greatestCommonDivisor(right, left % right);
 }

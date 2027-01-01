@@ -1,6 +1,9 @@
-import { asNumber, type Command, type DataObject, type Reporter } from '#patch-api';
-
-type Location = { report: Reporter };
+import {
+  type Command,
+  type CommandLocation,
+  parseStructuredArgument,
+  withoutDefaultNamespace,
+} from '#patch-api';
 
 /** `replaceitem entity @s <slot> <item>` is `item replace entity @s <slot> with <item>` now. */
 export function convertReplaceItem(command: Command): void {
@@ -11,33 +14,44 @@ export function convertReplaceItem(command: Command): void {
   command.args = ['replace', ...args.slice(0, slot + 1), 'with', ...args.slice(slot + 1)];
 }
 
-export function reportLargeGive({ args }: Command, { report }: Location): void {
-  if (Number(args[2]) <= 6400 || args[2] === undefined || Number.isNaN(Number(args[2]))) return;
-  report.unsupported(
-    '`/give` is limited to 100 stacks now, so this command fails. Split it into several commands.',
-  );
+const MAXIMUM_STACKS = 100;
+
+/** Items that do not stack to 64, taken from the generated data of the game. */
+const UNSTACKABLE =
+  /^(?:.+_(?:axe|banner_pattern|bed|boat|boots|bucket|chestplate|helmet|hoe|horse_armor|leggings|minecart|on_a_stick|pickaxe|shovel|soup|stew|sword)|music_disc_.+|.*potion|.*shulker_box|bow|cake|crossbow|debug_stick|elytra|enchanted_book|fishing_rod|flint_and_steel|knowledge_book|minecart|saddle|shears|shield|totem_of_undying|trident|writable_book)$/;
+const STACKS_TO_16 =
+  /^(?:.+_(?:banner|sign)|armor_stand|bucket|egg|ender_pearl|honey_bottle|snowball|written_book)$/;
+
+function stackSizeOf(item: string): number {
+  const name = withoutDefaultNamespace(item);
+  if (UNSTACKABLE.test(name)) return 1;
+  return STACKS_TO_16.test(name) ? 16 : 64;
+}
+
+/** One `/give` is limited to 100 stacks, so larger amounts need several commands. */
+export function splitLargeGive(command: Command, { createFunction }: CommandLocation): void {
+  const [targets, item, amount] = command.args;
+  if (targets === undefined || item === undefined || amount === undefined) return;
+  const maximum = MAXIMUM_STACKS * stackSizeOf(parseStructuredArgument(item).head);
+  const count = Number(amount);
+  if (!(count > maximum)) return;
+  const steps: string[] = [];
+  for (let rest = count; rest > 0; rest -= maximum) {
+    steps.push(`give @s ${item} ${Math.min(rest, maximum)}`);
+  }
+  // Selectors can be random, so every step has to mean the same players.
+  const call = ['function', createFunction(steps)];
+  [command.name = '', ...command.args] =
+    targets === '@s' ? call : ['execute', 'as', targets, 'run', ...call];
 }
 
 const LARGEST_BORDER = 59_999_968;
 
-export function limitBorder({ args }: Command, { report }: Location): void {
+export function limitBorder({ args }: Command, { report }: CommandLocation): void {
   const size = Number(args[1]);
   if ((args[0] !== 'set' && args[0] !== 'add') || !(Math.abs(size) > LARGEST_BORDER)) return;
   args[1] = String(Math.sign(size) * LARGEST_BORDER);
   report.warning(
     `The size of the world border is limited to ${LARGEST_BORDER} now, so this command uses it instead of ${size}.`,
   );
-}
-
-const LIMITS = [
-  { key: 'Size', maximum: 126, description: 'The `Size` of slimes' },
-  { key: 'Radius', maximum: 32, description: 'The `Radius` of area effect clouds' },
-  { key: 'ExplosionPower', maximum: 127, description: 'The `ExplosionPower` of fireballs' },
-];
-
-export function reportLimits(compound: DataObject, { report }: Location): void {
-  for (const { key, maximum, description } of LIMITS) {
-    if ((asNumber(compound[key]) ?? 0) <= maximum) continue;
-    report.unsupported(`${description} is limited to ${maximum} now. Use a smaller number.`);
-  }
 }

@@ -8,6 +8,7 @@ import {
   LOCATION_TRIGGERS,
   moveLocationToPlayer,
   type Operation,
+  splitCriteria,
   type,
   type Usage,
   updateCommands,
@@ -143,7 +144,7 @@ export const locationChanges: Change[] = [
   {
     title: 'Other locations in triggers have a criterion for each structure',
     at: type('Advancement'),
-    update: splitCriteria,
+    update: (advancement) => splitCriteria(advancement, variantsOf),
     mentions: ['feature'],
   },
 ];
@@ -176,31 +177,6 @@ function variantsOf(value: DataValue): DataValue[] {
     );
   }
   return variants;
-}
-
-/** Replaces a criterion with one for each structure, of which any is enough. */
-function splitCriteria(advancement: DataObject): void {
-  const { criteria } = advancement;
-  if (!isObject(criteria)) return;
-  const replacements = new Map<string, string[]>();
-  const updated: DataObject = {};
-  for (const [name, criterion] of Object.entries(criteria)) {
-    const variants = variantsOf(criterion ?? {});
-    const names = variants.map((_, index) => (index === 0 ? name : `${name}_${index + 1}`));
-    for (const [index, variant] of variants.entries()) updated[names[index]!] = variant;
-    replacements.set(name, names);
-  }
-  if (Object.keys(updated).length === replacements.size) return;
-  // Without requirements, all criteria are necessary.
-  const requirements = Array.isArray(advancement.requirements)
-    ? advancement.requirements
-    : Object.keys(criteria).map((name) => [name]);
-  advancement.criteria = updated;
-  advancement.requirements = requirements.map((group) =>
-    Array.isArray(group)
-      ? group.flatMap((name) => replacements.get(String(name)) ?? [name])
-      : group,
-  );
 }
 
 export const mapChanges: Change[] = [

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:netherrack_replace_blobs",
+  "config": {
+    "target": {
+      "Name": "minecraft:netherrack"
+    },
+    "state": {
+      "Name": "minecraft:stone"
+    },
+    "radius": {
+      "type": "minecraft:clamped",
+      "value": {
+        "source": {
+          "type": "minecraft:uniform",
+          "value": {
+            "min_inclusive": 10,
+            "max_inclusive": 15
+          }
+        },
+        "min_inclusive": 0,
+        "max_inclusive": 12
+      }
+    }
+  }
+}

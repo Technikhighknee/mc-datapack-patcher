@@ -9,7 +9,29 @@
           "config": {
             "features": [
               {
-                "feature": "minecraft:birch",
+                "feature": {
+                  "type": "minecraft:decorated",
+                  "config": {
+                    "feature": "minecraft:birch",
+                    "decorator": {
+                      "config": {
+                        "outer": {
+                          "config": {
+                            "max_water_depth": 0
+                          },
+                          "type": "minecraft:water_depth_threshold"
+                        },
+                        "inner": {
+                          "config": {
+                            "heightmap": "OCEAN_FLOOR"
+                          },
+                          "type": "minecraft:heightmap"
+                        }
+                      },
+                      "type": "minecraft:decorated"
+                    }
+                  }
+                },
                 "chance": 0.2
               },
               {
@@ -89,21 +111,21 @@
                       }
                     },
                     "decorator": {
-                      "type": "minecraft:decorated",
                       "config": {
                         "outer": {
-                          "type": "minecraft:water_depth_threshold",
                           "config": {
                             "max_water_depth": 1
-                          }
+                          },
+                          "type": "minecraft:water_depth_threshold"
                         },
                         "inner": {
-                          "type": "minecraft:heightmap",
                           "config": {
                             "heightmap": "OCEAN_FLOOR"
-                          }
+                          },
+                          "type": "minecraft:heightmap"
                         }
-                      }
+                      },
+                      "type": "minecraft:decorated"
                     }
                   }
                 },
