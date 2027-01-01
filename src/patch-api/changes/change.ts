@@ -97,6 +97,11 @@ export interface Change {
   becomes?: Record<string, Successors>;
   /** Tags that the game no longer has, with their last content. Datapacks define them if needed. */
   define?: Record<string, readonly string[]>;
+  /**
+   * Tags that lost entries, with their previous content. Datapacks that use such a tag mean the
+   * previous content. A single `#tag` of the game replaces it, and several entries get a new tag.
+   */
+  narrowed?: Record<string, readonly string[]>;
   /** What is different although identifiers were renamed, for the closest replacements. */
   difference?: string;
   /**
@@ -250,8 +255,10 @@ export function applyChanges(changes: readonly Change[]): Operation {
             const name = change.rename?.[word];
             return name !== undefined && matches(change, [types]) === 'yes' ? name : word;
           }, value),
-        id(registry, id, { report }) {
-          for (const { rename, removed, define, difference } of references.get(registry) ?? []) {
+        id(registry, id, { report, createTag }) {
+          for (const { rename, removed, define, narrowed, difference } of references.get(
+            registry,
+          ) ?? []) {
             const name = withoutDefaultNamespace(id);
             const entries = define && Object.hasOwn(define, name) ? define[name] : undefined;
             if (entries && !defined.has(`${registry}/${name}`)) {
@@ -260,6 +267,13 @@ export function applyChanges(changes: readonly Change[]): Operation {
             }
             const message = removed?.[name];
             if (message) report.unsupported(message);
+            const previous = narrowed?.[name];
+            if (previous && !replacesTag(context, registry, name)) {
+              const isSingle = previous.length === 1;
+              const tag = registry.replace('tags/', '');
+              const replacement = isSingle ? previous[0]! : createTag(tag, previous, `old_${name}`);
+              return replacement.replace('#', '');
+            }
             const replacement = rename?.[name];
             if (!replacement) continue;
             if (difference) report.warning(difference);
@@ -313,6 +327,7 @@ function namesIn(changes: readonly Change[]): RegExp | undefined {
               change.replaced,
               change.becomes,
               change.define,
+              change.narrowed,
             ].flatMap((record) => Object.keys(record ?? {})),
             ...(mentions ?? []),
           ],
@@ -322,6 +337,17 @@ function namesIn(changes: readonly Change[]): RegExp | undefined {
   // Text with other content is quoted twice, as in `'"Hello"'`.
   const quotes = changes.some(({ unwrap }) => unwrap) ? `|'\\s*"|\\\\"` : '';
   return new RegExp(`(?<![A-Za-z0-9_])(?:${escaped.join('|')})(?![A-Za-z0-9_])${quotes}`);
+}
+
+/** Whether the datapack defines a tag without the entries of the game, so it lost nothing. */
+function replacesTag(context: PatchContext, registry: string, name: string): boolean {
+  return directoryNames(registry)
+    .flatMap((directory) => context.resources(directory))
+    .filter(({ id }) => id === `minecraft:${name}`)
+    .some(({ path }) => {
+      const tag = context.readJson(path);
+      return isObject(tag) && tag.replace === true;
+    });
 }
 
 /** Files that replace a renamed entry of the game must follow it. */

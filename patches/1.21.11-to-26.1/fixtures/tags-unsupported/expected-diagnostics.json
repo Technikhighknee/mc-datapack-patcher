@@ -1,6 +1,12 @@
 [
-  { "severity": "unsupported", "file": "data/tags_unsupported/function/main.mcfunction", "line": 1, "message": "no longer contains grass blocks" },
-  { "severity": "unsupported", "file": "data/tags_unsupported/function/main.mcfunction", "line": 2, "message": "no longer contains grass blocks" },
-  { "severity": "unsupported", "file": "data/minecraft/tags/item/dyeable.json", "message": "crafting_dye" },
-  { "severity": "unsupported", "file": "data/minecraft/tags/enchantment/trades/snow_special.json", "message": "villager trades" }
+  {
+    "severity": "unsupported",
+    "file": "data/minecraft/tags/item/dyeable.json",
+    "message": "crafting_dye"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/minecraft/tags/enchantment/trades/snow_special.json",
+    "message": "villager trades"
+  }
 ]

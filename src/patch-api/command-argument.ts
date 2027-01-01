@@ -1,6 +1,7 @@
 import { cloneData, type DataValue } from '../formats/data.ts';
 import { parseJson, stringifyJson } from '../formats/json.ts';
 import { parseSnbt, stringifySnbt } from '../formats/snbt.ts';
+import { DataSyntaxError } from '../formats/text-scanner.ts';
 import { findClosingQuote, splitTopLevel } from '../formats/text-splitting.ts';
 
 /** JSON or SNBT inside a command argument. */
@@ -146,4 +147,14 @@ export function mapEmbeddedData(
   }
   structured.data = mapText(structured.data);
   return renderStructuredArgument(structured);
+}
+
+/** Returns undefined for text that is not valid SNBT. */
+export function tryParseSnbt(text: string): DataValue | undefined {
+  try {
+    return parseSnbt(text.trim());
+  } catch (error) {
+    if (error instanceof DataSyntaxError) return undefined;
+    throw error;
+  }
 }

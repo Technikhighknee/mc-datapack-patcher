@@ -9,8 +9,7 @@ import {
 } from '../../formats/data.ts';
 import { mapFunctionCommands } from '../../formats/function-file.ts';
 import type { ParsedArgument, ParsedCommand } from '../../formats/grammar/command-grammar.ts';
-import { parseSnbt, stringifySnbt } from '../../formats/snbt.ts';
-import { DataSyntaxError } from '../../formats/text-scanner.ts';
+import { stringifySnbt } from '../../formats/snbt.ts';
 import { currentDirectoryName } from '../../minecraft/registries.ts';
 import type { DataPlace, DataSchema, TypedValue } from '../../minecraft/schema/data-schema.ts';
 import { schemaOf } from '../../minecraft/schema/official-schema.ts';
@@ -19,6 +18,7 @@ import {
   parseEmbeddedData,
   parseStructuredArgument,
   renderStructuredArgument,
+  tryParseSnbt,
 } from '../command-argument.ts';
 import {
   type CreateFunction,
@@ -39,6 +39,7 @@ import {
 import { Examples, type Located, readFilter } from './example.ts';
 import { ExecutorFlow } from './executor-flow.ts';
 import { type PlainPath, readCopy, StorageFlow, toPlainPath } from './storage-flow.ts';
+import { type ValueKind, ValueKinds } from './value-kinds.ts';
 
 /** How data is used at the current position. */
 export interface Usage {
@@ -66,6 +67,11 @@ export interface Usage {
    * that is impossible. Undefined if the data does not belong to such a command.
    */
   runFirst?: ((command: string) => boolean) | undefined;
+  /**
+   * What a text component with `nbt` shows, by the game or by the commands that write the data.
+   * Undefined if nobody knows.
+   */
+  kindOfShownData?(component: DataObject): ValueKind | undefined;
   /** Called when a part of the data was given up. */
   onLoss?(): void;
   /** Called when it is unknown whether a change applies. Otherwise, this is unsupported. */
@@ -242,6 +248,7 @@ const OBSERVATION: Usage = {
   createTag: () => '',
   createFunction: () => '',
   createPredicate: () => '',
+  kindOfShownData: ignore,
   parents: [],
 };
 const NO_EDITS: Edits = {
@@ -287,6 +294,8 @@ export class TypedEditor {
   readonly storages: StorageFlow;
   /** Who executes the functions of the datapack, and which entities have a tag. */
   private readonly executors: ExecutorFlow;
+  /** Whether data of the author is text. */
+  private readonly valueKinds: ValueKinds;
   private readonly examples: Examples;
   private readonly createTag: CreateTag;
   private readonly createPredicate: CreatePredicate;
@@ -298,6 +307,17 @@ export class TypedEditor {
     this.schema = schemaOf(context.versions.from);
     this.storages = new StorageFlow(this.schema);
     this.executors = new ExecutorFlow(context);
+    this.valueKinds = new ValueKinds(context, ({ kind, target, path }) => {
+      const place =
+        kind === 'entity'
+          ? this.entityPlace(target)
+          : this.schema.placeOf('minecraft:block_entity');
+      const places = path.reduce<readonly DataPlace[]>(
+        (current, step) => this.schema.follow(current, step).places,
+        [place],
+      );
+      return this.schema.valueKinds(places);
+    });
     this.examples = new Examples(this.schema, (value, place, usage) =>
       this.editData(value, place, usage),
     );
@@ -307,6 +327,15 @@ export class TypedEditor {
     this.storages.settle();
     this.edits = edits;
   }
+
+  private readonly kindOfShownData = (component: DataObject): ValueKind | undefined => {
+    const path = typeof component.nbt === 'string' ? toPlainPath(component.nbt) : undefined;
+    const kind = (['storage', 'entity', 'block'] as const).find(
+      (name) => typeof component[name] === 'string',
+    );
+    if (!path || !kind) return undefined;
+    return this.valueKinds.kindOf({ kind, target: String(component[kind]), path });
+  };
 
   private observeCopies({ id, path }: ResourceFile): void {
     if (!path.endsWith('.mcfunction')) return;
@@ -351,6 +380,7 @@ export class TypedEditor {
             createTag: this.createTag,
             createFunction,
             createPredicate: this.createPredicate,
+            kindOfShownData: this.kindOfShownData,
             parents: [],
           },
           self,
@@ -378,6 +408,7 @@ export class TypedEditor {
       createTag: this.createTag,
       createFunction: functionsFor(this.context, file),
       createPredicate: this.createPredicate,
+      kindOfShownData: this.kindOfShownData,
       parents: [],
     };
     const directory = currentDirectoryName(registry);
@@ -2027,13 +2058,4 @@ function withoutRepetitions(values: DataValue[]): DataValue[] {
     const name = withoutDefaultNamespace(String(id));
     return !known.has(name) && known.add(name);
   });
-}
-
-function tryParseSnbt(text: string): DataValue | undefined {
-  try {
-    return parseSnbt(text.trim());
-  } catch (error) {
-    if (error instanceof DataSyntaxError) return undefined;
-    throw error;
-  }
 }

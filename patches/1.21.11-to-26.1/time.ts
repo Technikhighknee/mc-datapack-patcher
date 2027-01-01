@@ -1,13 +1,13 @@
 import {
+  type Change,
   customOperation,
   type DataObject,
   isObject,
   isSameId,
   type Operation,
   reportCommands,
-  updateCommandData,
+  type,
   updateCommands,
-  updateObjects,
 } from '#patch-api';
 
 /** The clock of the previous global day time. Other dimensions may use a different one by default. */
@@ -67,26 +67,25 @@ export const addClocks: Operation[] = [
       context.writeJson(file.path, timeline);
     }
   }),
-  updateObjects({
-    title: 'Add the required `clock` to the predicate `time_check`',
-    in: undefined,
-    update: addClockToTimeCheck,
-  }),
-  updateCommandData({
-    title: 'Add the required `clock` to inline `time_check` predicates',
-    update: addClockToTimeCheck,
-  }),
-  updateObjects({
-    title: 'Replace the test environment `time_of_day` with `clock_time`',
-    in: 'test_environment',
-    where: { type: 'minecraft:time_of_day' },
+];
+
+export const clockChanges: Change[] = [
+  {
+    title: 'The predicate `time_check` needs a `clock`',
+    at: type('TimeCheck'),
+    update: (predicate) => {
+      predicate.clock ??= CLOCK;
+    },
+    mentions: ['time_check'],
+  },
+  {
+    title: 'The test environment `clock_time` replaces `time_of_day`',
+    at: type('TestEnvironment'),
     update: (environment) => {
+      if (!isSameId(environment.type, 'time_of_day')) return;
       environment.type = 'minecraft:clock_time';
       environment.clock = CLOCK;
     },
-  }),
+    mentions: ['time_of_day'],
+  },
 ];
-
-function addClockToTimeCheck(predicate: DataObject): void {
-  if (isSameId(predicate.condition, 'time_check')) predicate.clock ??= CLOCK;
-}

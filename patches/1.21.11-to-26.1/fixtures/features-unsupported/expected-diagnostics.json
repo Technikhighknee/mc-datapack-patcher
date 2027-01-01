@@ -1,4 +1,7 @@
 [
-  { "severity": "unsupported", "file": "data/minecraft/worldgen/configured_feature/patch_grass.json", "message": "It uses `minecraft:grass`" },
-  { "severity": "unsupported", "file": "data/features_unsupported/worldgen/configured_feature/jungle.json", "message": "only allow 256 tries" }
+  {
+    "severity": "unsupported",
+    "file": "data/minecraft/worldgen/configured_feature/patch_grass.json",
+    "message": "It uses `minecraft:grass`"
+  }
 ]

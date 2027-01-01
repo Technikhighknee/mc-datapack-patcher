@@ -1,4 +1,14 @@
 [
-  { "severity": "warning", "file": "data/commands/function/main.mcfunction", "line": 6, "message": "strings have quotation marks" },
-  { "severity": "warning", "file": "data/commands/function/main.mcfunction", "line": 7, "message": "loom_patterns" }
+  {
+    "severity": "warning",
+    "file": "data/commands/function/main.mcfunction",
+    "line": 6,
+    "message": "If `name` is text, it is now shown with quotation marks. In this case, replace `plain` with `interpret`. Nothing in the datapack tells what it contains."
+  },
+  {
+    "severity": "warning",
+    "file": "data/commands/function/main.mcfunction",
+    "line": 7,
+    "message": "loom_patterns"
+  }
 ]

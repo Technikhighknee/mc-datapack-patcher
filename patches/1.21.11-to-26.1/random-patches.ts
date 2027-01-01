@@ -1,5 +1,7 @@
 import {
+  applyChanges,
   asNumber,
+  type Change,
   customOperation,
   type DataObject,
   type DataValue,
@@ -7,23 +9,24 @@ import {
   isSameId,
   type Operation,
   type PatchContext,
-  type Reporter,
   type ResourceFile,
+  replaceProperties,
+  type,
   updateCommands,
-  updateObjects,
   withNamespace,
   withoutDefaultNamespace,
 } from '#patch-api';
 import { type Patch, VANILLA_PATCHES } from './vanilla-patches.ts';
 
 const FEATURES = 'worldgen/configured_feature';
-/** Features and their placement can be written directly into both types of files. */
-const REGISTRIES = [FEATURES, 'worldgen/placed_feature'];
 const BONE_MEAL_TAG =
   'data/minecraft/tags/worldgen/configured_feature/can_spawn_from_bone_meal.json';
 
-const MAX_TRIES = 256;
-const MAX_SPREAD = 16;
+const MAX_TRIES = 4096;
+/** The largest distance of one modifier `random_offset`. */
+const MAX_OFFSET = 16;
+/** Two modifiers can express distances up to this one exactly. */
+const EXACT_SPREAD = 2 * MAX_OFFSET;
 
 /** Patches by the id of the configured feature that now only places a single plant. */
 type SeparatedPatches = Map<string, Patch>;
@@ -45,8 +48,7 @@ export const migrateRandomPatches: Operation[] = [
         const id = withNamespace(name);
         if (!ownFeatures.has(id)) patches.set(id, patch);
       }
-      moveRepetitionToPlacement(patches).apply(context);
-      convertInlinePatches.apply(context);
+      applyChanges([moveRepetitionToPlacement(patches), convertRemainingPatches]).apply(context);
       reportPlaceCommands(patches).apply(context);
     },
   ),
@@ -94,24 +96,42 @@ function readPatch(config: DataObject): Patch | undefined {
   const tries = asNumber(config.tries) ?? 128;
   const xzSpread = asNumber(config.xz_spread) ?? 7;
   const ySpread = asNumber(config.y_spread) ?? 3;
-  if (tries > MAX_TRIES || Math.max(xzSpread, ySpread) > MAX_SPREAD) return undefined;
+  if (tries > MAX_TRIES) return undefined;
   const placement = isObject(feature) && Array.isArray(feature.placement) ? feature.placement : [];
   return { tries, xzSpread, ySpread, placement: placement as DataObject[] };
 }
 
 function repetition({ tries, xzSpread, ySpread }: Patch): DataObject[] {
+  const horizontal = offsets(xzSpread);
+  const vertical = offsets(ySpread);
+  const length = Math.max(horizontal.length, vertical.length);
   return [
     { type: 'minecraft:count', count: tries },
-    {
+    ...Array.from({ length }, (_, index) => ({
       type: 'minecraft:random_offset',
-      xz_spread: spread(xzSpread),
-      y_spread: spread(ySpread),
-    },
+      xz_spread: horizontal[index] ?? 0,
+      y_spread: vertical[index] ?? 0,
+    })),
   ];
 }
 
-function spread(distance: number): DataObject {
-  return { type: 'minecraft:trapezoid', min: -distance, max: distance, plateau: 0 };
+/**
+ * The distance was the difference of two random numbers from 0 to `spread`. Two modifiers with one
+ * of these numbers each have the same result, if one modifier does not allow the distance.
+ */
+function offsets(spread: number): DataObject[] {
+  if (spread <= MAX_OFFSET) {
+    return [{ type: 'minecraft:trapezoid', min: -spread, max: spread, plateau: 0 }];
+  }
+  if (spread > EXACT_SPREAD) {
+    return [...offsets(EXACT_SPREAD), ...offsets(spread - EXACT_SPREAD)];
+  }
+  const [less, more] = [Math.floor(spread / 2), Math.ceil(spread / 2)];
+  return [uniform(-less, more), uniform(-more, less)];
+}
+
+function uniform(min: number, max: number): DataObject {
+  return { type: 'minecraft:uniform', min_inclusive: min, max_inclusive: max };
 }
 
 function allowBoneMeal(context: PatchContext, file: ResourceFile): void {
@@ -122,10 +142,10 @@ function allowBoneMeal(context: PatchContext, file: ResourceFile): void {
   context.writeJson(path, { ...tag, values: [...tag.values, file.id] });
 }
 
-function moveRepetitionToPlacement(patches: SeparatedPatches): Operation {
-  return updateObjects({
-    title: 'Repeat separated features in the placement',
-    in: REGISTRIES,
+function moveRepetitionToPlacement(patches: SeparatedPatches): Change {
+  return {
+    title: 'Placed features repeat flowers and plants, which are separate features now',
+    at: type('PlacedFeature'),
     update: (placed) => {
       const { feature, placement } = placed;
       if (typeof feature !== 'string' || !Array.isArray(placement)) return;
@@ -136,43 +156,42 @@ function moveRepetitionToPlacement(patches: SeparatedPatches): Operation {
       placed.feature = VANILLA_PATCHES[withoutDefaultNamespace(id)]?.feature ?? id;
       placed.placement = [...placement, ...repetition(patch), ...patch.placement];
     },
-  });
+  };
 }
 
-const convertInlinePatches = updateObjects({
-  title: 'Convert the remaining patches to a selector with one choice',
-  in: REGISTRIES,
+const convertRemainingPatches: Change = {
+  title: 'The other patches are a selector with one choice, which has a placement',
+  at: type('ConfiguredFeature'),
   update: (feature, { report }) => {
     const isFlower = isSameId(feature.type, 'flower');
     const isPatch =
       isFlower ||
       isSameId(feature.type, 'random_patch') ||
       isSameId(feature.type, 'no_bonemeal_flower');
-    if (!isPatch || !isObject(feature.config)) return undefined;
+    if (!isPatch || !isObject(feature.config)) return;
     const patch = readPatch(feature.config);
     const placed = feature.config.feature;
     if (!patch || placed === undefined) {
-      reportTooLarge(report);
-      return undefined;
+      report.unsupported(
+        `The feature type \`random_patch\` was removed. The placement modifier \`count\` replaces it, but it only allows ${MAX_TRIES} tries. Use two of them, whose numbers are multiplied.`,
+      );
+      return;
     }
     if (isFlower) {
       report.warning(
         'Bone meal no longer grows flowers of features that are written directly into other files. Create a configured feature for this flower and add it to the tag `can_spawn_from_bone_meal`.',
       );
     }
+    if (Math.max(patch.xzSpread, patch.ySpread) > EXACT_SPREAD) {
+      report.warning(
+        `This patch reaches as far as before, but plants are more often close to its center, because several modifiers \`random_offset\` replace a distance above ${EXACT_SPREAD} blocks.`,
+      );
+    }
     const inner = isObject(placed) ? placed.feature! : select(placed);
-    return select({
-      feature: inner,
-      placement: [...repetition(patch), ...patch.placement],
-    });
+    const choice = { feature: inner, placement: [...repetition(patch), ...patch.placement] };
+    replaceProperties(feature, Object.entries(select(choice)));
   },
-});
-
-function reportTooLarge(report: Reporter): void {
-  report.unsupported(
-    `The feature type \`random_patch\` was removed. The placement modifiers \`count\` and \`random_offset\` replace it, but they only allow ${MAX_TRIES} tries and a distance of ${MAX_SPREAD} blocks. Combine several modifiers to get the same area.`,
-  );
-}
+};
 
 function select(choice: DataValue): DataObject {
   return { type: 'minecraft:simple_random_selector', config: { features: [choice] } };

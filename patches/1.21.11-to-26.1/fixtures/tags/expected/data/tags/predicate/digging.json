@@ -1,1 +1,19 @@
-{ "condition": "minecraft:all_of", "terms": [ { "condition": "minecraft:match_tool", "predicate": { "items": ["minecraft:dirt", "minecraft:grass_block", "minecraft:podzol", "minecraft:coarse_dirt", "minecraft:mycelium", "minecraft:rooted_dirt", "minecraft:moss_block", "minecraft:pale_moss_block", "minecraft:mud", "minecraft:muddy_mangrove_roots"] } }, { "condition": "minecraft:location_check", "predicate": { "block": { "blocks": "#minecraft:substrate_overworld" } } } ] }
+{
+  "condition": "minecraft:all_of",
+  "terms": [
+    {
+      "condition": "minecraft:match_tool",
+      "predicate": {
+        "items": "#datapack_patcher:old_dirt"
+      }
+    },
+    {
+      "condition": "minecraft:location_check",
+      "predicate": {
+        "block": {
+          "blocks": "#minecraft:substrate_overworld"
+        }
+      }
+    }
+  ]
+}

@@ -1,21 +1,18 @@
-import { definePatch, moveResources, renameIdentifiers } from '#patch-api';
-import { keepDefaultRotation } from './block-rotation.ts';
+import { applyChanges, definePatch } from '#patch-api';
+import { keepRotationInCommands, keepRotationInData } from './block-rotation.ts';
 import { migrateDimensionTypes } from './dimension-types.ts';
-import { migrateFeatures } from './features.ts';
+import { featureChanges } from './features.ts';
 import {
-  migrateTextComponents,
-  renameVillagerSlots,
-  reportOtherChanges,
+  fallDamageChange,
+  loomChange,
   requireFoodForPiercing,
+  slotChanges,
+  textChanges,
 } from './other-changes.ts';
 import { migrateRandomPatches } from './random-patches.ts';
-import { migrateRecipes, RENAMED_RECIPE_ADVANCEMENTS, RENAMED_RECIPES } from './recipes.ts';
-import {
-  keepBlocksOfDirtTag,
-  renameBlockTagReferences,
-  reportTagsWithoutReplacement,
-} from './tags.ts';
-import { addClocks, migrateTimeCommands } from './time.ts';
+import { recipeChanges, removeGeneralRecipes } from './recipes.ts';
+import { reportTagsWithoutReplacement, tagChanges } from './tags.ts';
+import { addClocks, clockChanges, migrateTimeCommands } from './time.ts';
 import { migrateVariants } from './variants.ts';
 
 export default definePatch({
@@ -30,8 +27,7 @@ export default definePatch({
     },
   ],
   limitations: [
-    'Text components with `nbt` are only reported, because the type of the shown data is not known.',
-    'Recipes of the types `crafting_special_armordye` and `crafting_special_bannerduplicate` are reported, because they now need one recipe per item or color.',
+    'Text components with `nbt` show text with quotation marks if nothing in the datapack tells that it is text. These cases are reported.',
     'Baby animals of custom variants need new textures in the resource pack. The names are reported.',
     'Named times and block tags in values that a macro inserts are not converted.',
     'Structure files (`.nbt`) are not changed.',
@@ -40,35 +36,22 @@ export default definePatch({
     ...migrateTimeCommands,
     ...addClocks,
     migrateDimensionTypes,
-
-    ...migrateRecipes,
-    moveResources('recipe', RENAMED_RECIPES),
-    moveResources('advancement', RENAMED_RECIPE_ADVANCEMENTS),
-    renameIdentifiers({
-      registry: 'recipe',
-      ids: RENAMED_RECIPES,
-      properties: ['recipe', 'recipes'],
-      commandArguments: { recipe: 2 },
-    }),
-    renameIdentifiers({
-      registry: 'advancement',
-      ids: RENAMED_RECIPE_ADVANCEMENTS,
-      properties: ['parent'],
-      commandArguments: { advancement: 3 },
-    }),
-
-    ...renameBlockTagReferences,
-    ...keepBlocksOfDirtTag,
     ...reportTagsWithoutReplacement,
-
-    ...migrateFeatures,
+    removeGeneralRecipes,
+    applyChanges([
+      ...clockChanges,
+      ...recipeChanges,
+      ...tagChanges,
+      ...featureChanges,
+      keepRotationInData,
+      ...slotChanges,
+      requireFoodForPiercing,
+      textChanges,
+      loomChange,
+      fallDamageChange,
+    ]),
+    keepRotationInCommands,
     ...migrateRandomPatches,
-    ...keepDefaultRotation,
-
     ...migrateVariants,
-    ...renameVillagerSlots,
-    requireFoodForPiercing,
-    ...migrateTextComponents,
-    ...reportOtherChanges,
   ],
 });

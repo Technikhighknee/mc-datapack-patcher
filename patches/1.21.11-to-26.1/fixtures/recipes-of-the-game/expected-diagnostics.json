@@ -1,0 +1,12 @@
+[
+  {
+    "severity": "info",
+    "file": "data/recipes_unsupported/recipe/armordye.json",
+    "message": "This recipe was removed, because the recipes that dye each item are part of the game now."
+  },
+  {
+    "severity": "info",
+    "file": "data/recipes_unsupported/recipe/bannerduplicate.json",
+    "message": "This recipe was removed, because the recipes that copy the banners of each color are part of the game now."
+  }
+]

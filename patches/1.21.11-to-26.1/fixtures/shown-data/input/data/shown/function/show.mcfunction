@@ -1,0 +1,12 @@
+tellraw @a {storage:"shown:main",nbt:"name"}
+tellraw @a {storage:"shown:main",nbt:"points"}
+tellraw @a {storage:"shown:main",nbt:"copy"}
+tellraw @a {storage:"shown:main",nbt:"list[0].title"}
+tellraw @a {storage:"shown:main",nbt:"list[0]"}
+tellraw @a {storage:"shown:main",nbt:"settings.language",interpret:false}
+tellraw @a {storage:"shown:main",nbt:"time"}
+tellraw @a {storage:"shown:main",nbt:"dimension"}
+tellraw @a {storage:"shown:main",nbt:"mixed"}
+tellraw @a {storage:"shown:main",nbt:"nowhere"}
+tellraw @a ["",{entity:"@s",nbt:"Pos[0]"},{entity:"@e[type=marker,limit=1]",nbt:"data.label"}]
+tellraw @a {storage:"shown:main",nbt:"name",interpret:true}

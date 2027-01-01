@@ -1,50 +1,31 @@
 import {
+  type Change,
   type DataObject,
   type DataValue,
   isObject,
-  type Operation,
-  updateObjects,
+  replaceProperties,
+  type,
   withoutDefaultNamespace,
 } from '#patch-api';
 
-/** Features can be written directly into placed features. */
-const REGISTRIES = ['worldgen/configured_feature', 'worldgen/placed_feature'];
-
 /** Conditions that were hardcoded, with the values of the vanilla features. */
-export const migrateFeatures: Operation[] = [
-  updateObjects({
-    title: 'Convert the configuration of rocks, ice spikes, huge mushrooms, disks and trees',
-    in: REGISTRIES,
-    update: (feature) => {
-      if (typeof feature.type !== 'string' || !isObject(feature.config)) return undefined;
-      const { config } = feature;
-      switch (withoutDefaultNamespace(feature.type)) {
-        case 'forest_rock':
-          config.can_place_on ??= inBlockTag('forest_rock_can_place_on');
-          return { type: 'minecraft:block_blob', config };
-        case 'ice_spike':
-          return { type: 'minecraft:spike', config: ICE_SPIKE };
-        case 'huge_brown_mushroom':
-          config.can_place_on ??= inBlockTag('huge_brown_mushroom_can_place_on');
-          return undefined;
-        case 'huge_red_mushroom':
-          config.can_place_on ??= inBlockTag('huge_red_mushroom_can_place_on');
-          return undefined;
-        case 'disk':
-          convertDisk(config);
-          return undefined;
-        case 'tree':
-          convertTree(config);
-          return undefined;
-        default:
-          return undefined;
-      }
-    },
-  }),
-  updateObjects({
-    title: 'Only replace the previous blocks with the tree decorator `alter_ground`',
-    in: REGISTRIES,
-    where: { type: 'minecraft:alter_ground' },
+export const featureChanges: Change[] = [
+  {
+    title: 'Rocks, ice spikes, huge mushrooms, disks and trees state where they can be placed',
+    at: type('ConfiguredFeature'),
+    update: convertFeature,
+    mentions: [
+      'forest_rock',
+      'ice_spike',
+      'huge_brown_mushroom',
+      'huge_red_mushroom',
+      'disk',
+      'tree',
+    ],
+  },
+  {
+    title: 'The tree decorator `alter_ground` replaces any block, so the previous ones are stated',
+    at: type('AlterGroundTreeDecorator'),
     update: (decorator) => {
       if (decorator.provider === undefined) return;
       decorator.provider = onlyWhere(
@@ -52,8 +33,38 @@ export const migrateFeatures: Operation[] = [
         decorator.provider,
       );
     },
-  }),
+    mentions: ['alter_ground'],
+  },
 ];
+
+function convertFeature(feature: DataObject): void {
+  const { config } = feature;
+  if (typeof feature.type !== 'string' || !isObject(config)) return;
+  switch (withoutDefaultNamespace(feature.type)) {
+    case 'forest_rock':
+      config.can_place_on ??= inBlockTag('forest_rock_can_place_on');
+      feature.type = 'minecraft:block_blob';
+      break;
+    case 'ice_spike':
+      replaceProperties(feature, [
+        ['type', 'minecraft:spike'],
+        ['config', structuredClone(ICE_SPIKE)],
+      ]);
+      break;
+    case 'huge_brown_mushroom':
+      config.can_place_on ??= inBlockTag('huge_brown_mushroom_can_place_on');
+      break;
+    case 'huge_red_mushroom':
+      config.can_place_on ??= inBlockTag('huge_red_mushroom_can_place_on');
+      break;
+    case 'disk':
+      convertDisk(config);
+      break;
+    case 'tree':
+      convertTree(config);
+      break;
+  }
+}
 
 const ICE_SPIKE: DataObject = {
   state: { Name: 'minecraft:packed_ice' },

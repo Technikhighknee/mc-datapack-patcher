@@ -15,6 +15,7 @@ import {
   reference,
   renameKey,
   type,
+  type Usage,
 } from '../../src/patch-api/index.ts';
 import { createPack, testPatch, textOf } from '../helpers.ts';
 
@@ -930,4 +931,48 @@ test('a particle without options can get some', () => {
   };
   const { command } = migrateCommand(change, 'particle flash ~ ~ ~', ['1.21.8', '1.21.9']);
   expect(command).toBe('particle flash{color:[1,1,1,1]} ~ ~ ~');
+});
+
+describe('tags that lost entries', () => {
+  const change = {
+    at: reference('tags/item'),
+    narrowed: { dirt: ['#minecraft:dirt', '#minecraft:mud'] },
+  };
+  const versions: [string, string] = ['1.21.11', '26.1'];
+  const path = 'data/a/function/x.mcfunction';
+
+  test('datapacks use the previous content', () => {
+    const { text } = migrate(change, { [path]: 'clear @s #dirt' }, versions);
+    expect(text(path)).toBe('clear @s #datapack_patcher:old_dirt');
+    expect(JSON.parse(text('data/datapack_patcher/tags/item/old_dirt.json')!)).toEqual({
+      values: ['#minecraft:dirt', '#minecraft:mud'],
+    });
+  });
+
+  test('a datapack that replaces the tag decides itself', () => {
+    const files = {
+      [path]: 'clear @s #dirt',
+      'data/minecraft/tags/item/dirt.json': { replace: true, values: ['stick'] },
+    };
+    expect(migrate(change, files, versions).text(path)).toBe('clear @s #dirt');
+  });
+});
+
+test('data that is copied into itself does not stop the analysis of shown data', () => {
+  const kinds: unknown[] = [];
+  const change = {
+    at: type('TextObject'),
+    update: (text: DataObject, { kindOfShownData }: Usage) => {
+      kinds.push(kindOfShownData?.(text));
+    },
+  };
+  migrateCommand(
+    change,
+    [
+      'data modify storage a:b x.old set from storage a:b x',
+      'data modify storage a:b x.name set value "text"',
+      'tellraw @a {storage:"a:b",nbt:"x.old.old.name"}',
+    ].join('\n'),
+  );
+  expect(kinds).toContain('text');
 });

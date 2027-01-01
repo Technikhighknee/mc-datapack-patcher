@@ -1,0 +1,14 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/shown/function/show.mcfunction",
+    "line": 9,
+    "message": "If `mixed` is text, it is now shown with quotation marks. In this case, replace `plain` with `interpret`. Nothing in the datapack tells what it contains."
+  },
+  {
+    "severity": "warning",
+    "file": "data/shown/function/show.mcfunction",
+    "line": 10,
+    "message": "If `nowhere` is text, it is now shown with quotation marks. In this case, replace `plain` with `interpret`. Nothing in the datapack tells what it contains."
+  }
+]

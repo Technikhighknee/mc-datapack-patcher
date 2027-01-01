@@ -177,6 +177,22 @@ export class DataSchema {
     return { ...first, type: unionOf(places.map(({ type }) => type)) };
   }
 
+  /** Whether data at these places is text or something else. Empty if the game allows anything. */
+  valueKinds(places: readonly DataPlace[]): ('text' | 'other')[] {
+    const types = places.flatMap(({ type, scope }) => this.resolve(type, scope));
+    if (types.some(({ type }) => type.kind === 'any')) return [];
+    // Text components can be objects, but they are shown as text.
+    if (types.some(({ names }) => names.includes('TextObject'))) return ['text'];
+    const kinds = types.map(({ type }) => {
+      const isText =
+        type.kind === 'string' ||
+        (type.kind === 'literal' && typeof type.value === 'string') ||
+        (type.kind === 'enum' && type.values.every((value) => typeof value === 'string'));
+      return isText ? 'text' : 'other';
+    });
+    return [...new Set(kinds)];
+  }
+
   /**
    * Follows one step of a data path. Only objects that have the property are possible, so a
    * property can reveal what an unknown object is.

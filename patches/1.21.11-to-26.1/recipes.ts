@@ -1,8 +1,11 @@
 import {
+  type Change,
+  customOperation,
   type DataObject,
-  type Operation,
-  reportObjects,
-  updateObjects,
+  isObject,
+  reference,
+  replaceProperties,
+  type,
   withoutDefaultNamespace,
 } from '#patch-api';
 
@@ -79,35 +82,43 @@ const REPLACED_RECIPES: Record<string, DataObject> = {
   },
 };
 
-export const migrateRecipes: Operation[] = [
-  updateObjects({
-    title: 'Add the required items to special recipes, which are no longer hardcoded',
-    in: 'recipe',
-    update: (recipe) => {
-      if (typeof recipe.type !== 'string') return undefined;
-      const type = withoutDefaultNamespace(recipe.type);
-      const items = SPECIAL_RECIPES[type];
-      return items ? { type: `minecraft:${type}`, ...items } : REPLACED_RECIPES[type];
-    },
-  }),
-  reportObjects({
-    in: 'recipe',
-    where: ({ type }) => isType(type, 'crafting_special_armordye'),
-    message:
-      'The recipe type `crafting_special_armordye` was removed. Create one recipe of the type `crafting_dye` for each item that can be dyed.',
-  }),
-  reportObjects({
-    in: 'recipe',
-    where: ({ type, banner }) =>
-      isType(type, 'crafting_special_bannerduplicate') && banner === undefined,
-    message:
-      'The recipe type `crafting_special_bannerduplicate` now copies a single banner. Create one recipe with the fields `banner` and `result` for each color.',
-  }),
-];
+/** These recipes had no settings. The game now has one recipe for each of their results. */
+const RECIPES_OF_THE_GAME: Record<string, string> = {
+  crafting_special_armordye: 'dye each item',
+  crafting_special_bannerduplicate: 'copy the banners of each color',
+};
 
-function isType(type: unknown, expected: string): boolean {
-  return typeof type === 'string' && withoutDefaultNamespace(type) === expected;
-}
+export const removeGeneralRecipes = customOperation(
+  'Remove recipes that dye all items or copy all banners, because the game has one for each now',
+  (context) => {
+    for (const { path } of context.resources('recipe')) {
+      if (!path.endsWith('.json')) continue;
+      const recipe = context.readJson(path);
+      if (!isObject(recipe) || typeof recipe.type !== 'string') continue;
+      const purpose = RECIPES_OF_THE_GAME[withoutDefaultNamespace(recipe.type)];
+      if (!purpose || recipe.banner !== undefined) continue;
+      context.delete(path);
+      context
+        .reportAt(path)
+        .info(
+          `This recipe was removed, because the recipes that ${purpose} are part of the game now.`,
+        );
+    }
+  },
+);
+
+const specialRecipes: Change = {
+  title: 'Special recipes state their items, which are no longer hardcoded',
+  at: type('Recipe'),
+  update: (recipe) => {
+    if (typeof recipe.type !== 'string') return;
+    const type = withoutDefaultNamespace(recipe.type);
+    const items = SPECIAL_RECIPES[type];
+    const replacement = items ? { type: `minecraft:${type}`, ...items } : REPLACED_RECIPES[type];
+    if (replacement) replaceProperties(recipe, Object.entries(structuredClone(replacement)));
+  },
+  mentions: [SPECIAL_RECIPES, REPLACED_RECIPES].flatMap(Object.keys),
+};
 
 /** Renamed vanilla recipes. The advancements that unlock them are in these categories. */
 const RENAMED: Record<string, Record<string, string>> = {
@@ -136,10 +147,19 @@ const RENAMED: Record<string, Record<string, string>> = {
   },
 };
 
-export const RENAMED_RECIPES = renamedIds(() => 'minecraft:');
-export const RENAMED_RECIPE_ADVANCEMENTS = renamedIds(
-  (category) => `minecraft:recipes/${category}/`,
-);
+export const recipeChanges: Change[] = [
+  specialRecipes,
+  {
+    title: 'Recipes for the stonecutter have names that follow the same pattern',
+    at: reference('recipe'),
+    rename: renamedIds(() => ''),
+  },
+  {
+    title: 'The advancements that unlock these recipes moved as well',
+    at: reference('advancement'),
+    rename: renamedIds((category) => `recipes/${category}/`),
+  },
+];
 
 function renamedIds(prefix: (category: string) => string): Record<string, string> {
   return Object.fromEntries(

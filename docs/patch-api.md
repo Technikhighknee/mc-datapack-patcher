@@ -50,6 +50,7 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 | --- | --- |
 | `rename` | New names of properties, identifiers or fixed values such as `killer` in `EntityTarget`. Files that replace a renamed entry of the game move with it |
 | `becomes` | Identifiers that became several ones, such as `boat`. Lists get all of them, selectors and predicates a tag. Where only one is possible, `update` of the object around it chooses, or the author |
+| `narrowed` | Tags that lost entries, with their previous content, which is what the datapack means. One `#tag` of the game replaces the reference, several entries get a new tag |
 | `define` | Tags that the game no longer has, with their last content. A datapack that uses such a tag gets a file that defines it |
 | `difference` | What is different although an identifier was renamed, if the new one is only the closest replacement |
 | `removed` | Identifiers without a replacement, with advice for the author |
@@ -115,7 +116,7 @@ Copies then append the entries with their old identity, and tests such as `@s[nb
 
 ### More than one command
 
-Sometimes one command is not enough. `usage.runFirst('data remove entity @s equipment.head')` runs a command before the one that contains the data. It returns `false` if that is impossible, for example because the result of the command is stored. `runFirst` is undefined if the data is not written by such a command. `usage.createFunction` and `usage.createPredicate` add files and return their identifiers. Generated files are in the namespace `datapack_patcher`. The commands of a generated function can contain placeholders such as `$(size)`: what `createFunction` returns passes them on.
+Sometimes one command is not enough. `usage.runFirst('data remove entity @s equipment.head')` runs a command before the one that contains the data. It returns `false` if that is impossible, for example because the result of the command is stored. `runFirst` is undefined if the data is not written by such a command. `usage.kindOfShownData(component)` tells whether a text component with `nbt` shows `'text'` or something `'other'`, from the data of the game and all commands that write to storages and custom data. `usage.createFunction` and `usage.createPredicate` add files and return their identifiers. Generated files are in the namespace `datapack_patcher`. The commands of a generated function can contain placeholders such as `$(size)`: what `createFunction` returns passes them on.
 
 ### Conditions for changes
 

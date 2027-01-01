@@ -1,52 +1,50 @@
 import {
+  argument,
+  type Change,
+  components,
   type DataObject,
   type DataValue,
   isObject,
-  type Operation,
-  type Reporter,
-  reportCommands,
-  reportObjects,
-  updateCommandData,
-  updateCommands,
-  updateObjects,
+  isTrue,
+  renameKey,
+  type,
+  type Usage,
 } from '#patch-api';
 
+/** Slots of villagers, which are listed because changes only look at text that mentions them. */
+const VILLAGER_SLOTS = ['villager'];
 const VILLAGER_SLOT = /^villager\.(?=\d+$|\*$)/;
 
 function renameSlot(slot: string): string {
   return slot.replace(VILLAGER_SLOT, 'mob.inventory.');
 }
 
-export const renameVillagerSlots: Operation[] = [
-  updateCommands({
-    title: 'Rename the slots `villager.*` to `mob.inventory.*` in commands',
-    commands: ['item', 'loot', 'execute'],
-    update: (command) => {
-      command.args = command.args.map((argument, index) =>
-        index < command.freeTextStart ? renameSlot(argument) : argument,
-      );
+export const slotChanges: Change[] = [
+  {
+    title: 'The slots `villager.*` are called `mob.inventory.*` in commands',
+    at: [argument('item_slot'), argument('item_slots')],
+    rewrite: renameSlot,
+    mentions: VILLAGER_SLOTS,
+  },
+  {
+    title: 'The slots `villager.*` are called `mob.inventory.*` in predicates',
+    at: type('EntitySlotsPredicate'),
+    update: (slots) => {
+      for (const slot of Object.keys(slots)) {
+        if (renameSlot(slot) !== slot) renameKey(slots, slot, renameSlot(slot));
+      }
     },
-  }),
-  updateObjects({
-    title: 'Rename the slots `villager.*` to `mob.inventory.*` in predicates and loot tables',
-    in: undefined,
-    update: renameSlots,
-  }),
-  updateCommandData({
-    title: 'Rename the slots `villager.*` in inline predicates and loot tables',
-    update: renameSlots,
-  }),
+    mentions: VILLAGER_SLOTS,
+  },
+  {
+    title: 'The slots `villager.*` are called `mob.inventory.*` in slot sources',
+    at: type('RangeSlotSource'),
+    update: (source) => {
+      if (typeof source.slots === 'string') source.slots = renameSlot(source.slots);
+    },
+    mentions: VILLAGER_SLOTS,
+  },
 ];
-
-/** `slots` is a map from slots to item predicates, or the slot of a slot source. */
-function renameSlots(object: DataObject): void {
-  const { slots } = object;
-  if (typeof slots === 'string') object.slots = renameSlot(slots);
-  if (!isObject(slots)) return;
-  object.slots = Object.fromEntries(
-    Object.entries(slots).map(([slot, item]) => [renameSlot(slot), item]),
-  );
-}
 
 const PLAYER = 'minecraft:player';
 
@@ -68,16 +66,18 @@ function playerCondition(fields: DataObject): DataObject {
   };
 }
 
-export const requireFoodForPiercing = updateObjects({
-  title: 'Add the food level that `post_piercing_attack` required to its requirements',
-  in: 'enchantment',
-  update: (effects) => {
+export const requireFoodForPiercing: Change = {
+  title: 'Effects of `post_piercing_attack` state the food level that the game used to require',
+  at: type('Enchantment'),
+  update: ({ effects }) => {
+    if (!isObject(effects)) return;
     for (const key of ['post_piercing_attack', 'minecraft:post_piercing_attack']) {
       const entries = effects[key];
       if (Array.isArray(entries)) effects[key] = entries.map(requireFood);
     }
   },
-});
+  mentions: ['post_piercing_attack'],
+};
 
 function requireFood(entry: DataValue): DataValue {
   if (!isObject(entry)) return entry;
@@ -95,29 +95,33 @@ function requireFood(entry: DataValue): DataValue {
 /** A selector or name, followed by text that the game used to ignore. */
 const TRAILING_DATA = /^(@[a-z](?:\[.*\])?|[^@\s[]+)\s+\S.*$/;
 
-export const migrateTextComponents: Operation[] = [
-  updateObjects({
-    title: 'Remove ignored text after selectors in text components, and report raw data',
-    in: undefined,
-    update: (component, { report }) => convertTextComponent(component, report),
-  }),
-  updateCommandData({
-    title: 'Remove ignored text after selectors in commands, and report raw data',
-    update: (component, { report }) => convertTextComponent(component, report),
-  }),
-];
+export const textChanges: Change = {
+  title: 'Text components show data with quotation marks and colors, unless they say otherwise',
+  at: type('TextObject'),
+  update: convertTextComponent,
+  mentions: ['selector', 'nbt'],
+};
 
-function convertTextComponent(component: DataObject, report: Reporter): void {
+function convertTextComponent(component: DataObject, usage: Usage): void {
   const { selector, nbt, entity, block, storage, interpret } = component;
   if (typeof selector === 'string') component.selector = selector.replace(TRAILING_DATA, '$1');
   const isData = typeof nbt === 'string' && [entity, block, storage].some(isText);
   if (!isData) return;
   if (isText(entity)) component.entity = entity.replace(TRAILING_DATA, '$1');
-  // SNBT writes booleans as bytes.
-  if (interpret === true || String(interpret).replace(/b$/, '') === '1') return;
-  report.warning(
-    `Text from \`${nbt}\` is now shown as formatted data: strings have quotation marks and colors. Add \`interpret: true\` if the value is always a string, or \`plain: true\` to only remove the colors.`,
-  );
+  if (usage.isPattern || (interpret !== undefined && isTrue(interpret))) return;
+  // Measured: this shows text, and other values respectively, exactly as before.
+  const kind = usage.kindOfShownData?.(component);
+  if (kind === 'text') {
+    component.interpret = true;
+    return;
+  }
+  delete component.interpret;
+  component.plain = true;
+  if (kind === undefined) {
+    usage.report.warning(
+      `If \`${nbt}\` is text, it is now shown with quotation marks. In this case, replace \`plain\` with \`interpret\`. Nothing in the datapack tells what it contains.`,
+    );
+  }
 }
 
 function isText(value: DataValue | undefined): value is string {
@@ -127,22 +131,24 @@ function isText(value: DataValue | undefined): value is string {
 const LOOM_MESSAGE =
   'The loom now only accepts banner patterns in the item tag `loom_patterns`. Add the item with the component `provides_banner_patterns` to this tag if it is not a vanilla banner pattern.';
 
-export const reportOtherChanges: Operation[] = [
-  reportObjects({
-    in: undefined,
-    where: (object) =>
-      'provides_banner_patterns' in object || 'minecraft:provides_banner_patterns' in object,
-    message: LOOM_MESSAGE,
-    severity: 'warning',
-  }),
-  reportCommands({
-    pattern: /[[{,"]\s*(?:minecraft:)?provides_banner_patterns"?\s*[=:]/,
-    message: LOOM_MESSAGE,
-    severity: 'warning',
-  }),
-  reportCommands({
-    pattern: /\bignore_fall_damage_from_current_explosion\b/,
-    message:
-      'The player field `ignore_fall_damage_from_current_explosion` was removed. Remove it from this command.',
-  }),
-];
+export const loomChange: Change = {
+  title: 'The loom only accepts banner patterns in the item tag `loom_patterns`',
+  at: components(),
+  updateComponents: (components, { report, isPattern }) => {
+    if (!isPattern && components.has('provides_banner_patterns')) report.warning(LOOM_MESSAGE);
+  },
+  mentions: ['provides_banner_patterns'],
+};
+
+const FALL_DAMAGE = 'ignore_fall_damage_from_current_explosion';
+const FALL_DAMAGE_REMOVED = `The player field \`${FALL_DAMAGE}\` was removed. Remove it from this command.`;
+
+export const fallDamageChange: Change = {
+  title: `The player field \`${FALL_DAMAGE}\` was removed`,
+  at: type('Player'),
+  update: (player, { report }) => {
+    if (FALL_DAMAGE in player) report.unsupported(FALL_DAMAGE_REMOVED);
+  },
+  replaced: { [FALL_DAMAGE]: FALL_DAMAGE_REMOVED },
+  mentions: [FALL_DAMAGE],
+};
