@@ -21,9 +21,10 @@ export {
   entity,
   type Place,
   reference,
+  tolerated,
   type,
 } from './changes/change.ts';
-export type { Usage } from './changes/typed-editor.ts';
+export type { Usage, ValueChange } from './changes/typed-editor.ts';
 export {
   mapEmbeddedData,
   parseStructuredArgument,

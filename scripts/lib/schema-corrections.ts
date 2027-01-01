@@ -23,6 +23,30 @@ const ANY_RANGE: SchemaType = {
   fields: ['min', 'max'].map((key) => ({ key, type: { kind: 'any' }, optional: true })),
 };
 
+/** States of blocks and fluids. Before 1.20.2, numbers and booleans were accepted as well. */
+const STATES: SchemaType = {
+  kind: 'struct',
+  fields: [
+    {
+      key: { kind: 'string' },
+      type: {
+        kind: 'union',
+        members: [
+          { kind: 'string' },
+          {
+            kind: 'struct',
+            fields: ['min', 'max'].map((key) => ({
+              key,
+              type: { kind: 'string' },
+              optional: true,
+            })),
+          },
+        ],
+      },
+    },
+  ],
+};
+
 const CORRECTIONS: Correction[] = [
   {
     type: '::java::data::advancement::RootAdvancementDisplay',
@@ -53,25 +77,17 @@ const CORRECTIONS: Correction[] = [
   },
   {
     type: '::java::data::advancement::predicate::FluidPredicate',
-    evidence: `${FIXTURES} Ranges of states can be written as text, e.g. \`{"min": "2"}\`.`,
+    evidence: `${FIXTURES} Ranges of states are written as text, e.g. \`{"min": "2"}\`.`,
     correct: (type) => {
-      const state = fieldOf(type, 'state').type as { fields: { type: SchemaType }[] };
-      allow(state.fields[0]!, ANY_RANGE);
+      fieldOf(type, 'state').type = STATES;
     },
   },
   {
     type: '::java::data::loot::condition::BlockStateProperty',
-    evidence: `${FIXTURES} States can be ranges, e.g. \`{"min": 2, "max": 5}\`.`,
-    correct: (type) =>
-      allow(fieldOf(type, 'properties'), {
-        kind: 'struct',
-        fields: [
-          {
-            key: { kind: 'string' },
-            type: { kind: 'union', members: [{ kind: 'string' }, { kind: 'number' }, ANY_RANGE] },
-          },
-        ],
-      }),
+    evidence: `${FIXTURES} States can be ranges, e.g. \`{"min": "2", "max": "5"}\`.`,
+    correct: (type) => {
+      fieldOf(type, 'properties').type = STATES;
+    },
   },
   {
     type: '::java::data::item_modifier::ItemModifier',

@@ -164,3 +164,51 @@ test('an object that cannot be converted keeps its original content', () => {
   expect(result).toBe(command);
   expect(messages).toEqual(['This cannot be compared.']);
 });
+
+describe('command storages', () => {
+  const change = { at: entity('area_effect_cloud'), rename: { Particle: 'custom_particle' } };
+
+  test.each([
+    ['data modify storage a:b temp set from entity @s', 'data get storage a:b temp.Particle'],
+    [
+      'data modify storage a:b list append from entity @s Passengers[0]',
+      'data modify storage a:b list[0].Particle set value {}',
+    ],
+    [
+      'data modify storage a:b one set from entity @s\ndata modify storage c:d two set from storage a:b one',
+      'data merge storage c:d {two:{Particle:{}},Particle:1}',
+    ],
+    [
+      'execute as @e[type=area_effect_cloud] run data modify entity @s Passengers[0] set from storage a:b x',
+      'data modify storage a:b x set value {Particle:{}}',
+    ],
+    [
+      'data modify storage a:b temp set from entity @s',
+      'tellraw @a {"storage":"a:b","nbt":"temp.Particle"}',
+    ],
+  ])('%s', (copy, use) => {
+    const { command } = migrateCommand(change, `${copy}\n${use}`);
+    expect(command).toBe(`${copy}\n${use.replace('Particle', 'custom_particle')}`);
+  });
+
+  test('other data in the same storage stays the same', () => {
+    const commands =
+      'data modify storage a:b temp set from entity @s\ndata get storage a:b other.Particle';
+    expect(migrateCommand(change, commands)).toEqual({ command: commands, messages: [] });
+  });
+});
+
+test('unknown properties do not hide what the data is', () => {
+  const change = { at: entity('area_effect_cloud'), rename: { Particle: 'custom_particle' } };
+  expect(migrateCommand(change, 'data merge entity @s {Particle:{},mine:1}').command).toBe(
+    'data merge entity @s {custom_particle:{},mine:1}',
+  );
+});
+
+test('commands in data of the author are converted as well', () => {
+  const change = { at: entity('area_effect_cloud'), rename: { Particle: 'custom_particle' } };
+  const command = `give @s stick[custom_data={Command:'data get entity @s Particle',note:"Particle"}]`;
+  expect(migrateCommand(change, command).command).toBe(
+    `give @s stick[custom_data={Command:"data get entity @s custom_particle",note:"Particle"}]`,
+  );
+});

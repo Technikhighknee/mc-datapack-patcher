@@ -22,6 +22,11 @@ export interface TypedValue {
   /** Whether the string can name a tag. See {@link SchemaType}. */
   tags?: SchemaType['tags'];
   holds?: { format: StringContent['format']; place?: DataPlace };
+  /**
+   * What the game expects instead of this value. Older versions accepted some values of another
+   * kind, such as `"true"` for a boolean.
+   */
+  expected?: 'boolean' | 'string';
   /** The registries that the keys of this object refer to. */
   keyRegistries?: ReadonlyMap<string, string>;
   /**
@@ -125,9 +130,18 @@ export class DataSchema {
     return { type: this.entry('minecraft:resource', directory), scope: ROOT };
   }
 
+  /** Equal places share one object, so what is known about their types is found again. */
+  private readonly places = new Map<string, DataPlace>();
+
   /** The data of an entry in a table, e.g. of an entity. Without a key, it can be any entry. */
   placeOf(table: string, key = '%fallback'): DataPlace {
-    return { type: this.entry(table, key), scope: { ...ROOT, isPartial: true } };
+    const name = `${table} ${key}`;
+    const place = this.places.get(name) ?? {
+      type: this.entry(table, key),
+      scope: { ...ROOT, isPartial: true },
+    };
+    this.places.set(name, place);
+    return place;
   }
 
   placeOfType(path: string): DataPlace {
@@ -138,7 +152,7 @@ export class DataSchema {
   anyOf(places: readonly DataPlace[]): DataPlace | undefined {
     const [first] = places;
     if (!first || places.length === 1) return first;
-    return { ...first, type: { kind: 'union', members: places.map(({ type }) => type) } };
+    return { ...first, type: unionOf(places.map(({ type }) => type)) };
   }
 
   /**
@@ -172,49 +186,60 @@ export class DataSchema {
     };
   }
 
-  private readonly structs = new Map<SchemaType, KnownStruct[]>();
+  private readonly structs = new Map<string, KnownStruct[]>();
 
   /** All objects that are possible at a place, with the properties they can have. */
   private structsAt(places: readonly DataPlace[], value: DataObject = {}): KnownStruct[] {
-    return places.flatMap(({ type, scope }) => {
-      const isGlobal = type.kind === 'dispatcher' && type.indices[0] === '%fallback';
-      const key = isGlobal ? this.globalKey(type) : type;
-      const known = isGlobal ? this.structs.get(key) : undefined;
-      if (known) return known;
-      const structs = this.resolve(type, scope).flatMap((resolved) => {
-        if (resolved.type.kind !== 'struct') return [];
-        const { fields } = resolved.type;
-        const inner = { ...resolved.scope, objects: [...resolved.scope.objects, value] };
-        // For example `{id, ...data of the entity}` is a different object for every entity.
-        const variable = fields.find(
-          (field) => 'spread' in field && this.resolve(field.spread, inner).length > 1,
-        );
-        const variants = variable && 'spread' in variable && this.resolve(variable.spread, inner);
-        return (variants || [undefined]).map((variant) => {
-          const names = new Set(resolved.names);
-          const choice = variable && variant && { field: variable, variant };
-          const { named } = this.collectFields(fields, inner, names, choice);
-          return { names: [...names], fields: named };
-        });
-      });
-      if (isGlobal) this.structs.set(key, structs);
+    return places.flatMap((place) => {
+      const { type, scope } = place;
+      // The entries of a whole table do not depend on the object.
+      const isTable = type.kind === 'dispatcher' && type.indices.every((index) => !isPath(index));
+      const relevant = isTable ? {} : value;
+      // Without any surrounding data, the answer only depends on the type.
+      const isReusable =
+        scope.isPartial &&
+        scope.parameters.size === 0 &&
+        [...scope.objects, relevant].every(isEmpty);
+      if (!isReusable) return this.findStructs(place, relevant);
+      const key = `${idOf(type)} ${scope.key}`;
+      const structs = this.structs.get(key) ?? this.findStructs(place, relevant);
+      this.structs.set(key, structs);
       return structs;
     });
   }
 
-  private readonly globalTypes = new Map<string, SchemaType>();
+  private findStructs({ type, scope }: DataPlace, value: DataObject): KnownStruct[] {
+    return this.resolve(type, scope).flatMap((resolved) => {
+      if (resolved.type.kind !== 'struct') return [];
+      const { fields } = resolved.type;
+      const inner = { ...resolved.scope, objects: [...resolved.scope.objects, value] };
+      // For example `{id, ...data of the entity}` is a different object for every entity.
+      const variable = fields.find(
+        (field) => 'spread' in field && this.resolve(field.spread, inner).length > 1,
+      );
+      const variants = variable && 'spread' in variable && this.resolve(variable.spread, inner);
+      return (variants || [undefined]).map((variant) => {
+        const names = new Set(resolved.names);
+        const choice = variable && variant && { field: variable, variant };
+        const { named } = this.collectFields(fields, inner, names, choice);
+        return { names: [...names], fields: named };
+      });
+    });
+  }
 
-  /** Equal types are different objects, so the first one represents all of them. */
-  private globalKey(type: SchemaType & { kind: 'dispatcher' }): SchemaType {
-    const key = this.globalTypes.get(type.table) ?? type;
-    this.globalTypes.set(type.table, key);
-    return key;
+  private readonly activity = new Map<string, number>();
+
+  /** Compares the version with a limit in the schema. */
+  private compareTo(limit: string): number {
+    const known = this.activity.get(limit) ?? compareVersions(this.version, parseVersion(limit));
+    this.activity.set(limit, known);
+    return known;
   }
 
   private isActive({ since, until }: { since?: string; until?: string }): boolean {
     return (
-      (since === undefined || compareVersions(this.version, parseVersion(since)) >= 0) &&
-      (until === undefined || compareVersions(this.version, parseVersion(until)) < 0)
+      (since === undefined || this.compareTo(since) >= 0) &&
+      (until === undefined || this.compareTo(until) < 0)
     );
   }
 
@@ -247,15 +272,20 @@ export class DataSchema {
   ): Match | undefined {
     const structs = this.structsAt([{ type, scope }], value);
     if (structs.length < 2) return undefined;
-    const keys = Object.keys(value).filter((key) => value[key] !== undefined);
+    // Items and entities can also have properties that the author of the datapack invented.
+    const all = Object.keys(value).filter((key) => value[key] !== undefined);
+    const keys = all.filter((key) => structs.some(({ fields }) => fields.has(key)));
     const possible = structs.filter(({ fields }) => keys.every((key) => fields.has(key)));
-    if (possible.length === 0) return undefined;
+    if (keys.length === 0 || possible.length === 0) return undefined;
     const children = keys.map((key): [string, Match] => {
       const fields = possible.map((struct) => struct.fields.get(key)!);
-      const members = distinct(fields.map((field) => field.type));
+      const type = unionOf(fields.map((field) => field.type));
       const inner = { ...fields[0]!.scope, key };
-      return [key, this.match(value[key]!, { kind: 'union', members }, inner, depth + 1)];
+      return [key, this.match(value[key]!, type, inner, depth + 1)];
     });
+    for (const key of all) {
+      if (!keys.includes(key)) children.push([key, accept(value[key]!, [], true)]);
+    }
     const match = this.combine(value, [], children);
     match.typed.alternatives = possible.map(({ names }) => names);
     return match;
@@ -389,14 +419,14 @@ export class DataSchema {
       case 'any':
         return accept(value, names, true);
       case 'string':
-        return typeof value === 'string' || (this.isLenient && isScalar(value))
-          ? acceptAs()
+        if (typeof value === 'string') return acceptAs();
+        return this.isLenient && isScalar(value)
+          ? tolerate(acceptAs(), 'string')
           : reject('must be text', WRONG_KIND);
       case 'boolean':
-        return typeof value === 'boolean' ||
-          isNumeric(value) ||
-          (this.isLenient && /^(?:true|false)$/i.test(String(value)))
-          ? acceptAs()
+        if (typeof value === 'boolean' || isNumeric(value)) return acceptAs();
+        return this.isLenient && /^(?:true|false)$/i.test(String(value))
+          ? tolerate(acceptAs(), 'boolean')
           : reject('must be true or false', WRONG_KIND);
       case 'number':
         return isNumeric(value) || typeof value === 'boolean'
@@ -478,6 +508,11 @@ export class DataSchema {
         return match.cost === 0 && this.acceptsKey(key, field.key);
       });
       if (dynamic && registry) keyRegistries.set(key, registry);
+      const foreign = registry ? undefined : this.matchForeign(key, child, allNames);
+      if (foreign) {
+        children.push([key, foreign]);
+        continue;
+      }
       children.push([
         key,
         dynamic
@@ -488,6 +523,21 @@ export class DataSchema {
     const match = this.combine(value, [...allNames], children);
     if (keyRegistries.size > 0) match.typed.keyRegistries = keyRegistries;
     return missing.reduce((result, key) => withProblem(result, `\`${key}\` is missing`), match);
+  }
+
+  /**
+   * Items can have the properties of other items. Some of them even work: a thrown cauldron with
+   * `CustomPotionEffects` acts like a potion.
+   */
+  private matchForeign(key: string, value: DataValue, names: Set<string>): Match | undefined {
+    if (![...names].some((name) => name.startsWith('item/'))) return undefined;
+    const place = this.placeOf('minecraft:item');
+    const owners = this.structsAt([place]).filter(({ fields }) => fields.has(key));
+    if (owners.length === 0) return undefined;
+    for (const owner of owners) for (const name of owner.names) names.add(name);
+    const type = unionOf(owners.map(({ fields }) => fields.get(key)!.type));
+    // The game does not complain about properties that it does not expect.
+    return { ...this.match(value, type, place.scope, 0), problems: [], cost: 0 };
   }
 
   /** Keys that start with `!` remove a component and belong to a field of their own. */
@@ -562,16 +612,51 @@ interface KnownStruct {
   fields: ReadonlyMap<string, DataPlace>;
 }
 
+const ids = new WeakMap<SchemaType, number>();
+const idsByContent = new Map<string, number>();
+
+/** Equal types have the same number, which is faster to compare than their content. */
+function idOf(type: SchemaType): number {
+  let id = ids.get(type);
+  if (id === undefined) {
+    const content = JSON.stringify(type);
+    id = idsByContent.get(content) ?? idsByContent.size;
+    idsByContent.set(content, id);
+    ids.set(type, id);
+  }
+  return id;
+}
+
 function distinct(types: readonly SchemaType[]): SchemaType[] {
-  return [...new Map(types.map((type) => [JSON.stringify(type), type])).values()];
+  return [...new Map(types.map((type) => [idOf(type), type])).values()];
 }
 
 function distinctPlaces(places: readonly DataPlace[]): DataPlace[] {
-  return [...new Map(places.map((place) => [JSON.stringify(place.type), place])).values()];
+  return [...new Map(places.map((place) => [idOf(place.type), place])).values()];
+}
+
+/** One type for values that can have any of the types. */
+function unionOf(types: readonly SchemaType[]): SchemaType {
+  const members = distinct(types);
+  return members.length === 1 ? members[0]! : { kind: 'union', members };
+}
+
+function isPath(index: SchemaIndex): boolean {
+  return typeof index !== 'string';
+}
+
+function isEmpty(object: DataObject): boolean {
+  for (const _key in object) return false;
+  return true;
 }
 
 function accept(value: DataValue, types: readonly string[], isOpaque: boolean): Match {
   return { typed: { value, types, isOpaque, children: new Map() }, problems: [], cost: 0 };
+}
+
+/** The smallest cost, so an alternative that fits exactly is preferred. */
+function tolerate(match: Match, expected: TypedValue['expected']): Match {
+  return { ...match, typed: { ...match.typed, expected }, cost: 1 };
 }
 
 function withProblem(match: Match, message: string): Match {

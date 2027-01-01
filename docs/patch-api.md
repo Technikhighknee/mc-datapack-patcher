@@ -40,15 +40,20 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 | `component('food')` | The value of an item component |
 | `type('DimensionType')` | Any other object, by its name in [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc) |
 | `reference('sound_event')` | Identifiers of a registry. Use `tags/block` for tags |
+| `tolerated('boolean')` | Values in JSON files that only older versions accept, such as `"true"`. They are corrected |
 
 | Property | Meaning |
 | --- | --- |
 | `rename` | New names of properties or identifiers. Files that replace a renamed entry of the game move with it |
 | `removed` | Identifiers without a replacement, with advice for the author |
+| `values` | Properties whose values changed, such as numbers that became identifiers. `convert` is also used for `data modify ... set value`. Commands that read the value are reported with `advice` |
 | `update` | Changes an object in any other way. `isPattern` tells that it is only compared, as in `@e[nbt={...}]` |
+| `replaced` | Properties that `update` replaces, with advice for commands that address them on their own |
 | `noteForPaths` | A warning for commands that use a renamed property on its own |
 
 All changes describe the **source** version and are applied together, from the inside to the outside. Some commands do not tell what they belong to, such as `data merge entity @s {...}`. Then the properties decide: only area effect clouds have a `Particle`. If several entities are possible and not all of them changed, the author gets a report instead of a guess.
+
+The content of command storages is known if it was copied: after `data modify storage a:b temp set from entity @s`, `temp` has the format of an entity everywhere in the datapack. This also works for chains of copies and for data that is copied back.
 
 ## Choose an operation
 

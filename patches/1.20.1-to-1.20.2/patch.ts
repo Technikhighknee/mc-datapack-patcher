@@ -1,20 +1,13 @@
 import {
+  applyChanges,
   customOperation,
-  type DataValue,
   definePatch,
-  isObject,
-  isSameId,
+  reference,
+  tolerated,
   updateCommands,
-  updateJson,
-  updateObjects,
 } from '#patch-api';
-import { convertEffects, convertEffectsInCommand, convertEffectTextComponent } from './effects.ts';
-import { convertTextBooleans } from './lenient-booleans.ts';
+import { EFFECT_CHANGES } from './effects.ts';
 import { protectTrailingBackslashes } from './line-continuations.ts';
-import { visitCommandObjects, visitNestedObjects } from './nested-data.ts';
-import { convertStateMatchers } from './state-matchers.ts';
-
-const LOOT_REGISTRIES = ['advancements', 'loot_tables', 'predicates', 'item_modifiers'];
 
 export default definePatch({
   summary:
@@ -42,42 +35,22 @@ export default definePatch({
       protectTrailingBackslashes,
     ),
 
-    updateCommands({
-      title: 'Convert status effects in commands from numbers to identifiers',
-      update: (command, { report }) => convertEffectsInCommand(command, report),
-    }),
-    updateObjects({
-      title: 'Convert status effects in item and entity data of JSON files',
-      in: LOOT_REGISTRIES,
-      update: (object, { report }) => {
-        for (const property of ['nbt', 'tag']) {
-          const data = object[property];
-          if (typeof data === 'string') object[property] = convertEffects(data, report);
-        }
+    applyChanges([
+      ...EFFECT_CHANGES,
+      {
+        title: 'Booleans in JSON files can no longer be written as text',
+        at: tolerated('boolean'),
       },
-    }),
-    updateJson({
-      title: 'Update text components in JSON files that show status effects',
-      in: undefined,
-      update: (json, { report }) =>
-        visitNestedObjects(json, (object) => convertEffectTextComponent(object, report)),
-    }),
-    updateCommands({
-      title: 'Update text components in commands that show status effects',
-      update: (command, { report }) =>
-        visitCommandObjects(command, (object) => convertEffectTextComponent(object, report)),
-    }),
-
-    updateObjects({
-      title: 'Write block and fluid states in predicates as text',
-      in: LOOT_REGISTRIES,
-      update: convertStateMatchers,
-    }),
-    updateObjects({
-      title: 'Convert booleans that were written as text',
-      in: [...LOOT_REGISTRIES, 'recipes'],
-      update: convertTextBooleans,
-    }),
+      {
+        title: 'Block and fluid states in JSON files must be written as text',
+        at: tolerated('string'),
+      },
+      {
+        title: 'The game event `entity_action` replaces `entity_roar` and `entity_shake`',
+        at: reference('game_event'),
+        rename: { entity_roar: 'entity_action', entity_shake: 'entity_action' },
+      },
+    ]),
 
     updateCommands({
       title: 'Rename the display slot `belowName` to `below_name`',
@@ -85,11 +58,6 @@ export default definePatch({
       update: ({ args }) => {
         if (args[1] === 'setdisplay' && args[2] === 'belowName') args[2] = 'below_name';
       },
-    }),
-    updateJson({
-      title: 'Replace the game events `entity_roar` and `entity_shake` with `entity_action`',
-      in: 'tags/game_events',
-      update: replaceRemovedGameEvents,
     }),
     customOperation('Keep explosion damage types from causing knockback', (context) => {
       const source = 'data/minecraft/tags/damage_type/is_explosion.json';
@@ -100,15 +68,3 @@ export default definePatch({
     }),
   ],
 });
-
-/** A tag with an unknown game event would not be loaded at all. */
-function replaceRemovedGameEvents(tag: DataValue): void {
-  if (!isObject(tag) || !Array.isArray(tag.values)) return;
-  const isRemoved = (entry: DataValue) => {
-    const id = isObject(entry) ? entry.id : entry;
-    return isSameId(id, 'entity_roar') || isSameId(id, 'entity_shake');
-  };
-  const remaining = tag.values.filter((entry) => !isRemoved(entry));
-  if (remaining.length === tag.values.length) return;
-  tag.values = [...remaining, 'minecraft:entity_action'];
-}
