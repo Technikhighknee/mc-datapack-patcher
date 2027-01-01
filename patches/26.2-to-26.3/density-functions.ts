@@ -7,7 +7,6 @@ import {
   visitObjects,
   withoutDefaultNamespace,
 } from '#patch-api';
-import { convertNoise } from './noises.ts';
 
 /** The size in blocks of the grid between whose points `interpolated` interpolates. */
 export interface CellSize {
@@ -40,12 +39,9 @@ const END_MAIN_ISLAND = {
   },
 };
 
-/** Converts a density function including all functions and noises inside it. */
+/** Converts a density function including all functions inside it. */
 export function convertDensityFunction(value: DataValue, cellSize: CellSize): DataValue {
-  return visitObjects(value, (object) => {
-    convertNoise(object);
-    return convertFunction(object, cellSize);
-  });
+  return visitObjects(value, (object) => convertFunction(object, cellSize));
 }
 
 // biome-ignore lint/suspicious/noConfusingVoidType: most functions are modified in place

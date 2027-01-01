@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "info",
+    "file": "data/goals/advancement/no_background.json",
+    "message": "This advancement has no `background`, which is an error now. It got one that looks the same as before, the pattern of missing textures. Choose a texture such as \"minecraft:block/stone\" if players can see this tab."
+  }
+]

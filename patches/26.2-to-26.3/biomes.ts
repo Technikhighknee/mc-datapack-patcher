@@ -1,11 +1,42 @@
-import { asNumber, type DataObject, type DataValue, isObject, replaceProperties } from '#patch-api';
+import {
+  asNumber,
+  type Change,
+  type DataObject,
+  isObject,
+  replaceProperties,
+  type,
+} from '#patch-api';
 
 const MOB_SPAWNS = 'minecraft:gameplay/natural_mob_spawns';
 const CREATURE_PROBABILITY = 'minecraft:gameplay/creature_world_gen_spawn_probability';
 
-/** Moves the mob spawns of a biome into its environment attributes. */
-export function convertBiome(biome: DataValue): void {
-  if (!isObject(biome)) return;
+export const environmentChanges: Change[] = [
+  {
+    title: 'Mob spawns have a single `count` instead of `minCount` and `maxCount`',
+    at: type('SpawnerData'),
+    update: convertSpawnCount,
+    mentions: ['minCount', 'maxCount'],
+  },
+  {
+    title: 'The mob spawns of biomes are environment attributes',
+    at: type('Biome'),
+    update: convertBiome,
+    mentions: ['spawners', 'spawn_costs', 'creature_spawn_probability'],
+  },
+  {
+    title: 'The bed rule `explodes` is called `destroy_on_use`',
+    at: type('BedRule'),
+    rename: { explodes: 'destroy_on_use' },
+  },
+  {
+    title: 'Colors that change environment attributes need their opacity',
+    at: type('LenientStringARGB'),
+    replace: (color) => (Array.isArray(color) && color.length === 3 ? [...color, 1] : color),
+    mentions: ['attributes', 'tracks'],
+  },
+];
+
+function convertBiome(biome: DataObject): void {
   const { spawners, spawn_costs, creature_spawn_probability, ...others } = biome;
   if (spawners === undefined && spawn_costs === undefined) return;
   const attributes: DataObject = isObject(others.attributes) ? others.attributes : {};
@@ -19,8 +50,7 @@ export function convertBiome(biome: DataValue): void {
   replaceProperties(biome, Object.entries({ ...others, attributes }));
 }
 
-/** Spawn entries occur in biomes and in the spawn overrides of structures. */
-export function convertSpawnCount(spawn: DataObject): void {
+function convertSpawnCount(spawn: DataObject): void {
   const { minCount, maxCount, ...others } = spawn;
   if (minCount === undefined || maxCount === undefined) return;
   const count =

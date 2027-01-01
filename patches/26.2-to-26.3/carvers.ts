@@ -1,10 +1,12 @@
 import {
+  type Change,
   type DataObject,
   isObject,
   isSameId,
   type Reporter,
   renameKey,
   replaceProperties,
+  type,
   withNamespace,
 } from '#patch-api';
 
@@ -22,25 +24,32 @@ const NETHER_CAVE = {
   start_vertical_radius_multiplier: 5,
 };
 
-export function convertCarver(carver: DataObject, report: Reporter): void {
+export const carverChange: Change = {
+  title: 'The settings of carvers are not in `config`, and include what was hard-coded',
+  at: type('ConfiguredCarver'),
+  update: (carver, { report }) => convertCarver(carver, report),
+  mentions: ['config'],
+};
+
+function convertCarver(carver: DataObject, report: Reporter): void {
   const { config } = carver;
   if (typeof carver.type !== 'string' || !isObject(config)) return;
-  const type = withNamespace(carver.type);
-  if (!CONFIGURABLE_TYPES.includes(type)) return;
+  const id = withNamespace(carver.type);
+  if (!CONFIGURABLE_TYPES.includes(id)) return;
 
   const { replaceable, lava_level, debug_settings: _, ...settings } = config;
-  if (type === 'minecraft:canyon') {
+  if (id === 'minecraft:canyon') {
     if (isObject(settings.shape)) settings.shape.y_scale = settings.yScale;
     delete settings.yScale;
   } else {
     renameKey(settings, 'yScale', 'room_vertical_radius_multiplier');
     Object.assign(
       settings,
-      structuredClone(type === 'minecraft:nether_cave' ? NETHER_CAVE : OVERWORLD_CAVE),
+      structuredClone(id === 'minecraft:nether_cave' ? NETHER_CAVE : OVERWORLD_CAVE),
     );
   }
   replaceProperties(carver, [
-    ['type', type === 'minecraft:nether_cave' ? 'minecraft:cave' : type],
+    ['type', id === 'minecraft:nether_cave' ? 'minecraft:cave' : id],
     ...Object.entries(settings),
   ]);
 

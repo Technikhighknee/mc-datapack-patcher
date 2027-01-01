@@ -1,12 +1,12 @@
 [
   {
-    "severity": "warning",
-    "file": "data/items/trim_material/ruby.json",
-    "message": "trim_overrides"
-  },
-  {
     "severity": "info",
     "file": "data/items/recipe/map.json",
     "message": "`map_color` was removed"
+  },
+  {
+    "severity": "warning",
+    "file": "data/items/trim_material/ruby.json",
+    "message": "trim_overrides"
   }
 ]

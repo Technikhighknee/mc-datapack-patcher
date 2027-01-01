@@ -10,7 +10,7 @@ import {
 import { mapFunctionCommands } from '../../formats/function-file.ts';
 import type { ParsedArgument, ParsedCommand } from '../../formats/grammar/command-grammar.ts';
 import { stringifySnbt } from '../../formats/snbt.ts';
-import { currentDirectoryName } from '../../minecraft/registries.ts';
+import { currentDirectoryName, directoryNames } from '../../minecraft/registries.ts';
 import type { DataPlace, DataSchema, TypedValue } from '../../minecraft/schema/data-schema.ts';
 import { schemaOf } from '../../minecraft/schema/official-schema.ts';
 import {
@@ -27,7 +27,7 @@ import {
   functionsFor,
 } from '../generated-files.ts';
 import { type CreateTag, createTag } from '../generated-tags.ts';
-import { isSameId, withoutDefaultNamespace } from '../identifiers.ts';
+import { isSameId, withNamespace, withoutDefaultNamespace } from '../identifiers.ts';
 import type { PatchContext, Reporter, ResourceFile } from '../patch-context.ts';
 import {
   type PathStep,
@@ -63,8 +63,8 @@ export interface Usage {
   /** Creates a predicate and returns its identifier. */
   createPredicate: CreatePredicate;
   /**
-   * Runs a command before the one that changes an entity, which is `@s` in it. Returns false if
-   * that is impossible. Undefined if the data does not belong to such a command.
+   * Runs a command before the one that changes an entity or a block. `@s` stands for the entity or
+   * the position of the block. Returns false if that is impossible. Undefined if the data does not belong to such a command.
    */
   runFirst?: ((command: string) => boolean) | undefined;
   /**
@@ -72,6 +72,8 @@ export interface Usage {
    * Undefined if nobody knows.
    */
   kindOfShownData?(component: DataObject): ValueKind | undefined;
+  /** Whether the datapack itself contains a file, e.g. because it replaces the one of the game. */
+  hasFile(registry: string, id: string): boolean;
   /** Called when a part of the data was given up. */
   onLoss?(): void;
   /** Called when it is unknown whether a change applies. Otherwise, this is unsupported. */
@@ -115,6 +117,8 @@ export interface KnownPath {
   isMap?: boolean;
   /** The new paths of the entries, if a list with a fixed length became separate properties. */
   entries?: readonly string[];
+  /** What the list contained where there is no property now, `{}` by default. */
+  emptyEntry?: DataValue;
   /** Entries that the list no longer contains, and where they are now. */
   movedEntries?: readonly MovedEntry[];
 }
@@ -140,6 +144,11 @@ export interface Edits {
    * replace it, if it became several ones.
    */
   object(value: DataObject, alternatives: Alternatives, usage: Usage): DataObject[] | undefined;
+  /**
+   * Returns what replaces a value, which can also be a list, a number or text. Its content and its
+   * properties were changed before. Undefined removes it from the object around it.
+   */
+  value(value: DataValue, alternatives: Alternatives, usage: Usage): DataValue | undefined;
   /** Whether only the conversion of an object tells where a property is now. */
   isDerived(key: string, owners: Alternatives, isLast: boolean): boolean;
   /** Reports changes of a property that may apply, if the command does not tell. */
@@ -249,11 +258,13 @@ const OBSERVATION: Usage = {
   createFunction: () => '',
   createPredicate: () => '',
   kindOfShownData: ignore,
+  hasFile: () => false,
   parents: [],
 };
 const NO_EDITS: Edits = {
   mayAffect: () => true,
   object: ignore,
+  value: (value) => value,
   pathKey: (key) => key,
   pathValue: () => undefined,
   tolerated: (value) => value,
@@ -297,6 +308,8 @@ export class TypedEditor {
   /** Whether data of the author is text. */
   private readonly valueKinds: ValueKinds;
   private readonly examples: Examples;
+  /** The identifiers of the files in the datapack, by registry. */
+  private readonly files: Record<string, Set<string>> = {};
   private readonly createTag: CreateTag;
   private readonly createPredicate: CreatePredicate;
 
@@ -335,6 +348,15 @@ export class TypedEditor {
     );
     if (!path || !kind) return undefined;
     return this.valueKinds.kindOf({ kind, target: String(component[kind]), path });
+  };
+
+  private readonly hasFile = (registry: string, id: string): boolean => {
+    this.files[registry] ??= new Set(
+      directoryNames(registry).flatMap((directory) =>
+        this.context.resources(directory).map((file) => file.id),
+      ),
+    );
+    return this.files[registry].has(withNamespace(id));
   };
 
   private observeCopies({ id, path }: ResourceFile): void {
@@ -381,6 +403,7 @@ export class TypedEditor {
             createFunction,
             createPredicate: this.createPredicate,
             kindOfShownData: this.kindOfShownData,
+            hasFile: this.hasFile,
             parents: [],
           },
           self,
@@ -409,6 +432,7 @@ export class TypedEditor {
       createFunction: functionsFor(this.context, file),
       createPredicate: this.createPredicate,
       kindOfShownData: this.kindOfShownData,
+      hasFile: this.hasFile,
       parents: [],
     };
     const directory = currentDirectoryName(registry);
@@ -442,14 +466,20 @@ export class TypedEditor {
 
   editData(value: DataValue, place: DataPlace, usage: Usage): DataValue {
     const updated = this.editTyped(this.schema.describe(value, place), usage);
-    return updated instanceof Several ? updated.objects : updated;
+    return updated instanceof Several ? updated.objects : (updated ?? value);
   }
 
-  private editTyped(typed: TypedValue, usage: Usage): DataValue | Several {
+  private editTyped(typed: TypedValue, usage: Usage): DataValue | Several | undefined {
+    const updated = this.editContent(typed, usage);
+    if (typed.isOpaque || updated instanceof Several) return updated;
+    return this.edits.value(updated, typed.alternatives ?? [typed.types], usage);
+  }
+
+  private editContent(typed: TypedValue, usage: Usage): DataValue | Several {
     const { value, children, registry, holds } = typed;
     if (typed.isOpaque) return this.editUnknown(value, usage);
     const inner: Usage = isObject(value)
-      ? { ...usage, parents: [...usage.parents, { value, types: typed.types }] }
+      ? { ...usage, parents: [...usage.parents, { value, types: commonTypes(typed) }] }
       : { ...usage, isPartial: false };
     let isSplit = false;
     const splitIds: [key: string | number, child: TypedValue, successors: Successors][] = [];
@@ -462,14 +492,23 @@ export class TypedEditor {
         } else splitIds.push([key, child, successors]);
         continue;
       }
+      if (child.isIgnored && usage.isFile) {
+        // The game does not read this, so the author does not need to check it.
+        this.editUnknown(child.value, { ...inner, report: OBSERVATION.report }, String(key));
+        continue;
+      }
       const updated =
         child.isOpaque && typeof child.value === 'string'
           ? this.editUnknown(child.value, inner, String(key))
           : this.editTyped(child, inner);
       if (updated === child.value) continue;
+      if (updated === undefined && isObject(value)) {
+        delete value[key];
+        continue;
+      }
       isSplit ||= updated instanceof Several;
       (value as Record<string | number, DataValue | Several>)[key] =
-        updated instanceof Several && !Array.isArray(value) ? updated.objects : updated;
+        updated instanceof Several && !Array.isArray(value) ? updated.objects : updated!;
     }
     if (isSplit && Array.isArray(value)) {
       return (value as (DataValue | Several)[]).flatMap((item) =>
@@ -696,7 +735,7 @@ export class TypedEditor {
     path: string,
     start: readonly DataPlace[],
     usage: Usage,
-    { storage, isMacroSource, isTest, canSplit }: PathUse = {},
+    { storage, isMacroSource, isTest, canSplit, writesValue }: PathUse = {},
   ): EditedPath {
     const steps = parseDataPath(path);
     if (!steps) return { path, places: [] };
@@ -727,7 +766,7 @@ export class TypedEditor {
             next.owners,
             start,
             { ...usage, parents },
-            { isTest, canSplit },
+            { isTest, canSplit, writesValue },
           );
           const end = this.placesAfter(places, steps.slice(position), { storage, plainPath });
           if (!derived) return { path, places: end, isUnsupported: true };
@@ -737,7 +776,7 @@ export class TypedEditor {
           const prefix = before + separator;
           if (derived.entries) {
             const entries = derived.entries.map((entry) => prefix + entry);
-            return { path, places: end, entries };
+            return { path, places: end, entries, emptyEntry: derived.emptyEntry };
           }
           return {
             path: prefix + derived.path,
@@ -846,15 +885,20 @@ export class TypedEditor {
     owners: Alternatives,
     start: DataPlace,
     usage: Usage,
-    { isTest = false, canSplit = false }: PathUse = {},
-  ): Pick<EditedPath, 'path' | 'convertValue' | 'entries'> | undefined {
+    { isTest = false, canSplit = false, writesValue = false }: PathUse = {},
+  ): Pick<EditedPath, 'path' | 'convertValue' | 'entries' | 'emptyEntry'> | undefined {
     const original = renderSteps(steps);
-    const known = this.edits.knownPath(original, owners);
+    let known = this.edits.knownPath(original, owners);
     let located: Located;
+    // The entries are inside of what the list became, so the whole value can be replaced.
+    const staysInPlace = known?.entries?.every((entry) => entry.startsWith(`${original}.`));
+    if (writesValue && staysInPlace) known = { path: original };
     if (known?.entries) {
       const positioned = withPosition(steps, known.entries.length);
       if (!positioned) {
-        if (steps.length === 1 && canSplit) return { path: original, entries: known.entries };
+        if (steps.length === 1 && canSplit) {
+          return { path: original, entries: known.entries, emptyEntry: known.emptyEntry };
+        }
         usage.report.unsupported(
           known.advice ??
             `The list \`${original}\` was split into ${known.entries.map((entry) => `\`${entry}\``).join(', ')}. Use them instead.`,
@@ -1353,6 +1397,12 @@ export class TypedEditor {
   }
 }
 
+/** The names of the types that a value has in any case. */
+function commonTypes({ types, alternatives }: TypedValue): readonly string[] {
+  const [first, ...others] = alternatives ?? [types];
+  return first!.filter((name) => others.every((names) => names.includes(name)));
+}
+
 /** Adds predicates to a selector: `@s` becomes `@s[predicate=a:b]`. */
 function withPredicates(selector: string, predicates: readonly string[]): string {
   const parsed = parseStructuredArgument(selector);
@@ -1402,7 +1452,7 @@ class ChainEditor {
   private parents: readonly Parent[] = [];
   /** The new arguments of the current command. Undefined arguments disappear. */
   private arguments: (string | undefined)[] = [];
-  /** The commands that have to run before the last one, where `@s` is its target. */
+  /** The commands that have to run before the last one, where `@s` is its target, even a block. */
   private readonly first: string[] = [];
   /** The new paths of a list that the command copies, if it was split. */
   private targetEntries: readonly string[] | undefined;
@@ -1448,7 +1498,8 @@ class ChainEditor {
       return commands.length === 1 ? commands[0]! : `function ${createFunction(commands)}`;
     }
     // The first commands could change which entity the selector finds, or whether it finds one.
-    const isOther = target !== '@s' && !this.render(command, '').includes('@s');
+    const isOther =
+      command[2]?.name === 'entity' && target !== '@s' && !this.render(command, '').includes('@s');
     const name = isOther ? '@s' : target;
     const commands = [
       ...this.first.map((text) => text.replaceAll('@s', name)),
@@ -1470,11 +1521,11 @@ class ChainEditor {
   }
 
   private runFirst(command: ParsedCommand): Usage['runFirst'] {
-    const changesEntity =
+    const changesData =
       command[0]?.name === 'data' &&
       /^(?:merge|modify)$/.test(command[1]?.name ?? '') &&
-      command[2]?.name === 'entity';
-    if (!changesEntity) return undefined;
+      /^(?:entity|block)$/.test(command[2]?.name ?? '');
+    if (!changesData) return undefined;
     return (text) => {
       const canRun = this.canBecomeSeveral(command);
       if (canRun && !this.first.includes(text)) this.first.push(text);
@@ -1543,9 +1594,11 @@ class ChainEditor {
           isMacroSource: this.textOf(command[index - 3]) === 'with',
           isTest: command.some(({ parser, name }) => !parser && /^(?:if|unless)$/.test(name)),
           canSplit: true,
+          writesValue: value !== undefined,
         });
         const { path, places, valueChange } = edited;
-        const isSplit = edited.entries && this.splitCopy(command, index, edited.entries);
+        const isSplit =
+          edited.entries && this.splitCopy(command, index, edited.entries, edited.emptyEntry);
         const isConverted =
           !edited.isUnsupported &&
           (!edited.entries || isSplit) &&
@@ -1612,8 +1665,8 @@ class ChainEditor {
       }
     }
     const resource = RESOURCE_OF_PARSER[parser];
-    if (resource && text.startsWith('{')) {
-      return editor.editEmbedded(text, schema.placeOf('minecraft:resource', resource), usage);
+    if (resource && /^[{[]/.test(text)) {
+      return editor.editEmbedded(text, schema.placeOfFile(resource), usage);
     }
     const registry =
       resource ?? REGISTRY_OF_PARSER[parser] ?? readRegistry(parser, name, properties);
@@ -1683,7 +1736,12 @@ class ChainEditor {
   }
 
   /** Replaces `data modify ... set from` if the copied list was split into several properties. */
-  private splitCopy(command: ParsedCommand, index: number, entries: readonly string[]): boolean {
+  private splitCopy(
+    command: ParsedCommand,
+    index: number,
+    entries: readonly string[],
+    emptyEntry: DataValue = {},
+  ): boolean {
     const from = command.findIndex(({ parser, name }) => !parser && name === 'from');
     const isCopy =
       command[0]?.name === 'data' &&
@@ -1694,14 +1752,13 @@ class ChainEditor {
     if (!isCopy || (index !== 4 && index !== 9)) return false;
     if (index === 4) this.targetEntries = entries;
     else this.sourceEntries = entries;
+    const empty = stringifySnbt(entries.map(() => emptyEntry));
     this.instead = (target) => {
       const [, , kind, , targetPath, , , sourceKind, source, sourcePath] = this.arguments;
       const { targetEntries, sourceEntries } = this;
       const start = targetEntries
         ? targetEntries.map((entry) => `data remove ${kind} ${target} ${entry}`)
-        : [
-            `data modify ${kind} ${target} ${targetPath} set value [${entries.map(() => '{}').join(',')}]`,
-          ];
+        : [`data modify ${kind} ${target} ${targetPath} set value ${empty}`];
       return [
         ...start,
         ...entries.map(
@@ -1886,10 +1943,14 @@ interface PathUse {
   isTest?: boolean;
   /** Whether several commands can replace the one with the path. */
   canSplit?: boolean;
+  /** Whether the command contains the new value at the path. */
+  writesValue?: boolean;
 }
 
 interface EditedPath {
   path: string;
+  /** What a split list contained where there is no property now. */
+  emptyEntry?: DataValue | undefined;
   /** What the path leads to, in the format of the source version. */
   places: readonly DataPlace[];
   /** How the value changed, if the path did not. */
@@ -1898,7 +1959,14 @@ interface EditedPath {
   convertValue?(
     value: DataValue,
     isListItem: boolean,
-  ): { value: DataValue; isMerged?: boolean; isRemoval?: boolean; path?: string } | undefined;
+  ):
+    | {
+        value: DataValue;
+        isMerged?: boolean;
+        isRemoval?: boolean;
+        path?: string;
+      }
+    | undefined;
   /** The new paths of the entries of a list, if the path leads to one that was split. */
   entries?: readonly string[];
   /** What surrounds the data at the path. */

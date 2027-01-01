@@ -8,3 +8,4 @@ loot give @s loot {pools:[{rolls:1,entries:[{type:"minecraft:tag",items:"#minecr
 loot give @s loot minecraft:chests/simple_dungeon
 execute if data storage inline:data {condition:"minecraft:reference",conditions:[]} run say no
 $execute if predicate {type:"minecraft:random_chance",chance:$(chance)} run say macro
+loot give @s loot {pools:[{rolls:{type:"minecraft:uniform",min:1,max:2},entries:[{type:"item",name:"stone",modifier:[{type:"set_count",count:{type:"minecraft:binomial",n:3,p:0.5}}]}]}]}

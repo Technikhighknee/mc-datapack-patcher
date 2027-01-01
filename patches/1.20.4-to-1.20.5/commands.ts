@@ -22,7 +22,7 @@ export const convertCommands = updateCommands({
   title: 'Convert attribute operations, particle options, the slot `horse.armor` and statistics',
   commands: ['attribute', 'effect', 'item', 'loot', 'particle', 'scoreboard'],
   update: (command, location) =>
-    convertCommand(command, { ...location, isPattern: false, parents: [] }),
+    convertCommand(command, { ...location, isPattern: false, hasFile: () => false, parents: [] }),
 });
 
 function convertCommand({ name, args }: Command, usage: Usage): void {

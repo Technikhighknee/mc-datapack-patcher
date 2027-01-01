@@ -56,6 +56,7 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 | `removed` | Identifiers without a replacement, with advice for the author |
 | `values` | Properties whose values changed, such as numbers that became identifiers. `convert` is also used for `data modify ... set value`. Commands that read the value are reported with `advice`. With `path`, they read the value there instead, e.g. in `floats[0]`. With `isStructure`, paths into the value follow as well |
 | `update` | Changes an object in any other way. `isPattern` tells that it is only compared, as in `@e[nbt={...}]`, `isPartial` that it is merged into existing data, and `parents` what surrounds it |
+| `replace` | Returns what replaces a value of the type. It also gets lists, numbers and text, and can return them. Undefined removes the property. It runs last, and paths into the value do not follow |
 | `updateComponents` | Like `update` for `components()`, for changes that move data from one component to another |
 | `split` | Like `update` for entries of a list that can disappear or become several ones |
 | `paths` | New paths that `update` cannot tell, or advice if there is none. See [lists that became properties](#lists-that-became-properties) |
@@ -94,7 +95,7 @@ If a list with a fixed length became separate properties, state where its entrie
 paths: { HandItems: { entries: ['equipment.mainhand', 'equipment.offhand'] } },
 ```
 
-`HandItems[0].id` becomes `equipment.mainhand.id`. A command that copies the whole list becomes a generated function that copies every entry, so storages of the author keep their structure.
+`HandItems[0].id` becomes `equipment.mainhand.id`. A command that copies the whole list becomes a generated function that copies every entry, so storages of the author keep their structure. `emptyEntry` tells what the list contained where there is no property now, `{}` by default.
 
 If a list still exists but lost some entries, describe them with `movedEntries`:
 
@@ -116,7 +117,7 @@ Copies then append the entries with their old identity, and tests such as `@s[nb
 
 ### More than one command
 
-Sometimes one command is not enough. `usage.runFirst('data remove entity @s equipment.head')` runs a command before the one that contains the data. It returns `false` if that is impossible, for example because the result of the command is stored. `runFirst` is undefined if the data is not written by such a command. `usage.kindOfShownData(component)` tells whether a text component with `nbt` shows `'text'` or something `'other'`, from the data of the game and all commands that write to storages and custom data. `usage.createFunction` and `usage.createPredicate` add files and return their identifiers. Generated files are in the namespace `datapack_patcher`. The commands of a generated function can contain placeholders such as `$(size)`: what `createFunction` returns passes them on.
+Sometimes one command is not enough. `usage.runFirst('data remove entity @s equipment.head')` runs a command before the one that contains the data. `@s` stands for the changed entity, or for the position of the changed block. It returns `false` if that is impossible, for example because the result of the command is stored. `runFirst` is undefined if the data is not written by such a command. `usage.hasFile('worldgen/configured_feature', 'kelp')` tells whether the datapack replaces a file of the game. `usage.kindOfShownData(component)` tells whether a text component with `nbt` shows `'text'` or something `'other'`, from the data of the game and all commands that write to storages and custom data. `usage.createFunction` and `usage.createPredicate` add files and return their identifiers. Generated files are in the namespace `datapack_patcher`. The commands of a generated function can contain placeholders such as `$(size)`: what `createFunction` returns passes them on.
 
 ### Conditions for changes
 

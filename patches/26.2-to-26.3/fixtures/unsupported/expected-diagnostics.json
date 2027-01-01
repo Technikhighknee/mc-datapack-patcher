@@ -1,24 +1,8 @@
 [
   {
     "severity": "unsupported",
-    "file": "data/old/advancement/tab.json",
-    "message": "must have a `background`"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/old/function/main.mcfunction",
-    "line": 7,
-    "message": "nether_carver_replaceables"
-  },
-  {
-    "severity": "unsupported",
     "file": "data/minecraft/tags/item/brewing_fuel.json",
     "message": "component `minecraft:brewing_fuel`"
-  },
-  {
-    "severity": "warning",
-    "file": "data/minecraft/tags/block/overworld_carver_replaceables.json",
-    "message": "#minecraft:uncarvable"
   },
   {
     "severity": "unsupported",

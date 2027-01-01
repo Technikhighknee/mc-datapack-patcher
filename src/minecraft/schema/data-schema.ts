@@ -35,6 +35,8 @@ export interface TypedValue {
    * They belong to the author of the datapack and must not be changed by their name.
    */
   isOpaque: boolean;
+  /** Whether the value belongs to a property that the game does not know and ignores. */
+  isIgnored?: true;
   children: ReadonlyMap<string | number, TypedValue>;
 }
 
@@ -649,7 +651,7 @@ export class DataSchema {
         key,
         dynamic
           ? this.match(child, dynamic.type, { ...dynamic.scope, key }, depth + 1)
-          : accept(child, [], true),
+          : ignored(child),
       ]);
     }
     const match = this.combine(value, [...allNames], children);
@@ -820,6 +822,11 @@ function isPath(index: SchemaIndex): index is Exclude<SchemaIndex, string> {
 
 function accept(value: DataValue, types: readonly string[], isOpaque: boolean): Match {
   return { typed: { value, types, isOpaque, children: new Map() }, problems: [], cost: 0 };
+}
+
+function ignored(value: DataValue): Match {
+  const match = accept(value, [], true);
+  return { ...match, typed: { ...match.typed, isIgnored: true } };
 }
 
 const looksLikeContent = (value: DataValue) =>

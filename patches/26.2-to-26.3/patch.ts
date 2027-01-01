@@ -1,49 +1,15 @@
-import {
-  definePatch,
-  isObject,
-  moveResources,
-  renameDirectories,
-  renameIdentifiers,
-  renameKey,
-  reportCommands,
-  updateCommandData,
-  updateCommands,
-  updateJson,
-  updateObjects,
-} from '#patch-api';
-import { convertAdvancement } from './advancements.ts';
-import { convertBiome, convertSpawnCount } from './biomes.ts';
-import {
-  convertBlockStateOrProvider,
-  convertBlockStatePaths,
-  convertNamedBlockStates,
-} from './block-states.ts';
-import { convertCarver } from './carvers.ts';
-import { markDamageTags } from './damage-tags.ts';
-import { convertFeature, convertRandomOffset } from './features.ts';
-import { convertInlineArguments, convertItemData, convertTrimMaterial } from './item-data.ts';
-import { convertLootTable, convertModifier, convertModifierFile } from './item-modifiers.ts';
-import { convertCondition, convertConditionFile } from './loot-conditions.ts';
+import { applyChanges, definePatch, renameDirectories, reportCommands } from '#patch-api';
+import { advancementChanges } from './advancements.ts';
+import { environmentChanges } from './biomes.ts';
+import { blockStateChanges } from './block-states.ts';
+import { carverChange } from './carvers.ts';
+import { featureChanges } from './features.ts';
+import { itemAndBlockChanges } from './items-and-blocks.ts';
+import { lootChanges } from './loot.ts';
 import { reportInvalidLootReferences } from './loot-references.ts';
 import { convertNoiseSettingsAndDensityFunctions } from './noise-settings.ts';
-import { convertNoise } from './noises.ts';
-import { convertCookingTime } from './recipes.ts';
-import { moveTagDirectories, renameTags, reportTagsWithoutReplacement } from './tags.ts';
-import { extendPlacementOfVanillaFeatures } from './vanilla-feature-placement.ts';
-import { convertTradeSet, convertVillagerTrade } from './villager-trades.ts';
-
-const WORLD_GENERATION = [
-  'worldgen',
-  // Dimensions may contain noise settings.
-  'dimension',
-];
-
-const RENAMED_TRADES = {
-  'minecraft:cartographer/3/emerald_and_compass_ocean_explorer_map':
-    'minecraft:cartographer/3/emerald_and_compass_ocean_monument_map',
-  'minecraft:cartographer/3/emerald_and_compass_trial_chamber_map':
-    'minecraft:cartographer/3/emerald_and_compass_buried_trial_chambers_map',
-};
+import { noiseChange } from './noises.ts';
+import { moveTagDirectories, reportTagsWithoutEffect, tagChanges } from './tags.ts';
 
 export default definePatch({
   summary:
@@ -70,162 +36,26 @@ export default definePatch({
     'Straw beds use the default rules in custom dimensions and biomes, because 26.2 has no setting for them.',
   ],
   operations: [
-    ...renameTags,
-
-    updateObjects({
-      title: 'Rename `Name` and `Properties` of block states and shorten provider types',
-      in: [...WORLD_GENERATION, 'enchantment'],
-      update: convertBlockStateOrProvider,
-    }),
-    updateObjects({
-      title: 'Rename the fields of block states in particles and entity data',
-      in: undefined,
-      update: convertNamedBlockStates,
-    }),
-    updateCommandData({
-      title: 'Rename the fields of block states in commands',
-      update: convertNamedBlockStates,
-    }),
-    updateCommands({
-      title: 'Rename the fields of block states in data paths',
-      update: convertBlockStatePaths,
-    }),
-
+    reportTagsWithoutEffect,
+    // Carvers no longer refer to tags that the datapack would otherwise have to define.
+    applyChanges([carverChange]),
+    applyChanges([
+      ...tagChanges,
+      ...blockStateChanges,
+      noiseChange,
+      ...featureChanges,
+      ...environmentChanges,
+      ...lootChanges,
+      ...advancementChanges,
+      ...itemAndBlockChanges,
+    ]),
     convertNoiseSettingsAndDensityFunctions,
-    updateObjects({
-      title: 'Convert noise parameters',
-      in: 'worldgen',
-      update: convertNoise,
-    }),
-    updateObjects({
-      title: 'Convert carvers',
-      in: ['worldgen/configured_carver', 'worldgen/biome'],
-      update: (carver, { report }) => convertCarver(carver, report),
-    }),
-    extendPlacementOfVanillaFeatures,
-    updateObjects({
-      title: 'Move the settings of features out of `config` and rebuild removed feature types',
-      in: 'worldgen',
-      update: (feature, { report }) => convertFeature(feature, report),
-    }),
-    updateObjects({
-      title: 'Replace the placement modifier `random_offset` with `offset`',
-      in: 'worldgen',
-      update: convertRandomOffset,
-    }),
-    updateObjects({
-      title: 'Combine `minCount` and `maxCount` of mob spawns',
-      in: ['worldgen/biome', 'worldgen/structure'],
-      update: convertSpawnCount,
-    }),
-    updateJson({
-      title: 'Move the mob spawns of biomes into environment attributes',
-      in: 'worldgen/biome',
-      update: convertBiome,
-    }),
-    updateObjects({
-      title: 'Rename `explodes` of the environment attribute `gameplay/bed_rule`',
-      in: ['worldgen/biome', 'dimension_type', 'timeline'],
-      update: (rule) => {
-        if (rule.can_sleep !== undefined) renameKey(rule, 'explodes', 'destroy_on_use');
-      },
-    }),
     renameDirectories({
       'worldgen/configured_feature': 'worldgen/feature',
       'worldgen/configured_carver': 'worldgen/carver',
     }),
     moveTagDirectories,
-
-    updateObjects({
-      title: 'Mark the tags in damage predicates with `#`',
-      in: undefined,
-      update: markDamageTags,
-    }),
-    updateCommandData({
-      title: 'Mark the tags in inline damage predicates with `#`',
-      commands: ['execute', 'item', 'loot'],
-      update: markDamageTags,
-    }),
-    updateJson({
-      title: 'Convert loot tables',
-      in: 'loot_table',
-      update: convertLootTable,
-    }),
-    updateJson({
-      title: 'Convert item modifiers',
-      in: 'item_modifier',
-      update: convertModifierFile,
-    }),
-    updateJson({
-      title: 'Convert predicates',
-      in: 'predicate',
-      update: convertConditionFile,
-    }),
-    updateObjects({
-      title: 'Convert the requirements of enchantment effects',
-      in: 'enchantment',
-      update: (effect) => {
-        const { requirements } = effect;
-        if (requirements !== undefined) effect.requirements = convertCondition(requirements);
-      },
-    }),
-    updateJson({
-      title: 'Convert advancements',
-      in: 'advancement',
-      update: (advancement, { report }) => convertAdvancement(advancement, report),
-    }),
-    moveResources('villager_trade', RENAMED_TRADES),
-    renameIdentifiers({
-      registry: 'villager trade',
-      ids: RENAMED_TRADES,
-      properties: ['trades', 'values', 'id'],
-      in: ['trade_set', 'tags/villager_trade'],
-    }),
-    updateJson({
-      title: 'Convert villager trades',
-      in: 'villager_trade',
-      update: convertVillagerTrade,
-    }),
-    updateJson({
-      title: 'Convert the number of trades in trade sets',
-      in: 'trade_set',
-      update: convertTradeSet,
-    }),
-    updateCommands({
-      title: 'Convert inline predicates, item modifiers and loot tables in commands',
-      commands: ['execute', 'item', 'loot'],
-      update: (command) => {
-        const { args, name } = command;
-        const isExecute = name.endsWith('execute');
-        convertInlineArguments(
-          command,
-          (index) => !isExecute || args[index - 1] === 'predicate',
-          (value) => {
-            if (isExecute) return convertCondition(value);
-            if (name.endsWith('item')) return convertModifier(value);
-            convertLootTable(value);
-            return value;
-          },
-        );
-      },
-    }),
-
-    updateJson({
-      title: 'Set the cooking time that is now required',
-      in: 'recipe',
-      update: convertCookingTime,
-    }),
-    updateJson({
-      title: 'Convert trim materials',
-      in: 'trim_material',
-      update: (material, { report }) => {
-        if (isObject(material)) convertTrimMaterial(material, report);
-      },
-    }),
-    ...convertItemData,
-
     reportInvalidLootReferences,
-    ...reportTagsWithoutReplacement,
     reportCommands({
       pattern: /\bschedule clear \S*#/,
       message:

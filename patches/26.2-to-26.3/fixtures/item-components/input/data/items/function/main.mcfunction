@@ -11,3 +11,8 @@ execute if data block ~ ~ ~ {cooking_time_spent:5s,id:"minecraft:furnace"} run s
 execute if data block ~ ~ ~ {Fuel:20b,BrewTime:400s} run say 20b
 data merge entity @s {Fuel:20s}
 say pot_decorations=["brick"] swing_animation map_color
+give @s stick[tooltip_display={hidden_components:["map_color","pot_decorations","swing_animation"]}]
+execute store result score @s count run data get entity @s SelectedItem.components."minecraft:pot_decorations"[1]
+data modify storage items:main pot set from block ~ ~ ~ sherds
+data modify block ~ ~ ~ sherds[0] set value "angler_pottery_sherd"
+data modify entity @e[type=item,limit=1] Item.components."minecraft:pot_decorations" set value ["brick","angler_pottery_sherd"]

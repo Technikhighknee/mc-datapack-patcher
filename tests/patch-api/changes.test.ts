@@ -976,3 +976,85 @@ test('data that is copied into itself does not stop the analysis of shown data',
   );
   expect(kinds).toContain('text');
 });
+
+describe('values that are replaced as a whole', () => {
+  const versions: [string, string] = ['26.2', '26.3'];
+  const path = 'data/a/loot_table/x.json';
+  const table = (rolls: unknown) => ({ pools: [{ rolls, entries: [] }] });
+  const change = {
+    at: type('IntNumberProviderRef'),
+    replace: (value: unknown) => (typeof value === 'number' ? Math.round(value) : 'a:b'),
+  };
+
+  test.each([
+    [1.6, 2],
+    [{ min: 1, max: 2 }, 'a:b'],
+  ])('%j becomes %j', (rolls, expected) => {
+    const { text } = migrate(change, { [path]: table(rolls) }, versions);
+    expect(JSON.parse(text(path)!)).toEqual(table(expected));
+  });
+
+  test('inline content of commands has the same meaning as files', () => {
+    const { command } = migrateCommand(
+      { ...change, replace: () => 'a:b' },
+      'loot give @s loot {pools:[{rolls:{min:1,max:2},entries:[]}]}',
+      versions,
+    );
+    expect(command).toBe('loot give @s loot {pools:[{rolls:"a:b",entries:[]}]}');
+  });
+
+  test('undefined removes the property', () => {
+    const { text } = migrate(
+      { ...change, replace: () => undefined },
+      { [path]: table(1) },
+      versions,
+    );
+    expect(JSON.parse(text(path)!)).toEqual({ pools: [{ entries: [] }] });
+  });
+});
+
+test('a command can change a block before it writes its data', () => {
+  const change = {
+    at: type('SignText'),
+    update: (_text: DataObject, { runFirst }: Usage) => {
+      runFirst?.('data modify block @s is_waxed set value true');
+    },
+  };
+  const path = 'data/a/function/x.mcfunction';
+  const command = 'data modify block ~ ~1 ~ front_text set value {color:"red"}';
+  const { text } = migrate(change, { [path]: command }, ['26.2', '26.3']);
+  expect(text(path)).toBe('function datapack_patcher:a/x_1');
+  expect(text('data/datapack_patcher/function/a/x_1.mcfunction')).toBe(
+    `data modify block ~ ~1 ~ is_waxed set value true\n${command}\n`,
+  );
+});
+
+test('a change can depend on the files of the datapack', () => {
+  const answers: boolean[] = [];
+  const change = {
+    at: type('PlacedFeature'),
+    update: (_feature: DataObject, { hasFile }: Usage) => {
+      answers.push(hasFile('worldgen/configured_feature', 'kelp'), hasFile('recipe', 'kelp'));
+    },
+  };
+  const files = {
+    'data/a/worldgen/placed_feature/x.json': { feature: 'kelp', placement: [] },
+    'data/minecraft/worldgen/configured_feature/kelp.json': {},
+  };
+  migrate(change, files, ['26.2', '26.3']);
+  expect(answers).toEqual([true, false]);
+});
+
+test('text in properties that the game ignores needs no warning', () => {
+  const change = {
+    at: reference('worldgen/block_state_provider_type'),
+    rename: { simple_state_provider: 'simple' },
+  };
+  const feature = {
+    type: 'tree',
+    config: { sapling_provider: { type: 'minecraft:simple_state_provider' } },
+  };
+  const path = 'data/a/worldgen/configured_feature/x.json';
+  const { messages } = migrate(change, { [path]: feature }, ['26.2', '26.3']);
+  expect(messages.filter(({ message }) => message.includes('may refer'))).toEqual([]);
+});

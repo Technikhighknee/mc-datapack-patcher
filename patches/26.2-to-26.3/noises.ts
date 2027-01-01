@@ -1,7 +1,14 @@
-import { type DataObject, renameKey } from '#patch-api';
+import { type Change, type DataObject, renameKey, type } from '#patch-api';
+
+export const noiseChange: Change = {
+  title: 'Noise parameters describe their octaves with other fields',
+  at: type('NoiseParameters'),
+  update: convertNoise,
+  mentions: ['firstOctave'],
+};
 
 /** Converts noise parameters, which occur in their own files and inline. */
-export function convertNoise(noise: DataObject): void {
+function convertNoise(noise: DataObject): void {
   const { firstOctave, amplitudes } = noise;
   if (firstOctave === undefined || !Array.isArray(amplitudes)) return;
   renameKey(noise, 'firstOctave', 'base_octave');

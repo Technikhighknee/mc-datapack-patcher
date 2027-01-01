@@ -121,6 +121,12 @@ export interface Change {
    * the placeholder `$(example)`. So keep placeholders such as `$(name)`, which macros contain.
    */
   update?: (object: DataObject, usage: Usage) => void;
+  /**
+   * Returns what replaces a value of the type. Unlike `update`, it also gets lists, numbers and
+   * text, and can return them. Undefined removes the property. Runs last, so the properties and
+   * the content already have their new form. Commands that address parts of the value do not follow.
+   */
+  replace?: (value: DataValue, usage: Usage) => DataValue | undefined;
   /** Like `update` for the place `components()`. Identifiers may omit the `minecraft` namespace. */
   updateComponents?: (components: ItemComponents, usage: Usage) => void;
   /**
@@ -161,6 +167,7 @@ export function applyChanges(changes: readonly Change[]): Operation {
     changes.flatMap((change) => placesOf(change, 'tolerated').map(({ expected }) => expected)),
   );
 
+  const replacing = objectChanges.filter(({ replace }) => replace);
   const unwrapping = changes.filter(({ unwrap }) => unwrap);
   const names = namesIn(changes);
 
@@ -182,6 +189,14 @@ export function applyChanges(changes: readonly Change[]): Operation {
           }
           return objects;
         },
+        value: (value, alternatives, usage) =>
+          replacing.reduce<DataValue | undefined>(
+            (current, change) =>
+              current !== undefined && matches(change, alternatives) === 'yes'
+                ? change.replace!(current, usage)
+                : current,
+            value,
+          ),
         isDerived: (key, owners, isLast) =>
           owners.length > 0 &&
           objectChanges.some(
@@ -316,8 +331,8 @@ export function applyChanges(changes: readonly Change[]): Operation {
 /** Matches text that mentions anything that changed. Undefined if this cannot be told. */
 function namesIn(changes: readonly Change[]): RegExp | undefined {
   const names = changes.flatMap(
-    ({ mentions, update, updateComponents, split, rewrite, unwrap, ...change }) =>
-      (update ?? updateComponents ?? split ?? rewrite ?? unwrap) && !mentions
+    ({ mentions, update, updateComponents, replace, split, rewrite, unwrap, ...change }) =>
+      (update ?? updateComponents ?? replace ?? split ?? rewrite ?? unwrap) && !mentions
         ? [undefined]
         : [
             ...[
