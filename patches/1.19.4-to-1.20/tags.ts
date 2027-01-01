@@ -1,26 +1,6 @@
 import { type Change, customOperation, isObject, reference } from '#patch-api';
 
-const REPLACEABLE_PLANTS = [
-  'minecraft:grass',
-  'minecraft:fern',
-  'minecraft:dead_bush',
-  'minecraft:vine',
-  'minecraft:glow_lichen',
-  'minecraft:sunflower',
-  'minecraft:lilac',
-  'minecraft:rose_bush',
-  'minecraft:peony',
-  'minecraft:tall_grass',
-  'minecraft:large_fern',
-  'minecraft:hanging_roots',
-];
-
 export const tagChanges: Change[] = [
-  {
-    title: 'The block tag `replaceable_plants` was removed',
-    at: reference('tags/block'),
-    define: { replaceable_plants: REPLACEABLE_PLANTS },
-  },
   {
     title: 'The block tag `inside_step_sound_blocks` lost the blocks whose sounds are combined',
     at: reference('tags/block'),

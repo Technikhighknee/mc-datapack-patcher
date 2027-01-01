@@ -1,4 +1,9 @@
-import { type IdsByRange, parseRanges, type RegistryData } from './registry-data.ts';
+import {
+  type IdsByRange,
+  parseRanges,
+  type RegistryData,
+  type RemovedTags,
+} from './registry-data.ts';
 
 /** Directories that had plural names before Minecraft 1.21. */
 const LEGACY_NAMES: Record<string, string> = {
@@ -78,6 +83,11 @@ export class Registries {
     if (id.includes(':') && !id.startsWith('minecraft:')) return false;
     const path = id.replace(/^minecraft:/, '');
     return this.isBuiltIn(name, path) || sets.some((ids) => ids.has(path));
+  }
+
+  /** The vanilla tags that this version removed, with the entries that they had before. */
+  get removedTags(): RemovedTags {
+    return this.data.removedTags[this.data.versions[this.index]!] ?? {};
   }
 
   /** Whether datapacks can add entries to the registry. */

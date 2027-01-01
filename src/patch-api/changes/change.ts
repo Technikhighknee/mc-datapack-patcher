@@ -100,7 +100,10 @@ export interface Change {
    * Where only one is possible, `update` of the object around it has to choose, or the author.
    */
   becomes?: Record<string, Successors>;
-  /** Tags that the game no longer has, with their last content. Datapacks define them if needed. */
+  /**
+   * Tags that the game no longer has, with their last content. A datapack that uses one defines it.
+   * The engine already does this for all vanilla tags, so patches rarely need it.
+   */
   define?: Record<string, readonly string[]>;
   /**
    * Tags that lost entries, with their previous content. Datapacks that use such a tag mean the

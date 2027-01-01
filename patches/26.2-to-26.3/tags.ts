@@ -1,36 +1,5 @@
 import { type Change, customOperation, isObject, reference, renameDirectories } from '#patch-api';
 
-const OVERWORLD_CARVER_REPLACEABLES = [
-  '#minecraft:base_stone_overworld',
-  '#minecraft:substrate_overworld',
-  '#minecraft:sand',
-  '#minecraft:terracotta',
-  '#minecraft:iron_ores',
-  '#minecraft:copper_ores',
-  '#minecraft:snow',
-  'minecraft:water',
-  'minecraft:gravel',
-  'minecraft:suspicious_gravel',
-  'minecraft:sandstone',
-  'minecraft:red_sandstone',
-  'minecraft:calcite',
-  'minecraft:packed_ice',
-  'minecraft:raw_iron_block',
-  'minecraft:raw_copper_block',
-  'minecraft:cinnabar',
-  'minecraft:sulfur',
-  'minecraft:potent_sulfur',
-];
-const NETHER_CARVER_REPLACEABLES = [
-  '#minecraft:base_stone_overworld',
-  '#minecraft:base_stone_nether',
-  '#minecraft:substrate_overworld',
-  '#minecraft:nylium',
-  '#minecraft:wart_blocks',
-  'minecraft:soul_sand',
-  'minecraft:soul_soil',
-];
-
 export const tagChanges: Change[] = [
   {
     title: 'The block tag `convertable_to_mud` is spelled `convertible_to_mud`',
@@ -49,22 +18,9 @@ export const tagChanges: Change[] = [
     },
   },
   {
-    title: 'The tags `overworld_carver_replaceables` and `nether_carver_replaceables` were removed',
-    at: reference('tags/block'),
-    define: {
-      overworld_carver_replaceables: OVERWORLD_CARVER_REPLACEABLES,
-      nether_carver_replaceables: NETHER_CARVER_REPLACEABLES,
-    },
-  },
-  {
     title: 'The block tag `deepslate_ore_replaceables` no longer contains tuff',
     at: reference('tags/block'),
     narrowed: { deepslate_ore_replaceables: ['minecraft:deepslate', 'minecraft:tuff'] },
-  },
-  {
-    title: 'The item tag `brewing_fuel` was replaced by a component',
-    at: reference('tags/item'),
-    define: { brewing_fuel: ['minecraft:blaze_powder'] },
   },
 ];
 

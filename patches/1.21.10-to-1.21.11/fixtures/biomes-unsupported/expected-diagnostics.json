@@ -1,5 +1,12 @@
 [
-  { "severity": "unsupported", "file": "data/biomes_unsupported/worldgen/biome/melody.json", "message": "one music track per situation" },
-  { "severity": "unsupported", "file": "data/minecraft/tags/worldgen/biome/snow_golem_melts.json", "message": "could not be updated: minecraft:plains" },
-  { "severity": "unsupported", "file": "data/biomes_unsupported/function/main.mcfunction", "line": 1, "message": "increased_fire_burnout` in `tags/worldgen/biome` was removed" }
+  {
+    "severity": "unsupported",
+    "file": "data/biomes_unsupported/worldgen/biome/melody.json",
+    "message": "one music track per situation"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/minecraft/tags/worldgen/biome/snow_golem_melts.json",
+    "message": "could not be updated: minecraft:plains"
+  }
 ]

@@ -1,5 +1,4 @@
-import { applyChanges, definePatch, reference, reportRemovedTags } from '#patch-api';
-import { REMOVED_TAGS } from './biome-tags.ts';
+import { applyChanges, definePatch, reference } from '#patch-api';
 import { migrateBiomes } from './biomes.ts';
 import { migrateDimensionTypes } from './dimension-types.ts';
 import { ENTITY_ANGER } from './entity-anger.ts';
@@ -43,7 +42,6 @@ export default definePatch({
     convertWorldBorderTimes,
 
     migrateBiomes,
-    reportRemovedTags({ registry: 'tags/worldgen/biome', tags: REMOVED_TAGS }),
     migrateDimensionTypes,
 
     copySwordTag,

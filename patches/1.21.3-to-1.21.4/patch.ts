@@ -8,7 +8,6 @@ import {
   type,
 } from '#patch-api';
 import { convertComparedName } from './names.ts';
-import { REMOVED_BLOCK_TAGS, REMOVED_ITEM_TAGS } from './removed-tags.ts';
 
 const TRAIL_DURATION = 30;
 
@@ -104,16 +103,6 @@ export default definePatch({
         title: 'There is only one type of creakings',
         at: reference('entity_type'),
         rename: { creaking_transient: 'creaking' },
-      },
-      {
-        title: 'The block tag `tall_flowers` was removed',
-        at: reference('tags/block'),
-        define: REMOVED_BLOCK_TAGS,
-      },
-      {
-        title: 'The item tags `flowers`, `tall_flowers` and `trim_templates` were removed',
-        at: reference('tags/item'),
-        define: REMOVED_ITEM_TAGS,
       },
     ]),
     reportRemovedFeatureFlag('winter_drop'),

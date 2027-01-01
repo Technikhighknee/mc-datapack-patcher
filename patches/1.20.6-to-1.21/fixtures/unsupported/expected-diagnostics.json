@@ -40,12 +40,6 @@
   },
   {
     "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 5,
-    "message": "`#minecraft:music_discs`"
-  },
-  {
-    "severity": "unsupported",
     "file": "pack.mcmeta",
     "message": "feature flag `update_1_21` was removed"
   }

@@ -1,10 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { currentDirectoryName } from '../../src/minecraft/registries.ts';
+import { currentDirectoryName, directoryNames } from '../../src/minecraft/registries.ts';
 import {
   type IdsByRange,
   parseRanges,
   type RegistryData,
+  type RemovedTags,
 } from '../../src/minecraft/registry-data.ts';
 import { compareVersions } from '../../src/minecraft/versions.ts';
 import { legacyDirectories } from './legacy-directories.ts';
@@ -58,6 +59,48 @@ export function readRegistries(version: string, output: string): VersionRegistri
     entries,
     files,
   };
+}
+
+/** The vanilla tags of a known version that do not exist in the next one. */
+export function findRemovedTags(
+  registries: RegistryData,
+  previous: string,
+  next: VersionRegistries,
+): Record<string, string[]> {
+  const index = registries.versions.indexOf(previous);
+  const isActive = (ranges: string) =>
+    parseRanges(ranges).some(([first, last]) => first <= index && index <= last);
+  const removed = Object.entries(registries.files)
+    .filter(([directory]) => directory.startsWith('tags/'))
+    .map(([directory, ids]): [string, string[]] => {
+      const remaining = new Set(next.files[directory]);
+      const before = Object.entries(ids).flatMap(([ranges, names]) =>
+        isActive(ranges) ? names : [],
+      );
+      return [directory, before.filter((name) => !remaining.has(name)).sort()];
+    });
+  return Object.fromEntries(removed.filter(([, names]) => names.length > 0));
+}
+
+/** Reads the entries of tags from the output of the data generator for the version that has them. */
+export function readTags(output: string, tags: Record<string, string[]>): RemovedTags {
+  const root = join(output, 'data', 'minecraft');
+  const readEntries = (directory: string, name: string) => {
+    const path = directoryNames(directory)
+      .map((candidate) => join(root, candidate, `${name}.json`))
+      .find(existsSync);
+    if (!path) throw new Error(`The tag ${name} in ${directory} is missing.`);
+    const { values } = JSON.parse(readFileSync(path, 'utf8')) as {
+      values: (string | { id: string })[];
+    };
+    return values.map((entry) => (typeof entry === 'string' ? entry : entry.id));
+  };
+  return Object.fromEntries(
+    Object.entries(tags).map(([directory, names]) => [
+      directory,
+      Object.fromEntries(names.map((name) => [name, readEntries(directory, name)])),
+    ]),
+  );
 }
 
 /** `tags` and `worldgen` group other directories. */
@@ -126,6 +169,7 @@ export function addRegistries(
     directories: merge(existing.directories, ({ directories }) => directories),
     entries: mergeAll('entries'),
     files: mergeAll('files'),
+    removedTags: existing.removedTags,
   };
 }
 
@@ -144,7 +188,8 @@ function renderRanges(positions: number[], latest: number): string {
 }
 
 /** One group of ids per line, so that changes remain readable. */
-export function renderRegistries({ versions, directories, entries, files }: RegistryData): string {
+export function renderRegistries(data: RegistryData): string {
+  const { versions, directories, entries, files, removedTags } = data;
   const renderIds = (ids: IdsByRange) =>
     `{\n${Object.entries(ids)
       .map(([ranges, names]) => `${JSON.stringify(ranges)}:${JSON.stringify(names)}`)
@@ -153,7 +198,11 @@ export function renderRegistries({ versions, directories, entries, files }: Regi
     `{\n${Object.entries(groups)
       .map(([name, ids]) => `${JSON.stringify(name)}:${renderIds(ids)}`)
       .join(',\n')}}`;
-  return `{"versions":${JSON.stringify(versions)},\n"directories":${renderIds(directories)},\n"entries":${renderGroups(entries)},\n"files":${renderGroups(files)}}\n`;
+  const renderedTags = Object.entries(removedTags)
+    .sort(([left], [right]) => compareVersions(left, right))
+    .map(([version, tags]) => `${JSON.stringify(version)}:${JSON.stringify(tags)}`)
+    .join(',\n');
+  return `{"versions":${JSON.stringify(versions)},\n"directories":${renderIds(directories)},\n"entries":${renderGroups(entries)},\n"files":${renderGroups(files)},\n"removedTags":{\n${renderedTags}}}\n`;
 }
 
 function withoutNamespace(id: string): string {

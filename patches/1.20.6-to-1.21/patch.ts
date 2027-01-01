@@ -7,7 +7,6 @@ import {
   reference,
   renameDirectories,
   reportRemovedFeatureFlag,
-  reportRemovedTags,
   updateCommands,
   updateJson,
 } from '#patch-api';
@@ -75,7 +74,6 @@ export default definePatch({
       in: 'tags/damage_type',
       update: addCampfire,
     }),
-    reportRemovedTags({ registry: 'tags/item', tags: ['music_discs'] }),
     reportRemovedFeatureFlag('update_1_21'),
   ],
 });

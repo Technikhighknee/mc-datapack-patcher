@@ -22,6 +22,7 @@ import { composeOrigins, type FileChange, findChanges, type Origins } from './ch
 import { type Diagnostic, DiagnosticLog } from './diagnostics.ts';
 import { activeRoots, disableInactiveContent } from './inactive-files.ts';
 import { prepareContent } from './prepare-content.ts';
+import { defineRemovedTags } from './removed-tags.ts';
 import {
   KnownProblems,
   reportExistingProblems,
@@ -193,6 +194,7 @@ function applyPatch(
       reportExistingProblems(known, patch.from, diagnostics);
     }
     for (const operation of patch.operations) operation.apply(workspace);
+    if (target) defineRemovedTags(workspace.asVersion(patch.to, [target]), patch.to);
     updateMetadata(workspace, patch);
     disableCommandsThatBecameInvalid(workspace, diagnostics, {
       version: patch.to,

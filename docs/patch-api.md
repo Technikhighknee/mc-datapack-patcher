@@ -52,7 +52,6 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 | `merged` | Identifiers that were merged into existing ones, such as the biome `desert_hills` into `desert`. Files that replace the old entry stay, because they do not describe the other one |
 | `becomes` | Identifiers that became several ones, such as `boat`. Lists get all of them, selectors and predicates a tag. Where only one is possible, `update` of the object around it chooses, or the author. If the old identifier is one of them, it stays there, so describe conditions for it, too. With `difference`, it also explains what an entry without an equal replacement changes |
 | `narrowed` | Tags that lost entries, with their previous content, which is what the datapack means. One `#tag` of the game replaces the reference, several entries get a new tag |
-| `define` | Tags that the game no longer has, with their last content. A datapack that uses such a tag gets a file that defines it |
 | `difference` | What is different although an identifier was renamed, if the new one is only the closest replacement |
 | `removed` | Identifiers without a replacement, with advice for the author |
 | `values` | Properties whose values changed, such as numbers that became identifiers. `convert` is also used for `data modify ... set value`. Commands that read the value are reported with `advice`. With `path`, they read the value there instead, e.g. in `floats[0]`. With `isStructure`, paths into the value follow as well |
@@ -149,7 +148,8 @@ Use these operations for everything that is not a change of data or identifiers.
 | Entity or block data in commands changed | `updateCommandData` |
 | An item component changed | `updateItemComponent` |
 | Identifiers of a registry were renamed | `renameIdentifiers` |
-| A vanilla tag or feature flag was removed | `reportRemovedTags`, `reportRemovedFeatureFlag` |
+| A vanilla tag was removed | Nothing. If the datapack still uses it after the patch, it gets a file that defines it with its last entries |
+| A feature flag was removed | `reportRemovedFeatureFlag` |
 | Something has no equivalent | `reportCommands`, `reportObjects` |
 | Anything else | `customOperation` |
 
@@ -284,7 +284,6 @@ reportObjects({
   message: 'The placement modifier `carving_mask` was removed.',
 });
 
-reportRemovedTags({ registry: 'tags/item', tags: ['music_discs'] });
 reportRemovedFeatureFlag('update_1_21');
 ```
 

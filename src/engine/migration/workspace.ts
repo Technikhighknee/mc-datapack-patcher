@@ -75,6 +75,12 @@ export class Workspace implements PatchContext {
     this.diagnostics = diagnostics;
   }
 
+  /** The same files, understood as content of another version. Changes apply to both. */
+  asVersion(version: string, grammars: readonly CommandGrammar[]): Workspace {
+    const versions = { from: version, to: version };
+    return Object.assign(Object.create(Workspace.prototype), this, { versions, grammars });
+  }
+
   /** The current files, sorted by path. */
   get result(): Map<string, Uint8Array> {
     return new Map(this.sortedPaths().map((path) => [path, this.get(path).content]));

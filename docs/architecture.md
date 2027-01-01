@@ -47,6 +47,8 @@ Both create a `PatchCollection`, which rejects invalid metadata, conflicting pat
 
 **Minecraft decides what is a mistake.** Old versions forgive much that newer ones do not. An incomplete command was skipped until 1.20.2, and since then it prevents the whole function from loading. Before the first patch, `prepare-content.ts` writes such content as the source version understands it, so patches never have to know about it. If only one correction is possible, it also repairs what the source version did not load, and says so. What each version forgives is in `tolerances.ts`. It was measured on the official servers: never add anything there because a specification or our own parser says so.
 
+**Removed vanilla tags stay available.** If a migrated datapack still uses a vanilla tag that the target version removed, the engine lets the datapack define it with its last entries. They come from the official data, so patches only describe tags with a successor.
+
 **The patcher reports instead of guessing.** Several versions can share a pack format, so the user selects the version if the metadata is ambiguous. Constructs without a safe conversion stay unchanged and are reported.
 
 **Overlays follow the game.** Each patch changes the main pack and the overlays that are active for its source version. Other overlays are written for other versions and stay as they are.

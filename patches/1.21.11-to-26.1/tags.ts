@@ -41,20 +41,6 @@ export const tagChanges: Change[] = [
       ],
     },
   },
-  {
-    title: 'The item tag `dyeable` was removed',
-    at: reference('tags/item'),
-    define: {
-      dyeable: [
-        'leather_helmet',
-        'leather_chestplate',
-        'leather_leggings',
-        'leather_boots',
-        'leather_horse_armor',
-        'wolf_armor',
-      ],
-    },
-  },
 ];
 
 const REMOVED_ENCHANTMENT_TAGS = [

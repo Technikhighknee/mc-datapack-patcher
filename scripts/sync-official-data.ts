@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { GrammarData } from '../src/formats/grammar/command-grammar.ts';
 import type { RegistryData } from '../src/minecraft/registry-data.ts';
+import { compareVersions } from '../src/minecraft/versions.ts';
 import { addGrammars, renderGrammars } from './lib/command-grammars.ts';
 import { withOfficialData } from './lib/data-generator.ts';
 import { loadReleases } from './lib/load-releases.ts';
@@ -18,7 +19,13 @@ import {
   STORED_GRAMMARS_FILE,
   STORED_REGISTRIES_FILE,
 } from './lib/paths.ts';
-import { addRegistries, readRegistries, renderRegistries } from './lib/registry-data.ts';
+import {
+  addRegistries,
+  findRemovedTags,
+  readRegistries,
+  readTags,
+  renderRegistries,
+} from './lib/registry-data.ts';
 
 const read = <T>(path: string) => JSON.parse(readFileSync(path, 'utf8')) as T;
 
@@ -45,13 +52,23 @@ const missing = loadReleases().filter(
   ({ id }) => !(id in grammars.versions) || !registries.versions.includes(id),
 );
 for (const { id } of missing) {
+  let removed: { previous: string; tags: Record<string, string[]> } | undefined;
   try {
     await withOfficialData(id, (output) => {
       const commands = read<unknown>(join(output, 'reports', 'commands.json'));
       const content = readRegistries(id, output);
       grammars = addGrammars(grammars, new Map([[id, commands]]));
+      const previous = registries.versions.findLast((other) => compareVersions(other, id) < 0);
+      const tags = previous ? findRemovedTags(registries, previous, content) : {};
+      if (previous && Object.keys(tags).length > 0) removed = { previous, tags };
       registries = addRegistries(registries, new Map([[id, content]]));
     });
+    if (removed) {
+      const { previous, tags } = removed;
+      await withOfficialData(previous, (output) => {
+        registries.removedTags[id] = readTags(output, tags);
+      });
+    }
     console.log(`Generated the official data of Minecraft ${id}`);
   } catch (error) {
     // Migrations still work without it, but the results for this version are not verified.

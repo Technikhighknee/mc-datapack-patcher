@@ -41,13 +41,6 @@ export default definePatch({
         rename: { sugar: 'sugar_from_sugar_cane' },
       },
       {
-        title: 'The block tag `dirt_like` was removed',
-        at: reference('tags/block'),
-        define: {
-          dirt_like: ['dirt', 'grass_block', 'podzol', 'coarse_dirt', 'mycelium'],
-        },
-      },
-      {
         title: 'Parrots no longer imitate mobs such as endermen and wolves',
         at: reference('sound_event'),
         rename: Object.fromEntries(
