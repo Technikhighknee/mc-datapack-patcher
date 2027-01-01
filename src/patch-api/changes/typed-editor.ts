@@ -23,6 +23,8 @@ export interface Usage {
   report: Reporter;
   /** Whether the data is only compared with something, as in `@e[nbt={...}]`. */
   isPattern: boolean;
+  /** The command that contains the data, e.g. `summon`. */
+  command?: string;
   /** Whether the data is the content of a JSON file and not SNBT. */
   isFile?: boolean;
 }
@@ -162,9 +164,9 @@ export class TypedEditor {
   }
 
   private editJson({ path, registry }: ResourceFile): void {
-    if (!this.edits.mayAffect(this.context.readText(path), true)) return;
+    // Reading the file reports invalid JSON, even if no change concerns it.
     const json = this.context.readJson(path);
-    if (json === undefined) return;
+    if (json === undefined || !this.edits.mayAffect(this.context.readText(path), true)) return;
     const usage = { report: this.context.reportAt(path), isPattern: false, isFile: true };
     const directory = currentDirectoryName(registry);
     if (directory.startsWith('tags/')) {
@@ -500,7 +502,8 @@ class ChainEditor {
     this.editor = editor;
   }
 
-  edit(command: ParsedCommand, index: number, usage: Usage): string {
+  edit(command: ParsedCommand, index: number, outer: Usage): string {
+    const usage = { ...outer, command: command[0]!.name };
     const { editor } = this;
     const { schema } = editor;
     const { parser, name, properties } = command[index]!;

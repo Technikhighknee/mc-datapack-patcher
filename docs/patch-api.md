@@ -49,7 +49,10 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 | `values` | Properties whose values changed, such as numbers that became identifiers. `convert` is also used for `data modify ... set value`. Commands that read the value are reported with `advice` |
 | `update` | Changes an object in any other way. `isPattern` tells that it is only compared, as in `@e[nbt={...}]` |
 | `replaced` | Properties that `update` replaces, with advice for commands that address them on their own |
+| `mentions` | Names without which `update` has nothing to do. They only make the migration faster |
 | `noteForPaths` | A warning for commands that use a renamed property on its own |
+
+State independent changes separately: if `update` reports an object as unsupported, the other parts of the same change are not applied to it.
 
 All changes describe the **source** version and are applied together, from the inside to the outside. Some commands do not tell what they belong to, such as `data merge entity @s {...}`. Then the properties decide: only area effect clouds have a `Particle`. If several entities are possible and not all of them changed, the author gets a report instead of a guess.
 

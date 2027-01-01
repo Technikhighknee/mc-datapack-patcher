@@ -58,9 +58,11 @@ export interface Change {
   values?: Record<string, ValueChange>;
   /**
    * Properties that `update` replaces, and what to do with commands that address them on their
-   * own, as in `data get entity @s EffectId`. Without them, `update` looks at every object.
+   * own, as in `data get entity @s EffectId`.
    */
   replaced?: Record<string, string>;
+  /** Names without which `update` has nothing to do. They only make the migration faster. */
+  mentions?: string[];
   /** What authors should know if a command reads or writes a renamed property on its own. */
   noteForPaths?: string;
 }
@@ -122,10 +124,13 @@ export function applyChanges(changes: readonly Change[]): Operation {
 
 /** Matches text that mentions anything that changed. Undefined if this cannot be told. */
 function namesIn(changes: readonly Change[]): RegExp | undefined {
-  const names = changes.flatMap(({ rename, removed, values, replaced, update }) =>
-    update && !replaced
+  const names = changes.flatMap(({ rename, removed, values, replaced, mentions, update }) =>
+    update && !mentions
       ? [undefined]
-      : [rename, removed, values, replaced].flatMap((record) => Object.keys(record ?? {})),
+      : [
+          ...[rename, removed, values, replaced].flatMap((record) => Object.keys(record ?? {})),
+          ...(mentions ?? []),
+        ],
   );
   if (names.includes(undefined)) return undefined;
   const escaped = names.map((name) => name!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));

@@ -41,11 +41,13 @@ export default definePatch({
         title: 'Dimension types with overworld effects need `cloud_height` to show clouds',
         at: type('DimensionType'),
         update: keepClouds,
+        mentions: ['ultrawarm'],
       },
       {
         title: 'Area effect clouds store their particle in `custom_particle`',
         at: entity('area_effect_cloud'),
         update: keepPotionColor,
+        mentions: ['Particle'],
         rename: { Particle: 'custom_particle' },
         noteForPaths:
           'The field `Particle` of area effect clouds was renamed to `custom_particle`. It only exists if the particle was set explicitly, and its color now replaces the potion color. Check this command.',
@@ -74,6 +76,7 @@ export default definePatch({
       {
         title: 'The `painting/variant` component only accepts the id of a painting',
         at: component('painting/variant'),
+        mentions: ['painting/variant'],
         update: (_painting, { report }) => {
           report.unsupported(
             'The `painting/variant` component no longer accepts an inline painting. Move it to a file in `data/<namespace>/painting_variant/` and use its id here.',

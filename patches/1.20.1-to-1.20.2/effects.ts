@@ -78,6 +78,7 @@ export const EFFECT_CHANGES: Change[] = [
     title: 'Mooshrooms store the effects of their stew in the list `stew_effects`',
     at: entity('mooshroom'),
     update: replaceStewEffect,
+    mentions: ['EffectId'],
     replaced: {
       EffectId: `Use \`stew_effects[0].id\` instead of \`EffectId\`. ${ADVICE}`,
       EffectDuration: 'Use `stew_effects[0].duration` instead of `EffectDuration`.',

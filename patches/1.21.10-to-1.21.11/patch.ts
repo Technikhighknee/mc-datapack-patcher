@@ -1,25 +1,16 @@
-import { definePatch, moveResources, renameIdentifiers, reportRemovedTags } from '#patch-api';
+import { applyChanges, definePatch, reference, reportRemovedTags } from '#patch-api';
 import { REMOVED_TAGS } from './biome-tags.ts';
 import { migrateBiomes } from './biomes.ts';
 import { migrateDimensionTypes } from './dimension-types.ts';
-import { migrateEntityAnger } from './entity-anger.ts';
+import { ENTITY_ANGER } from './entity-anger.ts';
 import { migrateGameRuleCommands, migrateGameRuleEnvironments } from './game-rules.ts';
-import {
-  convertWorldBorderTimes,
-  moveItemSprites,
-  renameFilteredModifier,
-  renameSpearAnimation,
-  renameSwordTag,
-} from './item-changes.ts';
+import { convertWorldBorderTimes, copySwordTag, ITEM_CHANGES } from './item-changes.ts';
 
 const MOVED_ADVANCEMENTS = Object.fromEntries(
   ['', 'exposed_', 'weathered_', 'oxidized_'].flatMap((oxidation) =>
     ['bulb', 'door', 'trapdoor'].map((block) => {
       const name = `waxed_${oxidation}copper_${block}_from_honeycomb`;
-      return [
-        `minecraft:recipes/building_blocks/${name}`,
-        `minecraft:recipes/redstone/${name}`,
-      ] as const;
+      return [`recipes/building_blocks/${name}`, `recipes/redstone/${name}`] as const;
     }),
   ),
 );
@@ -55,18 +46,16 @@ export default definePatch({
     reportRemovedTags({ registry: 'tags/worldgen/biome', tags: REMOVED_TAGS }),
     migrateDimensionTypes,
 
-    ...renameFilteredModifier,
-    ...renameSpearAnimation,
-    ...moveItemSprites,
-    ...renameSwordTag,
-    ...migrateEntityAnger,
-
-    moveResources('advancement', MOVED_ADVANCEMENTS),
-    renameIdentifiers({
-      registry: 'advancement',
-      ids: MOVED_ADVANCEMENTS,
-      properties: ['parent'],
-      commandArguments: { advancement: 3 },
-    }),
+    copySwordTag,
+    applyChanges([
+      ...ITEM_CHANGES,
+      ...ENTITY_ANGER,
+      {
+        title:
+          'Recipe advancements for waxed copper bulbs, doors and trapdoors moved to `redstone`',
+        at: reference('advancement'),
+        rename: MOVED_ADVANCEMENTS,
+      },
+    ]),
   ],
 });
