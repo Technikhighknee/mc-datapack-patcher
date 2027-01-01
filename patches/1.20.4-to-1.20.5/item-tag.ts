@@ -224,7 +224,7 @@ class TagConverter {
     const levels: DataObject = {};
     for (const { id, lvl } of enchantments) {
       if (typeof id !== 'string' || !isKnownEnchantment(id)) {
-        this.usage.report.warning(
+        this.usage.report.repaired(
           `The unknown enchantment "${String(id)}" was removed because the game no longer accepts it.`,
         );
         continue;
@@ -293,7 +293,7 @@ class TagConverter {
   private convertItemText(text: DataValue, use: string): DataValue | undefined {
     if (typeof text !== 'string') return isMacro(text) ? text : undefined;
     if (!isValidText(text)) {
-      this.usage.report.warning(
+      this.usage.report.repaired(
         `The ${use} \`${text}\` was removed because it is not a valid JSON text component. The game used to ignore it and now rejects the item.`,
       );
       return undefined;

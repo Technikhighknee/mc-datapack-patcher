@@ -7,6 +7,7 @@ import { FileInput } from './FileInput.tsx';
 import { Layout } from './Layout.tsx';
 import { MigrationPath } from './MigrationPath.tsx';
 import { MigrationResult } from './MigrationResult.tsx';
+import { ProblemReport } from './ProblemReport.tsx';
 import { initialSelection, type Selection, VersionSelection } from './VersionSelection.tsx';
 
 interface LoadedPack {
@@ -128,6 +129,7 @@ export function PatcherPage() {
         <div role="alert" class="result result-failed">
           <h2>The datapack cannot be processed</h2>
           <p>{error}</p>
+          <ProblemReport problem={{ ...selection, result: { error } }} />
         </div>
       )}
       {pack && output && <MigrationResult output={output} fileName={pack.name} />}

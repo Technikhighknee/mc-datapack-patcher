@@ -51,7 +51,7 @@ function addMigration(
   { from, to, mayBeIncomplete }: { from: string; to: string; mayBeIncomplete: boolean },
 ): void {
   const migrated = migrateDatapack({ files, from, to, patches });
-  if (migrated.report.outcome !== 'completed') {
+  if (['needs-attention', 'failed'].includes(migrated.report.outcome)) {
     const reason = describeIncompleteness(migrated.report);
     cases.push({ name, from, to, skipped: { reason, isExpected: mayBeIncomplete } });
     return;

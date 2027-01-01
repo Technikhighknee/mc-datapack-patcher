@@ -1,5 +1,6 @@
 import { grammarOf } from '../../formats/grammar/command-grammars.ts';
 import { joinsLines } from '../../patch-api/operations/commands.ts';
+import type { Severity } from '../../patch-api/patch-context.ts';
 import type { Compatibility } from '../../patch-api/patch-definition.ts';
 import type { DatapackFiles } from '../datapack-files.ts';
 import { DatapackError } from '../errors.ts';
@@ -35,6 +36,7 @@ import {
   disableCommandsThatBecameInvalid,
   findInvalidCommands,
   type InvalidCommands,
+  reportInsertedData,
   reportInvalidSourceCommands,
 } from './verify-commands.ts';
 import { type DataProblem, findDataProblems } from './verify-data.ts';
@@ -70,11 +72,12 @@ export interface MigrationReport {
   from: string;
   to: string;
   /**
-   * - `completed`: all patches ran and nothing was left unmigrated as far as they can tell.
+   * - `completed`: all patches ran and the datapack behaves as before as far as they can tell.
+   * - `needs-review`: all patches ran, but something may behave differently.
    * - `needs-attention`: all patches ran, but some constructs need manual work.
    * - `failed`: a patch could not be applied. There is no output.
    */
-  outcome: 'completed' | 'needs-attention' | 'failed';
+  outcome: 'completed' | 'needs-review' | 'needs-attention' | 'failed';
   compatibility: Compatibility;
   steps: StepReport[];
   /** Differences between the original and the final datapack. Empty after a failure. */
@@ -83,7 +86,10 @@ export interface MigrationReport {
 }
 
 export type MigrationResult =
-  | { report: MigrationReport & { outcome: 'completed' | 'needs-attention' }; files: DatapackFiles }
+  | {
+      report: MigrationReport & { outcome: Exclude<MigrationReport['outcome'], 'failed'> };
+      files: DatapackFiles;
+    }
   | { report: MigrationReport & { outcome: 'failed' }; files: undefined };
 
 /**
@@ -97,7 +103,7 @@ export function migrateDatapack(request: MigrationRequest): MigrationResult {
 
   const preparation = new DiagnosticLog();
   const { files, repairs } = repairArchive(request.files);
-  for (const message of repairs) preparation.reporterFor(METADATA_PATH).warning(message);
+  for (const message of repairs) preparation.reporterFor(METADATA_PATH).repaired(message);
   const prepared = disableInactiveContent(files, path, preparation);
   let { origins } = prepared;
   let current = prepareContent(prepared.files, {
@@ -145,13 +151,16 @@ export function migrateDatapack(request: MigrationRequest): MigrationResult {
   if (hasFailed) {
     return { report: { ...summary, outcome: 'failed', changes: [] }, files: undefined };
   }
-  const isIncomplete = steps.some((step) =>
-    step.diagnostics.some((diagnostic) => diagnostic.severity === 'unsupported'),
-  );
+  const contains = (severity: Severity) =>
+    steps.some((step) => step.diagnostics.some((diagnostic) => diagnostic.severity === severity));
   return {
     report: {
       ...summary,
-      outcome: isIncomplete ? 'needs-attention' : 'completed',
+      outcome: contains('unsupported')
+        ? 'needs-attention'
+        : contains('warning')
+          ? 'needs-review'
+          : 'completed',
       changes: findChanges(files, current, origins),
     },
     files: current,
@@ -191,18 +200,19 @@ function applyPatch(
   let state: VerifiedState | undefined;
   try {
     const invalidBefore = before?.invalidCommands ?? findInvalidCommands(workspace, source);
-    const known = new KnownProblems(
-      before?.dataProblems ?? findDataProblems(workspace, patch.from),
-    );
     if (!before) {
       reportInvalidSourceCommands(workspace, patch.from, source);
-      reportExistingProblems(known, patch.from, diagnostics);
+      reportInsertedData(workspace, source);
     }
     const step = { from: patch.from, to: patch.to, isFirst: before === undefined };
     if (step.isFirst)
       correctTypingErrors(workspace.asVersion(patch.from, source ? [source] : []), patch.from);
     repairTags(workspace, step);
     repairWorldData(workspace, step);
+    const known = new KnownProblems(
+      before?.dataProblems ?? findDataProblems(workspace, patch.from),
+    );
+    if (step.isFirst) reportExistingProblems(known, patch.from, diagnostics);
     for (const operation of patch.operations) operation.apply(workspace);
     const result = workspace.asVersion(patch.to, target ? [target] : workspace.grammars);
     if (target) {

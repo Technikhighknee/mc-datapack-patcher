@@ -62,7 +62,7 @@ export function repairTags(context: PatchContext, step: Step): void {
     context.writeJson(file.path, { ...tag, values });
     context
       .reportAt(file.path)
-      .warning(
+      .repaired(
         `Minecraft ${step.from} did not load this tag, because ${list(missing)} ${missing.length === 1 ? 'does' : 'do'} not exist. ${missing.length === 1 ? 'This entry is' : 'These entries are'} optional now, so the tag works with its other entries.`,
       );
   }
@@ -144,7 +144,7 @@ class MissingFiles {
       : this.references.isExternal(id)
         ? 'If you use the datapack that contains it, delete this file, because it could replace the original.'
         : 'Replace it with what you need.';
-    report.warning(
+    report.repaired(
       `${explanation} Since ${step.to}, this would prevent ${consumer} from loading, so \`${path}\` now contains ${NEUTRAL_FILES[registry]!.description}. ${advice}`,
     );
   }
@@ -162,7 +162,7 @@ function defineMissingTags(context: PatchContext, step: Step, onlyExternal = fal
     if (defined.has(`${tag} ${id}`)) return id;
     defined.add(`${tag} ${id}`);
     defineTag(context, tag, id, []);
-    report.warning(
+    report.repaired(
       `The ${tag.replace(/^.*\//, '').replaceAll('_', ' ')} tag \`#${id}\` does not exist. Older versions treated it as empty, but ${step.to} would not load the file that uses it, so the datapack now defines it without entries. If another datapack defines it as well, the game combines both.`,
     );
     return id;
@@ -227,7 +227,7 @@ function disableInvalidFiles(
       continue;
     }
     if (isOverride) hideOverriddenFile(workspace, path, registry, id);
-    report.warning(
+    report.repaired(
       `Older versions ignored this file, because it is invalid: ${reason}. Since ${step.to}, it would prevent the world from loading, so it was disabled.${isOverride ? ' The file of the game that it replaced has no effect either, as before.' : ''} To use it, correct it and remove \`.disabled\` from its name.`,
     );
   }
@@ -250,7 +250,7 @@ function replaceMissingReferencesInFiles(
       missing.define(registry, id, report, 'the world');
       return id;
     }
-    report.warning(
+    report.repaired(
       `This ${registry.replace('_', ' ')} refers to itself, which had no effect. Since ${step.to}, this would prevent the world from loading, so the reference was replaced.`,
     );
     return createResource(context, registry, 'nothing', neutralContent(registry, step.to));
@@ -267,7 +267,7 @@ function replaceMissingReferencesInFiles(
     context.writeJson(path, advancement);
     context
       .reportAt(path)
-      .warning(
+      .repaired(
         `Players cannot unlock or craft recipes that do not exist: ${list(missing)}. Since ${step.to}, such a criterion would prevent the world from loading, so it can no longer be fulfilled at all.`,
       );
   }

@@ -54,6 +54,7 @@ Both create a `PatchCollection`, which rejects invalid metadata, conflicting pat
 | `repair-archive.ts` | Packs in a subfolder and an unreadable `pack.mcmeta` |
 | `typing-errors.ts` | Names that do not exist if exactly one similar name does |
 | `repair-mistakes.ts` | Optional properties, blocks, entities, biomes and structures that the game ignored if they did not exist |
+| `repair-mistakes.ts` | Values outside of their limits, for which the game used a default until 26.1.2 |
 | `broken-content.ts` | Missing files that commands use, and invalid files that would prevent the world from loading |
 
 The version in which the game became strict is part of each repair and was measured on the official servers.

@@ -261,7 +261,7 @@ const REGISTRY_OF_TRANSLATION: Record<string, string> = {
 const TELLS_STORAGE = /^[^#]*(?:\bdata (?:modify\b.*\b(?:from|value)|merge storage)|\binterpret)\b/;
 const ignore = () => undefined;
 const OBSERVATION: Usage = {
-  report: { info: ignore, warning: ignore, unsupported: ignore, error: ignore },
+  report: { info: ignore, repaired: ignore, warning: ignore, unsupported: ignore, error: ignore },
   isPattern: false,
   createTag: () => '',
   createFunction: () => '',
@@ -2158,6 +2158,7 @@ function collectReports(usage: Usage) {
       ...usage,
       report: {
         info: collect('info'),
+        repaired: collect('repaired'),
         warning: collect('warning'),
         unsupported: collect('unsupported'),
         error: collect('error'),

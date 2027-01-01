@@ -544,4 +544,10 @@ function describeRegistry(registry: string): string {
 }
 
 const ignore = () => {};
-const SILENT: Reporter = { info: ignore, warning: ignore, unsupported: ignore, error: ignore };
+const SILENT: Reporter = {
+  info: ignore,
+  repaired: ignore,
+  warning: ignore,
+  unsupported: ignore,
+  error: ignore,
+};

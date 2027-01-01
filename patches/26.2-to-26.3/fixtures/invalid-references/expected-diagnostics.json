@@ -20,12 +20,12 @@
     "message": "refers to itself"
   },
   {
-    "severity": "warning",
+    "severity": "repaired",
     "file": "data/broken/loot_table/entry.json",
     "message": "The loot table `minecraft:empty` does not exist, so it had no effect. Since 26.3, this would prevent the world from loading, so `data/minecraft/loot_table/empty.json` now contains an empty loot table. Replace it with what you need."
   },
   {
-    "severity": "warning",
+    "severity": "repaired",
     "file": "data/broken/predicate/missing.json",
     "message": "`elsewhere:night`"
   }

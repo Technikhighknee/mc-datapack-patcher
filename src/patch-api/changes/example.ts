@@ -216,6 +216,7 @@ export class Examples {
     const warnings: string[] = [];
     const report: Reporter = {
       info: () => {},
+      repaired: () => {},
       warning: (message) => warnings.push(message),
       unsupported: (message) => {
         problem ??= message;

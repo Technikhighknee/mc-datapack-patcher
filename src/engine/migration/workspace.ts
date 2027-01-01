@@ -134,7 +134,7 @@ export class Workspace implements PatchContext {
     const original = text === '' ? undefined : parseContent(this.get(path).content, text);
     if (original?.normalized === stringifyJson(value)) return;
     if (original?.hasComments) {
-      this.reportAt(path).warning('Comments in this JSON file were removed.');
+      this.reportAt(path).info('Comments in this JSON file were removed.');
     }
     const lineEnding = /\r?\n$/.exec(text)?.[0] ?? '';
     this.writeText(path, stringifyJson(value, detectIndent(text)) + lineEnding);

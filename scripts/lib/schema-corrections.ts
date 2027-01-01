@@ -52,7 +52,81 @@ const RENAMED_ARMOR =
 
 const BEFORE_1_14 = 'The official server of 1.14 converts these properties of older worlds';
 
+const OFFICIAL_LIMITS = 'The limits in the code of the official servers of 26.1.2 and 26.4.1.';
+
+/** Types and their properties. */
+const UNLIMITED: [type: string, ...keys: string[]][] = [
+  ['::java::data::damage_type::DamageType', 'exhaustion'],
+  ['::java::data::worldgen::dimension::DimensionType', 'ambient_light'],
+  ['::java::data::worldgen::biome::BiomeSoundAdditions', 'tick_chance'],
+  ['::java::data::util::BinomialIntGenerator', 'n', 'p'],
+  ['::java::data::advancement::predicate::LocationPredicateLight', 'light'],
+  ['::java::data::worldgen::carver::CaveConfig', 'thickness'],
+  [
+    '::java::data::worldgen::processor_list::LinearPos',
+    'min_chance',
+    'max_chance',
+    'min_dist',
+    'max_dist',
+  ],
+];
+
 const CORRECTIONS: Correction[] = [
+  {
+    type: '::java::data::worldgen::feature::GeodeConfig',
+    evidence: OFFICIAL_LIMITS,
+    correct: (type) => limit(argumentOf(fieldOf(type, 'point_offset').type), 0, 10),
+  },
+  {
+    type: '::java::data::worldgen::feature::FillLayerConfig',
+    evidence: `${OFFICIAL_LIMITS} A layer can be at any height of the largest possible world.`,
+    correct: (type) => limit(fieldOf(type, 'height').type, 0, 4064),
+  },
+  {
+    type: '::java::data::worldgen::feature::LargeSpeleothemConfig',
+    evidence: OFFICIAL_LIMITS,
+    correct: (type) => {
+      limit(fieldOf(type, 'min_bluntness_for_wind').type, 0, 5);
+      limit(fieldOf(type, 'max_column_radius_to_cave_height_ratio').type, 0.1, 1);
+    },
+  },
+  ...UNLIMITED.map(([type, ...keys]) => ({
+    type,
+    evidence: 'The code of the official server of 26.1.2 reads these numbers without any limits.',
+    correct: (target: SchemaType) => {
+      for (const key of keys) removeLimits(target, key);
+    },
+  })),
+  {
+    type: '::java::data::loot::SingletonPoolEntry',
+    evidence: 'The servers from 1.20.5 to 1.21.5 load entries with the weights 0 and -1.',
+    correct: (type) => removeMinimum(fieldOf(type, 'weight').type),
+  },
+  {
+    type: '::java::world::component::item::EnchantmentLevels',
+    evidence: 'The servers of 1.20.5 and 1.21.1 load the level 0. Since 1.21.2, it is an error.',
+    correct: (type) => {
+      const [levels] = (type as { fields: KeyedField[] }).fields;
+      const number = levels!.type;
+      levels!.type = {
+        kind: 'union',
+        members: [
+          { ...number, min: 0, until: '1.21.2' } as SchemaType,
+          { ...number, since: '1.21.2' } as SchemaType,
+        ],
+      };
+    },
+  },
+  {
+    type: '::java::world::component::item::Tool',
+    evidence: OFFICIAL_LIMITS,
+    correct: (type) => limit(fieldOf(type, 'damage_per_block').type, 0),
+  },
+  {
+    type: '::java::world::component::item::TeleportRandomlyConsumeEffect',
+    evidence: `${OFFICIAL_LIMITS} The diameter must be above 0.`,
+    correct: (type) => limit(fieldOf(type, 'diameter').type, 0),
+  },
   ...['IngredientItem', 'ItemResult'].map((name) => ({
     type: `::java::data::recipe::${name}`,
     evidence:
@@ -276,7 +350,24 @@ export function correctSchema(data: SchemaData): SchemaData {
       throw new Error(`The correction of ${type} no longer applies. Check whether it is needed.`);
     }
   }
+  for (const [name, type] of Object.entries(corrected.types)) {
+    if (SAVED_DATA.test(name)) forgetLimits(type);
+  }
   return corrected;
+}
+
+/**
+ * The game reads the saved data of entities, blocks and items without checking numbers. The schema
+ * only describes which ones make sense.
+ */
+const SAVED_DATA = /^::java::(?:world::(?:entity|block|item)|util::game_event)::/;
+
+function forgetLimits(part: unknown): void {
+  if (typeof part !== 'object' || part === null) return;
+  if ('kind' in part && part.kind === 'number') {
+    Object.assign(part, { min: undefined, max: undefined });
+  }
+  for (const nested of Object.values(part)) forgetLimits(nested);
 }
 
 function fieldOf(type: SchemaType, key: string): KeyedField {
@@ -307,6 +398,20 @@ function addItem(type: SchemaType, key: string, until: string): void {
 
 function addField(type: SchemaType, field: KeyedField): void {
   (type as { fields: SchemaField[] }).fields.push({ ...field, optional: true });
+}
+
+function limit(type: SchemaType, min: number, max?: number): void {
+  Object.assign(type, { min, ...(max === undefined ? {} : { max }) });
+}
+
+function removeLimits(type: SchemaType, key: string): void {
+  const field = fieldOf(type, key).type;
+  const number = (field.kind === 'number' ? field : argumentOf(field)) as {
+    min?: number;
+    max?: number;
+  };
+  delete number.min;
+  delete number.max;
 }
 
 function removeMinimum(type: SchemaType): void {

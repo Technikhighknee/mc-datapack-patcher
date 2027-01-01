@@ -3,15 +3,18 @@ import {
   DISCLAIMER,
   describeChange,
   describeLocation,
+  describeOutcome,
   type FileChange,
   type MigrationReport,
   OUTCOME_LABELS,
   renderReport,
+  SEVERITY_LABELS,
   type StepReport,
   sortDiagnostics,
 } from '../../engine/index.ts';
 import { download, outputName } from '../download.ts';
 import type { MigrationOutput } from '../worker-protocol.ts';
+import { ProblemReport } from './ProblemReport.tsx';
 
 /** Rendering tens of thousands of list items would freeze the page. The report has all of them. */
 const MAX_LISTED = 500;
@@ -53,6 +56,7 @@ export function MigrationResult(props: { output: MigrationOutput; fileName: stri
         </button>
       </div>
       {archive && <p class="note">{DISCLAIMER}</p>}
+      <ProblemReport problem={{ from: report.from, to: report.to, result: report }} />
       {report.steps
         .filter((step) => !isUneventful(step))
         .map((step) => (
@@ -74,9 +78,7 @@ function summarize(report: MigrationReport): string {
     return `The datapack could not be upgraded from ${report.from} to ${report.to}. No output was created. Your original file is unchanged.`;
   }
   const changes = `${report.changes.length} of ${report.fileCount} files changed from ${report.from} to ${report.to}.`;
-  return report.outcome === 'completed'
-    ? changes
-    : `${changes} Some parts could not be upgraded automatically. Fix the items marked "unsupported" before you use the datapack.`;
+  return `${changes} ${describeOutcome(report)}`;
 }
 
 const STATUS_LABELS: Record<StepReport['status'], string> = {
@@ -120,7 +122,9 @@ function StepDetails({ step }: { step: StepReport }) {
         <ul class="diagnostics">
           {diagnostics.slice(0, MAX_LISTED).map((diagnostic) => (
             <li key={JSON.stringify(diagnostic)}>
-              <span class={`badge badge-${diagnostic.severity}`}>{diagnostic.severity}</span>{' '}
+              <span class={`badge badge-${diagnostic.severity}`}>
+                {SEVERITY_LABELS[diagnostic.severity]}
+              </span>{' '}
               <code>{describeLocation(diagnostic)}</code>
               <p>{diagnostic.message}</p>
             </li>

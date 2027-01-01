@@ -42,7 +42,7 @@ export function disableInactiveContent(
     for (const directory of directories) {
       diagnostics
         .reporterFor(METADATA_PATH)
-        .warning(
+        .info(
           `Minecraft ${first.from} does not use the overlay "${directory}", which was made for other versions. It was removed from the list of overlays, because it would replace parts of the migrated datapack. Its files are still included.`,
         );
     }

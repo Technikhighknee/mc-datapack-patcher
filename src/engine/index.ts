@@ -16,8 +16,10 @@ export {
   DISCLAIMER,
   describeChange,
   describeLocation,
+  describeOutcome,
   OUTCOME_LABELS,
   renderReport,
+  SEVERITY_LABELS,
   sortDiagnostics,
 } from './migration/render-report.ts';
 export { formatPackFormat, formatRange, readPackMetadata } from './pack-metadata.ts';

@@ -1,0 +1,12 @@
+[
+  {
+    "severity": "repaired",
+    "file": "data/limits/recipe/lamp.json",
+    "message": "`category` (`lamps` is not one of the allowed values)"
+  },
+  {
+    "severity": "repaired",
+    "file": "data/limits/worldgen/configured_feature/geode.json",
+    "message": "`config.outer_wall_distance` (must be between 1 and 20), `config.distribution_points` (must be between 1 and 20) and used the default"
+  }
+]

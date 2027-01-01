@@ -5,13 +5,13 @@
     "message": "`bool_rules` is missing"
   },
   {
-    "severity": "warning",
+    "severity": "repaired",
     "file": "data/removed/function/main.mcfunction",
     "line": 4,
     "message": "\"minecraft:white_shulker_box\" is not a type of block entity, so the game ignored this `block_entity_data`. Now it rejects the whole item. The component was removed. If the data should have an effect, add it with the correct type, for example `minecraft:shulker_box` for all colors."
   },
   {
-    "severity": "warning",
+    "severity": "repaired",
     "file": "data/removed/function/main.mcfunction",
     "line": 6,
     "message": "\"oak_sign\" is not a type of block entity, so the game ignored this `block_entity_data`. Now it rejects the whole item. The component was removed. If the data should have an effect, add it with the correct type, for example `minecraft:shulker_box` for all colors."

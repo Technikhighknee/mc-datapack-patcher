@@ -7,7 +7,13 @@ export interface Diagnostic {
   line?: number;
 }
 
-export const SEVERITIES: readonly Severity[] = ['error', 'unsupported', 'warning', 'info'];
+export const SEVERITIES: readonly Severity[] = [
+  'error',
+  'unsupported',
+  'warning',
+  'repaired',
+  'info',
+];
 
 /** Collects diagnostics and drops exact repetitions. */
 export class DiagnosticLog {
@@ -52,6 +58,7 @@ export class DiagnosticLog {
       });
     return {
       info: report('info'),
+      repaired: report('repaired'),
       warning: report('warning'),
       unsupported: report('unsupported'),
       error: report('error'),

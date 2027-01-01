@@ -60,7 +60,7 @@ describe('world data', () => {
       }),
     });
     expect(json(path)).toEqual(structureSet({ frequency: 0.5 }));
-    expect(messages.at(-1)).toContain('ignored `placement.exclusion_zone`');
+    expect(messages.at(-1)).toContain('could not read `placement.exclusion_zone`');
   });
 
   test('optional properties with unknown particles are removed', () => {

@@ -29,7 +29,7 @@
     "message": "The game no longer stores the default `amplifier` of effects, so this check now matches every `amplifier`"
   },
   {
-    "severity": "warning",
+    "severity": "repaired",
     "file": "data/warnings/functions/commands.mcfunction",
     "line": 5,
     "message": "The unknown enchantment \"example:magic\" was removed because the game no longer accepts it."
@@ -47,16 +47,16 @@
     "message": "The game now stores lists of whole numbers in custom data as arrays"
   },
   {
-    "severity": "warning",
+    "severity": "repaired",
     "file": "data/warnings/functions/names.mcfunction",
     "line": 1,
-    "message": "The name `Not valid` was removed because it is not a valid JSON text component"
+    "message": "The name `Not valid` was removed because it is not a valid JSON text component. The game used to ignore it and now rejects the item."
   },
   {
-    "severity": "warning",
+    "severity": "repaired",
     "file": "data/warnings/functions/names.mcfunction",
     "line": 1,
-    "message": "The lore `{broken` was removed because it is not a valid JSON text component"
+    "message": "The lore `{broken` was removed because it is not a valid JSON text component. The game used to ignore it and now rejects the item."
   },
   {
     "severity": "warning",

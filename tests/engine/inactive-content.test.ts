@@ -29,7 +29,7 @@ test('disables files that only newer versions read', () => {
     'data/a/mod_data/other.json',
     'pack.mcmeta',
   ]);
-  expect(report.outcome).toBe('completed');
+  expect(report.outcome).toBe('needs-review');
   expect(report.changes).toContainEqual(
     expect.objectContaining({ kind: 'moved', previousPath: 'data/a/damage_type/new.json' }),
   );

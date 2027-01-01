@@ -34,8 +34,8 @@ test('disables incomplete commands that would prevent a function from loading', 
   const { text, messages } = migrate('1.20.1', '1.20.3', FUNCTION, source);
   expect(text).toBe('say a\n# scoreboard players set x y\n# execute as @a run\nsay b');
   expect(messages).toEqual([
-    expect.stringContaining('warning: The command `scoreboard players set x y` is incomplete.'),
-    expect.stringContaining('warning: The command `execute as @a run` is incomplete.'),
+    expect.stringContaining('repaired: The command `scoreboard players set x y` is incomplete.'),
+    expect.stringContaining('repaired: The command `execute as @a run` is incomplete.'),
   ]);
 });
 
@@ -91,7 +91,7 @@ test('knows that tags are read differently', () => {
   expect(migrate('1.20.1', '1.20.2', TAG, source)).toEqual({ text: source, messages: [] });
   const { text, messages } = migrate('1.18.2', '1.19', TAG, source);
   expect(JSON.parse(text)).toEqual({ values: ['minecraft:stick'] });
-  expect(messages).toEqual([expect.stringContaining('warning: Minecraft 1.18.2 does not load')]);
+  expect(messages).toEqual([expect.stringContaining('repaired: Minecraft 1.18.2 does not load')]);
 });
 
 test('keeps comments in files of registries, which were always allowed', () => {

@@ -1,7 +1,7 @@
 [
   {
-    "severity": "warning",
+    "severity": "repaired",
     "file": "data/unknown/predicate/typo.json",
-    "message": "unknown field `is_baby`"
+    "message": "The unknown field `is_baby` of an entity predicate had no effect and is now an error, so it was removed. Check whether another field was intended."
   }
 ]

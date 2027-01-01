@@ -13,7 +13,7 @@ test('missing entries of tags become optional', () => {
     'stone',
     { id: '#a:nothing', required: false },
   ]);
-  expect(messages[0]).toMatch(/^warning: Minecraft 1\.20\.4 did not load this tag/);
+  expect(messages[0]).toMatch(/^repaired: Minecraft 1\.20\.4 did not load this tag/);
 });
 
 test('files that are missing in functions are defined without any effect', () => {
@@ -78,5 +78,6 @@ test('files that never loaded are disabled before they prevent the world from lo
   const { criteria } = json('data/a/advancement/x.json');
   expect(criteria.bread).toEqual({ trigger: 'minecraft:impossible' });
   expect(criteria.cake.conditions).toEqual({ recipes: 'minecraft:cake' });
-  expect(messages.every((message) => message.startsWith('warning'))).toBe(true);
+  const others = messages.filter((message) => !message.startsWith('repaired'));
+  expect(others.every((message) => message.includes('already has problems'))).toBe(true);
 });

@@ -129,7 +129,7 @@ function convertClickEvent(
   switch (action) {
     case 'open_url':
       if (!isValidUrl(text)) {
-        report.warning(
+        report.repaired(
           `The click event with the invalid URL "${text}" was removed because it never worked and is now an error. Add a click event with an \`https://\` URL if you need it.`,
         );
         return undefined;
@@ -149,7 +149,7 @@ function convertClickEvent(
     case 'change_page': {
       const page = parsePage(text);
       if (page === undefined) {
-        report.warning(
+        report.repaired(
           `The click event with the invalid page "${text}" was removed because it never worked and is now an error.`,
         );
         return undefined;

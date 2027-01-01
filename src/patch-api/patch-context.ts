@@ -4,15 +4,17 @@ import type { PackFormat } from './patch-definition.ts';
 
 /**
  * - `info`: worth knowing, no action required.
- * - `warning`: the result should be reviewed.
+ * - `repaired`: a mistake that the datapack already contained was corrected.
+ * - `warning`: the datapack may behave differently, so the result should be reviewed.
  * - `unsupported`: something was left unmigrated and needs manual work.
  * - `error`: the migration cannot continue; no output is produced.
  */
-export type Severity = 'info' | 'warning' | 'unsupported' | 'error';
+export type Severity = 'info' | 'repaired' | 'warning' | 'unsupported' | 'error';
 
 /** Reports findings about the location it was created for. */
 export interface Reporter {
   info(message: string): void;
+  repaired(message: string): void;
   warning(message: string): void;
   unsupported(message: string): void;
   error(message: string): void;

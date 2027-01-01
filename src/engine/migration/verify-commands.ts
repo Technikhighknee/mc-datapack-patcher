@@ -52,6 +52,46 @@ export function reportInvalidSourceCommands(
   });
 }
 
+/** Arguments whose format changes between versions, unlike a number or an id. */
+const DATA_ARGUMENTS = new Set([
+  'minecraft:nbt_compound_tag',
+  'minecraft:component',
+  'minecraft:item_stack',
+  'minecraft:item_predicate',
+]);
+
+/**
+ * A macro can insert complete data or commands. Nobody knows their content before the function
+ * runs, so the migration must not look complete.
+ */
+export function reportInsertedData(
+  workspace: Workspace,
+  grammar: CommandGrammar | undefined,
+): void {
+  forEachVerifiedCommand(workspace, ({ body, location }) => {
+    if (!body.includes('$(')) return;
+    const [, command] = /(?:^|\brun )(\$\(\w+\))$/.exec(body) ?? [];
+    const inserted = command ?? findInsertedData(body, grammar);
+    if (!inserted) return;
+    location.report.warning(
+      `This macro inserts ${command ? 'a complete command' : 'data'} with \`${inserted}\`. The migration converts only what is written in the files of the datapack. If the inserted text comes from another datapack or is put together from parts, check that it is valid in the new version.`,
+    );
+  });
+}
+
+function findInsertedData(body: string, grammar: CommandGrammar | undefined): string | undefined {
+  for (const argument of grammar?.tryParse(body)?.flat() ?? []) {
+    if (!argument.parser || !DATA_ARGUMENTS.has(argument.parser)) continue;
+    const text = body.slice(argument.start, argument.end);
+    // An item can consist of a placeholder for its id only, and ids are checked elsewhere.
+    const isItem = argument.parser.startsWith('minecraft:item_');
+    const [, placeholder] =
+      (isItem ? /[[,{]\s*(\$\(\w+\))\s*[\],}]/ : /^(\$\(\w+\))$/).exec(text) ?? [];
+    if (placeholder) return placeholder;
+  }
+  return undefined;
+}
+
 /**
  * Checks the result of a patch with the official grammar of its target version. A command that
  * was valid before and is invalid now proves that the patch missed something.

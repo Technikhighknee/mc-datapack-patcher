@@ -584,9 +584,12 @@ export class DataSchema {
           ? tolerate(acceptAs(), 'boolean')
           : reject('must be true or false', WRONG_KIND);
       case 'number':
-        return isNumeric(value) || typeof value === 'boolean'
+        if (!isNumeric(value) && typeof value !== 'boolean') {
+          return reject('must be a number', WRONG_KIND);
+        }
+        return isInRange(value, type)
           ? acceptAs()
-          : reject('must be a number', WRONG_KIND);
+          : reject(`must be ${describeRange(type)}`, WRONG_LITERAL);
       case 'literal':
         return isSameLiteral(value, type.value)
           ? acceptAs()
@@ -904,12 +907,27 @@ function limitCost(cost: number): number {
   return Math.min(cost, WRONG_KIND - 1);
 }
 
+interface Range {
+  min?: number;
+  max?: number;
+}
+
 function isScalar(value: DataValue): boolean {
   return typeof value === 'boolean' || isNumeric(value);
 }
 
 function isNumeric(value: DataValue): boolean {
   return typeof value === 'number' || (value instanceof Literal && !value.text.startsWith('['));
+}
+
+function isInRange(value: DataValue, { min = -Infinity, max = Infinity }: Range): boolean {
+  const number = value instanceof Literal ? Number.parseFloat(value.text) : Number(value);
+  return Number.isNaN(number) || (number >= min && number <= max);
+}
+
+function describeRange({ min, max }: Range): string {
+  if (min === undefined) return `at most ${max}`;
+  return max === undefined ? `at least ${min}` : `between ${min} and ${max}`;
 }
 
 function isSameLiteral(value: DataValue, expected: string | number | boolean): boolean {

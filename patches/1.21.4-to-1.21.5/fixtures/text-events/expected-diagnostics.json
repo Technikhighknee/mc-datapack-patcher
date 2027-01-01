@@ -1,4 +1,14 @@
 [
-  {"severity": "warning", "file": "data/events/function/main.mcfunction", "line": 11, "message": "no leading slash"},
-  {"severity": "warning", "file": "data/events/function/main.mcfunction", "line": 12, "message": "invalid URL \"www.example.com\""}
+  {
+    "severity": "warning",
+    "file": "data/events/function/main.mcfunction",
+    "line": 11,
+    "message": "no leading slash"
+  },
+  {
+    "severity": "repaired",
+    "file": "data/events/function/main.mcfunction",
+    "line": 12,
+    "message": "The click event with the invalid URL \"www.example.com\" was removed because it never worked and is now an error. Add a click event with an `https://` URL if you need it."
+  }
 ]

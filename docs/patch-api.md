@@ -268,7 +268,8 @@ Every callback receives a reporter that knows the file and line:
 | Method | Use it when | Effect |
 | --- | --- | --- |
 | `report.info` | something is worth knowing | none |
-| `report.warning` | the result should be reviewed | none |
+| `report.repaired` | a mistake that the datapack already contained was corrected | the user is told that there were repairs |
+| `report.warning` | something may behave differently | the user is asked to review it |
 | `report.unsupported` | something was left unmigrated | the user is told that manual work is required |
 | `report.error` | continuing would cause damage | the migration fails without output |
 

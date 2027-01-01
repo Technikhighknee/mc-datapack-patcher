@@ -67,7 +67,7 @@ function decode(content: Uint8Array, report: Reporter): { value: string; isConve
     const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
     return { value: decoder.decode(content), isConverted: false };
   } catch {
-    report.warning(
+    report.repaired(
       'This file was not saved as UTF-8, so the game could not read characters such as `§` and `ä`. It was converted from the encoding Windows-1252. Check these characters.',
     );
     return { value: new TextDecoder('windows-1252').decode(content), isConverted: true };
@@ -98,7 +98,7 @@ function prepareJson(
       `Minecraft ${to} does not load JSON files with ${mistakes}. The file was rewritten as standard JSON with the same content.`,
     );
   } else {
-    report.warning(
+    report.repaired(
       `Minecraft ${from} does not load this file, because JSON must not contain ${mistakes}. This was corrected, so the file has an effect now. Delete it if that is not intended.`,
     );
   }
@@ -114,7 +114,7 @@ function prepareFunction(text: string, path: string, options: PreparationOptions
     source = source.slice(BYTE_ORDER_MARK.length);
     diagnostics
       .reporterFor(path)
-      .warning(
+      .repaired(
         `Minecraft ${from} does not load this function, because the file starts with an invisible byte order mark. It was removed, so the function works now. Delete the function if that is not intended.`,
       );
   }
@@ -140,12 +140,12 @@ function prepareCommand(
   const error = grammar.findError(body);
   if (line.trimStart().startsWith('/') && (!error || error.isIncomplete)) {
     line = line.replace('/', '');
-    report.warning(
+    report.repaired(
       `Minecraft ${from} does not load functions whose commands start with a slash. It was removed, so the function works now. Delete the function if that is not intended.`,
     );
   }
   if (error?.isIncomplete && skipsIncompleteCommands(from) && !skipsIncompleteCommands(to)) {
-    report.warning(
+    report.repaired(
       `The command \`${body}\` is incomplete. Minecraft ${from} skips it, but ${to} would not load the whole function, so it is a comment now.`,
     );
     return `# ${line.trimStart()}`;

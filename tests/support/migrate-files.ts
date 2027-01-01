@@ -34,6 +34,7 @@ export function migrateFiles(from: string, to: string, files: Record<string, unk
     return content && new TextDecoder().decode(content);
   };
   return {
+    report: result.report,
     text,
     json: (path: string) => JSON.parse(text(path) ?? 'null'),
     messages: result.report.steps.flatMap((step) =>

@@ -46,7 +46,7 @@ export function convertEntityPredicate(predicate: DataObject, { report }: Usage)
     Object.entries(predicate).flatMap(([field, value]) => {
       if (value === undefined) return [];
       if (!FIELDS.has(field)) {
-        report.warning(
+        report.repaired(
           `The unknown field \`${field}\` of an entity predicate had no effect and is now an error, so it was removed. Check whether another field was intended.`,
         );
         return [];

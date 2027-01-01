@@ -18,6 +18,16 @@ import { References } from './references.ts';
  */
 const FIRST_STRICT_VERSION = '1.20.5';
 
+/**
+ * Until 26.1.2, many properties with a default used it if their value was not allowed, such as a
+ * number outside of its limits. Since 26.2, such a value is an error. This is visible in the code
+ * of the official servers, and the defaults stayed the same.
+ */
+const FIRST_VERSION_WITHOUT_FALLBACKS = '26.2';
+/** The properties with such a default outside of the data of worlds. */
+const FALLBACK_PROPERTIES =
+  /(?:^|\.)(?:category|experience|cookingtime|decal|bonus_rolls|add|scale|count)$/;
+
 const LONGEST_NAME = 80;
 
 interface Step {
@@ -50,7 +60,7 @@ export function correctTypingErrors(context: PatchContext, version: string): voi
       .replace(/^tags\/(.*)$/, '$1 tag')
       .replace(/^worldgen\//, '')
       .replaceAll('_', ' ');
-    report.warning(
+    report.repaired(
       `The ${kind} \`${id}\` does not exist, so this had no effect. It looks like a typing error and was corrected to \`${correction}\`. If you meant something else, change it.`,
     );
     return correction;
@@ -59,16 +69,24 @@ export function correctTypingErrors(context: PatchContext, version: string): voi
 
 /** Removes what the game already ignored in the data of worlds. Runs before the patch. */
 export function repairWorldData(context: PatchContext, step: Step): void {
-  if (!becomesStrict(step)) return;
-  removeUnreadableProperties(context, step);
-  replaceUnknownDefaults(context, step);
+  const losesFallbacks = crosses(step, FIRST_VERSION_WITHOUT_FALLBACKS);
+  if (becomesStrict(step) || losesFallbacks) {
+    removeUnreadableProperties(context, step, losesFallbacks ? FALLBACK_PROPERTIES : undefined);
+  }
+  if (becomesStrict(step)) replaceUnknownDefaults(context, step);
 }
 
-function removeUnreadableProperties(context: PatchContext, { from, to }: Step): void {
+/** `elsewhere` are the properties that may be removed from other data than that of worlds. */
+function removeUnreadableProperties(
+  context: PatchContext,
+  { from, to }: Step,
+  elsewhere: RegExp | undefined,
+): void {
   const schema = schemaOf(from);
   const references = References.of(context, from);
   for (const { path, registry } of context.resources()) {
-    if (!isWorldData(registry) || !path.endsWith('.json')) continue;
+    const allowed = isWorldData(registry) ? /./ : elsewhere;
+    if (!allowed || !path.endsWith('.json')) continue;
     if (!schema.hasEntry('minecraft:resource', registry)) continue;
     const type = schema.entry('minecraft:resource', registry);
     if (!isReadable(context, path)) continue;
@@ -84,7 +102,7 @@ function removeUnreadableProperties(context: PatchContext, { from, to }: Step): 
       const repaired = withoutOptional(value, problems[0]!.path, (data) => {
         return problemsOf(data).length < problems.length;
       });
-      if (!repaired) break;
+      if (!repaired || !allowed.test(repaired.path)) break;
       value = repaired.value;
       removed.push(`\`${repaired.path}\` (${problems[0]!.message})`);
     }
@@ -92,8 +110,8 @@ function removeUnreadableProperties(context: PatchContext, { from, to }: Step): 
     context.writeJson(path, value);
     context
       .reportAt(path)
-      .warning(
-        `Minecraft ${from} ignored ${removed.join(', ')}. Since ${to}, this would prevent the world from loading, so it was removed. Nothing changes in the game, but check whether the property was important to you.`,
+      .repaired(
+        `Minecraft ${from} could not read ${removed.join(', ')} and used the default instead. Since ${to}, the game would reject the whole file, so this was removed. Nothing changes in the game, but you may have wanted something else.`,
       );
   }
 }
@@ -162,7 +180,7 @@ function replaceUnknownDefaults(context: PatchContext, { from, to }: Step): void
   replaceReferences(context, only, (registry, id, { report }) => {
     const replacement = DEFAULTS[registry];
     if (!replacement || id.startsWith('#') || references.exists(registry, id) !== false) return id;
-    report.warning(
+    report.repaired(
       `The ${registry.replace('_', ' ')} \`${id}\` does not exist. Minecraft ${from} used \`${replacement}\` instead, but since ${to}, this would prevent the world from loading. The file now contains \`${replacement}\`. Replace it with what you need.`,
     );
     return replacement;
@@ -185,7 +203,7 @@ export function keepUnknownPlaces(context: PatchContext, step: Step): void {
     if (!isCondition || id.startsWith('#') || references.exists(registry, id) !== false) return id;
     const full = withNamespace(id);
     const tag = createOptionalTag(context, registry, [full], nameOf(full));
-    report.warning(
+    report.repaired(
       `The ${registry.replace('worldgen/', '')} \`${id}\` does not exist, so this condition is never fulfilled${references.isExternal(id) ? ' unless another datapack contains it' : ''}. Since ${step.to}, the game would not load the file, so it now uses the tag \`${tag}\`, which may contain missing entries.`,
     );
     return tag;
@@ -211,7 +229,7 @@ function keepUnknownSurfaceBiomes(context: PatchContext): void {
         const ids = biomes.map(withNamespace);
         const tag = createOptionalTag(context, registry, ids, nameOf(ids.join('_or_')));
         condition.biome_is = tag;
-        report.warning(
+        report.repaired(
           `This surface rule asks for biomes that do not exist: ${missing.map((id) => `\`${id}\``).join(', ')}. Since ${to}, this would prevent the world from loading, so the rule now uses the tag \`${tag}\`, which may contain missing entries. Nothing changes in the game.`,
         );
       },

@@ -86,7 +86,7 @@ This project is maintained by its community. The maintainer takes care of the ap
 - [Transitions that need a patch](https://github.com/Technikhighknee/mc-datapack-patcher/labels/missing-transition)
 - [Prompt for AI agents](docs/ai-patch-prompt.md), which works with any coding agent
 
-Did an upgrade go wrong? [Open an issue](https://github.com/Technikhighknee/mc-datapack-patcher/issues/new) with the affected file and the report.
+Did an upgrade go wrong, even though it was reported as successful? Choose "Report a problem with this upgrade" below the result. It prepares a GitHub issue and shows you its text first. File names and messages from your datapack are only included if you allow it.
 
 ## Development
 

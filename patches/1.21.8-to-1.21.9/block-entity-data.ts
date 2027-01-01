@@ -11,7 +11,7 @@ export function removeUnknownBlockEntity(components: ItemComponents, usage: Usag
     return;
   }
   components.delete('block_entity_data');
-  usage.report.warning(
+  usage.report.repaired(
     `${problem} The component was removed. If the data should have an effect, add it with the correct type, for example \`minecraft:shulker_box\` for all colors.`,
   );
 }
