@@ -1,9 +1,11 @@
 import {
+  type Change,
+  customOperation,
   type DataObject,
   type DataValue,
   isObject,
   isSameId,
-  type PatchContext,
+  type,
   withNamespace,
   withoutDefaultNamespace,
 } from '#patch-api';
@@ -29,29 +31,71 @@ function onlyAt(predicate: DataObject): DataObject {
   return { type: 'minecraft:block_predicate_filter', predicate };
 }
 
+export const featureChanges: Change[] = [
+  {
+    title: 'Ice patches are disks, and disks use a block state provider and a block predicate',
+    at: type('ConfiguredFeature'),
+    update: convertDisk,
+    mentions: ['disk', 'ice_patch'],
+  },
+  {
+    title: 'The feature `multiface_growth` replaces `glow_lichen`',
+    at: type('ConfiguredFeature'),
+    update: (feature) => {
+      if (!isSameId(feature.type, 'glow_lichen')) return;
+      feature.type = 'minecraft:multiface_growth';
+      if (isObject(feature.config)) {
+        feature.config = { block: 'minecraft:glow_lichen', ...feature.config };
+      }
+    },
+    mentions: ['glow_lichen'],
+  },
+  {
+    title: 'Vines on leaves have a `probability`',
+    at: type('LeaveVineTreeDecorator'),
+    update: (decorator) => {
+      // It was hard-coded.
+      decorator.probability = 0.25;
+    },
+  },
+  {
+    title: 'Carvers define their `replaceable` blocks',
+    at: type('ConfiguredCarver'),
+    update: ({ type, config }) => {
+      if (!isObject(config)) return;
+      // They were hard-coded per carver type.
+      const dimension = isSameId(type, 'nether_cave') ? 'nether' : 'overworld';
+      config.replaceable = `#minecraft:${dimension}_carver_replaceables`;
+    },
+  },
+];
+
 /**
  * Disks only generated in water, and ice patches only on snow. This is now up to the placement.
  * Must run before the configured features are converted.
  */
-export function addDiskPlacements(context: PatchContext): void {
-  const types = new Map(Object.entries(VANILLA_DISKS));
-  for (const file of context.resources('worldgen/configured_feature')) {
-    types.set(file.id, featureType(context.readJson(file.path)));
-  }
-  for (const file of context.resources('worldgen/placed_feature')) {
-    const placed = context.readJson(file.path);
-    if (!isObject(placed) || !Array.isArray(placed.placement)) continue;
-    const { feature, placement } = placed;
-    const type =
-      typeof feature === 'string' ? types.get(withNamespace(feature)) : featureType(feature);
-    const conditions = ORIGIN_CONDITIONS[type ?? '']?.();
-    if (!conditions) continue;
-    const last = placement.at(-1);
-    const endsWithBiome = isObject(last) && isSameId(last.type, 'biome');
-    placement.splice(endsWithBiome ? -1 : placement.length, 0, ...conditions);
-    context.writeJson(file.path, placed);
-  }
-}
+export const addDiskPlacements = customOperation(
+  'Limit the placement of disks to water and ice patches to snow',
+  (context) => {
+    const types = new Map(Object.entries(VANILLA_DISKS));
+    for (const file of context.resources('worldgen/configured_feature')) {
+      types.set(file.id, featureType(context.readJson(file.path)));
+    }
+    for (const file of context.resources('worldgen/placed_feature')) {
+      const placed = context.readJson(file.path);
+      if (!isObject(placed) || !Array.isArray(placed.placement)) continue;
+      const { feature, placement } = placed;
+      const type =
+        typeof feature === 'string' ? types.get(withNamespace(feature)) : featureType(feature);
+      const conditions = ORIGIN_CONDITIONS[type ?? '']?.();
+      if (!conditions) continue;
+      const last = placement.at(-1);
+      const endsWithBiome = isObject(last) && isSameId(last.type, 'biome');
+      placement.splice(endsWithBiome ? -1 : placement.length, 0, ...conditions);
+      context.writeJson(file.path, placed);
+    }
+  },
+);
 
 function featureType(feature: DataValue | undefined): string {
   return isObject(feature) && typeof feature.type === 'string'
@@ -65,9 +109,9 @@ const SUPPORTED_BY: Record<string, string> = {
   red_sand: 'red_sandstone',
 };
 
-/** The state is now a provider, and the replaced blocks are a block predicate. */
-export function convertDisk(feature: DataObject): void {
-  const { config } = feature;
+function convertDisk(feature: DataObject): void {
+  const { type, config } = feature;
+  if (!isSameId(type, 'disk') && !isSameId(type, 'ice_patch')) return;
   if (!isObject(config) || config.state === undefined) return;
   feature.type = 'minecraft:disk';
   const { state, targets, ...others } = config;
@@ -106,23 +150,4 @@ function blockIds(targets: DataValue | undefined): DataValue[] {
     isObject(target) && typeof target.Name === 'string' ? [withNamespace(target.Name)] : [],
   );
   return [...new Set(ids)];
-}
-
-export function convertGlowLichen(feature: DataObject): void {
-  feature.type = 'minecraft:multiface_growth';
-  if (isObject(feature.config)) {
-    feature.config = { block: 'minecraft:glow_lichen', ...feature.config };
-  }
-}
-
-/** The probability was hard-coded. */
-export function convertLeaveVine(decorator: DataObject): void {
-  decorator.probability = 0.25;
-}
-
-/** The replaceable blocks were hard-coded per carver type. */
-export function convertCarver(carver: DataObject): void {
-  if (!isObject(carver.config)) return;
-  const isNether = isSameId(carver.type, 'nether_cave');
-  carver.config.replaceable = `#minecraft:${isNether ? 'nether' : 'overworld'}_carver_replaceables`;
 }

@@ -1,11 +1,6 @@
 [
   {
     "severity": "unsupported",
-    "file": "data/unsupported_predicates/advancements/two_locations.json",
-    "message": "Combine them in `player.location`"
-  },
-  {
-    "severity": "unsupported",
     "file": "data/unsupported_predicates/predicates/both.json",
     "message": "`player` and `fishing_hook`"
   }

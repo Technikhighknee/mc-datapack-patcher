@@ -49,7 +49,7 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 | Property | Meaning |
 | --- | --- |
 | `rename` | New names of properties, identifiers or fixed values such as `killer` in `EntityTarget`. Files that replace a renamed entry of the game move with it |
-| `becomes` | Identifiers that became several ones, such as `boat`. Lists get all of them, selectors and predicates a tag. Where only one is possible, `update` of the object around it chooses, or the author |
+| `becomes` | Identifiers that became several ones, such as `boat`. Lists get all of them, selectors and predicates a tag. Where only one is possible, `update` of the object around it chooses, or the author. With `difference`, it also explains what an entry without an equal replacement changes |
 | `narrowed` | Tags that lost entries, with their previous content, which is what the datapack means. One `#tag` of the game replaces the reference, several entries get a new tag |
 | `define` | Tags that the game no longer has, with their last content. A datapack that uses such a tag gets a file that defines it |
 | `difference` | What is different although an identifier was renamed, if the new one is only the closest replacement |

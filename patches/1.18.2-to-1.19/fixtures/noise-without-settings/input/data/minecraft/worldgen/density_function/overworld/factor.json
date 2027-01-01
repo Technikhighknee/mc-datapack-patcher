@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:terrain_shaper_spline",
+  "spline": "factor",
+  "min_value": 0,
+  "max_value": 8,
+  "continentalness": "minecraft:overworld/continents",
+  "erosion": "minecraft:overworld/erosion",
+  "weirdness": "noise_without_settings:weird"
+}

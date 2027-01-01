@@ -1,0 +1,36 @@
+{
+  "criteria": {
+    "visit": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "feature": "minecraft:igloo"
+      }
+    },
+    "sneak": {
+      "trigger": "location",
+      "conditions": {
+        "biome": "minecraft:plains",
+        "player": {
+          "flags": {
+            "is_sneaking": true
+          }
+        }
+      }
+    },
+    "milestone": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": {
+          "player": {
+            "advancements": {
+              "predicates:sleep": true
+            }
+          }
+        }
+      }
+    },
+    "any": {
+      "trigger": "minecraft:location"
+    }
+  }
+}

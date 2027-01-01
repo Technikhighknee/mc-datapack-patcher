@@ -94,6 +94,8 @@ export interface Successors {
   ids: readonly string[];
   /** A tag of the game with the same content. Otherwise, the datapack gets one if it needs it. */
   tag?: string;
+  /** What is different if an entry of a list is replaced or disappears. */
+  difference?: string;
 }
 
 /** How the value of a property changed. */
@@ -455,7 +457,9 @@ export class TypedEditor {
       const updated = entries.flatMap((entry): DataValue[] => {
         const id = isObject(entry) ? entry.id : entry;
         if (typeof id !== 'string') return [entry];
-        const ids = this.edits.successors(registry, id)?.ids ?? [this.editId(registry, id, usage)];
+        const successors = this.edits.successors(registry, id);
+        if (successors?.difference) usage.report.warning(successors.difference);
+        const ids = successors?.ids ?? [this.editId(registry, id, usage)];
         return ids.map((name) => (isObject(entry) ? { ...entry, id: name } : name));
       });
       // Several entries can have the same replacement.
@@ -490,6 +494,7 @@ export class TypedEditor {
       if (successors) {
         if (Array.isArray(value)) {
           isSplit = true;
+          if (successors.difference) usage.report.warning(successors.difference);
           (value as (DataValue | Several)[])[Number(key)] = new Several(successors.ids);
         } else splitIds.push([key, child, successors]);
         continue;

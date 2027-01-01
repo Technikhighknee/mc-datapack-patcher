@@ -59,6 +59,11 @@ interface Match {
   cost: number;
   /** Whether text in it looks like other content, but the type does not say so. */
   isPlain?: boolean;
+  /**
+   * Hints that another type is meant, although the game accepts the value: properties it ignores,
+   * and values of another kind that it tolerates. Decides between types of the same cost.
+   */
+  doubt?: number;
 }
 
 /** Where a value is located, because types can depend on neighboring values. */
@@ -81,6 +86,8 @@ interface Resolved {
 
 const WRONG_KIND = 100;
 const WRONG_LITERAL = 20;
+const IGNORED = 1000;
+const TOLERATED = 1;
 const ROOT: Scope = { objects: [], parameters: new Map() };
 const MAX_DEPTH = 64;
 
@@ -367,11 +374,14 @@ export class DataSchema {
     let best: Match | undefined;
     for (const candidate of candidates) {
       const match = this.matchResolved(value, candidate, depth);
-      const isBetter = !best || match.cost < best.cost;
+      const { doubt = 0 } = match;
+      const isBetter =
+        !best || match.cost < best.cost || (match.cost === best.cost && doubt < (best.doubt ?? 0));
       // Text that looks like a text component is one, e.g. on a page of an unknown book.
-      const isClearer = match.cost === best?.cost && best.isPlain && !match.isPlain;
+      const isClearer =
+        match.cost === best?.cost && doubt === (best.doubt ?? 0) && best.isPlain && !match.isPlain;
       if (isBetter || isClearer) best = match;
-      if (best!.cost === 0 && !best!.isPlain) break;
+      if (best!.cost === 0 && !best!.isPlain && !best!.doubt) break;
     }
     return best!;
   }
@@ -743,6 +753,7 @@ export class DataSchema {
       // An object with many mistakes is still more like another object than like a number.
       cost: limitCost(children.reduce((sum, [, match]) => sum + match.cost, 0)),
       isPlain: children.some(([, match]) => match.isPlain),
+      doubt: children.reduce((sum, [, match]) => sum + (match.doubt ?? 0), 0),
     };
   }
 }
@@ -831,7 +842,7 @@ function accept(value: DataValue, types: readonly string[], isOpaque: boolean): 
 
 function ignored(value: DataValue): Match {
   const match = accept(value, [], true);
-  return { ...match, typed: { ...match.typed, isIgnored: true } };
+  return { ...match, typed: { ...match.typed, isIgnored: true }, doubt: IGNORED };
 }
 
 const looksLikeContent = (value: DataValue) =>
@@ -845,9 +856,8 @@ const SIZE_OF_SUFFIX: Record<string, NumberSize> = {
   d: 'double',
 };
 
-/** The smallest cost, so an alternative that fits exactly is preferred. */
 function tolerate(match: Match, expected: TypedValue['expected']): Match {
-  return { ...match, typed: { ...match.typed, expected }, cost: 1 };
+  return { ...match, typed: { ...match.typed, expected }, doubt: TOLERATED };
 }
 
 function withProblem(match: Match, message: string): Match {

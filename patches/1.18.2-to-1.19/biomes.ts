@@ -1,4 +1,4 @@
-import { isObject, type PatchContext } from '#patch-api';
+import { customOperation, isObject, type PatchContext } from '#patch-api';
 
 const WATER = [
   'plays_underwater_music',
@@ -15,18 +15,30 @@ const CATEGORY_TAGS: Record<string, string[]> = {
   swamp: ['water_on_map_outlines'],
 };
 
-/** Replaces the `category` of biomes with tags. Vanilla biomes are already in the right tags. */
-export function replaceBiomeCategories(context: PatchContext): void {
-  for (const file of context.resources('worldgen/biome')) {
-    const biome = context.readJson(file.path);
-    if (!isObject(biome) || biome.category === undefined) continue;
-    const tags = CATEGORY_TAGS[String(biome.category)] ?? [];
-    delete biome.category;
-    context.writeJson(file.path, biome);
-    if (file.id.startsWith('minecraft:')) continue;
-    for (const tag of tags) addToTag(context, tag, file.id);
-  }
-}
+/** Biomes of the game that are already in the right tags. */
+const VANILLA_BIOMES: Record<string, RegExp> = {
+  desert: /^minecraft:desert$/,
+  mushroom: /^minecraft:mushroom_fields$/,
+  ocean: /^minecraft:(?:[a-z_]+_)?ocean$/,
+  river: /^minecraft:(?:frozen_)?river$/,
+  swamp: /^minecraft:swamp$/,
+};
+
+export const replaceBiomeCategories = customOperation(
+  'Replace the `category` of biomes with tags',
+  (context) => {
+    for (const file of context.resources('worldgen/biome')) {
+      const biome = context.readJson(file.path);
+      if (!isObject(biome) || biome.category === undefined) continue;
+      const category = String(biome.category);
+      const tags = CATEGORY_TAGS[category] ?? [];
+      delete biome.category;
+      context.writeJson(file.path, biome);
+      if (VANILLA_BIOMES[category]?.test(file.id)) continue;
+      for (const tag of tags) addToTag(context, tag, file.id);
+    }
+  },
+);
 
 function addToTag(context: PatchContext, name: string, biome: string): void {
   const path = `data/minecraft/tags/worldgen/biome/${name}.json`;

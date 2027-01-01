@@ -1,0 +1,12 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/noise_without_settings/dimension/inline.json",
+    "message": "Dimensions can no longer have their own `seed` and use the seed of the world. New chunks do not match existing ones if the seeds were different."
+  },
+  {
+    "severity": "warning",
+    "file": "data/noise_without_settings/worldgen/density_function/unused.json",
+    "message": "This density function depended on the noise settings that use it, but none in this datapack do. It was converted for the noise settings of the overworld."
+  }
+]

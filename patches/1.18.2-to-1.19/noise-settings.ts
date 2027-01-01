@@ -13,9 +13,33 @@ import {
   readTerrainSettings,
 } from './density-functions.ts';
 import { VANILLA_FUNCTIONS } from './vanilla-functions.ts';
+import { END_NOISE, OVERWORLD_NOISE } from './vanilla-terrain.ts';
 
 /** Functions that do not depend on noise settings are converted without any. */
 const NO_TERRAIN = readTerrainSettings({});
+
+/** The noise settings of the game that use the density functions in a directory. */
+const SETTINGS_OF_DIRECTORY: Record<string, string> = {
+  'minecraft:end': 'minecraft:end',
+  'minecraft:overworld': 'minecraft:overworld',
+  'minecraft:overworld_large_biomes': 'minecraft:large_biomes',
+};
+
+const VANILLA_FUNCTION_IDS = new Set([
+  ...Object.keys(VANILLA_FUNCTIONS),
+  ...[
+    'entrances',
+    'noodle',
+    'pillars',
+    'spaghetti_2d',
+    'spaghetti_2d_thickness_modulator',
+    'spaghetti_roughness_function',
+  ].map((name) => `minecraft:overworld/caves/${name}`),
+  ...['minecraft:overworld', 'minecraft:overworld_large_biomes'].flatMap((directory) =>
+    ['continents', 'erosion'].map((name) => `${directory}/${name}`),
+  ),
+  'minecraft:overworld/ridges',
+]);
 
 /** Where players spawned, which was the same for all noise settings. */
 const SPAWN_TARGET = [
@@ -104,25 +128,47 @@ class Functions {
 
   /** Replaces the originals with their copies. */
   write(): void {
+    const usedByGame = this.#findUsedByGame();
     for (const [id, file] of this.#files) {
+      const definition = structuredClone(this.#originals.get(id)!);
       if (!this.#isDependent(id)) {
-        this.#context.writeJson(
-          file.path,
-          convertDensityFunction(this.#originals.get(id)!, NO_TERRAIN),
-        );
-      } else if (this.#used.has(id)) {
+        this.#context.writeJson(file.path, convertDensityFunction(definition, NO_TERRAIN));
+      } else if (this.#used.has(id) && !usedByGame.has(id)) {
         this.#context.delete(file.path);
       } else {
+        const noise = id.startsWith('minecraft:end/') ? END_NOISE : OVERWORLD_NOISE;
+        const converted = convertDensityFunction(definition, readTerrainSettings(noise));
+        this.#context.writeJson(file.path, converted);
+        if (usedByGame.has(id)) continue;
         this.#context
           .reportAt(file.path)
-          .unsupported(
-            'This density function depends on noise settings, but no noise settings in this datapack use it. Replace `slide`, `old_blended_noise` and `terrain_shaper_spline` with their new formats.',
+          .warning(
+            'This density function depended on the noise settings that use it, but none in this datapack do. It was converted for the noise settings of the overworld.',
           );
       }
     }
     for (const [id, definition] of this.#copies) {
       this.#context.writeJson(functionPath(id), definition);
     }
+  }
+
+  /** Functions that noise settings of the game use, unless the datapack replaces them. */
+  #findUsedByGame(): Set<string> {
+    const settings = new Set(
+      this.#context.resources('worldgen/noise_settings').map(({ id }) => id),
+    );
+    const used = new Set<string>();
+    const visit = (id: string): void => {
+      const definition = this.#originals.get(id);
+      if (definition === undefined || used.has(id)) return;
+      used.add(id);
+      for (const reference of references(definition)) visit(reference);
+    };
+    for (const id of this.#files.keys()) {
+      const user = SETTINGS_OF_DIRECTORY[id.slice(0, id.indexOf('/'))];
+      if (user && VANILLA_FUNCTION_IDS.has(id) && !settings.has(user)) visit(id);
+    }
+    return used;
   }
 
   #isDependent(id: string, visited = new Set<string>()): boolean {

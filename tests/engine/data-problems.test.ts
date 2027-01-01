@@ -90,3 +90,20 @@ test('the schema names the types that a version uses', () => {
   expect(older!.has('Interaction')).toBe(false);
   expect(newer!.has('Interaction')).toBe(true);
 });
+
+test('a type that ignores everything is not preferred to one that tolerates a value', () => {
+  // The game also read the location from the conditions themselves.
+  const criterion = {
+    trigger: 'minecraft:location',
+    conditions: { player: { player: { advancements: { 'a:b': 'true' } } } },
+  };
+  const schema = schemaOf('1.18.2');
+  const { typed } = schema.check(
+    { criteria: { x: criterion } },
+    schema.placeOfFile('advancement').type,
+  );
+  const conditions = typed.children.get('criteria')!.children.get('x')!.children.get('conditions')!;
+  const player = conditions.children.get('player')!;
+  expect(player.types).toContain('OldEntityPredicate');
+  expect(player.children.get('player')!.types).toContain('PlayerPredicate');
+});

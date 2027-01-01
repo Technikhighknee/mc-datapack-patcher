@@ -1,8 +1,10 @@
 import {
+  type Change,
   type DataObject,
   type DataValue,
   isObject,
   type Reporter,
+  type,
   withoutDefaultNamespace,
 } from '#patch-api';
 
@@ -17,12 +19,32 @@ const TYPE_SPECIFIC: Record<string, string> = {
 /** Triggers whose location is now part of the player predicate. */
 const LOCATION_TRIGGERS = ['location', 'slept_in_bed', 'hero_of_the_village', 'voluntary_exile'];
 
-/**
- * Converts entity predicates. Trigger conditions and damage predicates also have a property named
- * `player`, so only the known content of these properties is accepted.
- */
-export function convertEntityPredicate(predicate: DataObject, report: Reporter): void {
-  const present = Object.keys(TYPE_SPECIFIC).filter((key) => isTypeSpecific(key, predicate[key]));
+/** The result is also valid in 1.18.2, so this can run before all other changes. */
+export const triggerChanges: Change[] = [
+  {
+    title: 'The `location` of player triggers is part of the player predicate',
+    at: type('AdvancementCriterion'),
+    update: convertTriggerLocation,
+    mentions: LOCATION_TRIGGERS,
+  },
+];
+
+export const predicateChanges: Change[] = [
+  {
+    title: 'The properties for certain entities are part of `type_specific`',
+    at: type('OldEntityPredicate'),
+    update: (predicate, { report }) => convertEntityPredicate(predicate, report),
+    mentions: Object.keys(TYPE_SPECIFIC),
+  },
+  {
+    title: 'The `feature` of locations is called `structure`',
+    at: type('LocationPredicate'),
+    rename: { feature: 'structure' },
+  },
+];
+
+function convertEntityPredicate(predicate: DataObject, report: Reporter): void {
+  const present = Object.keys(TYPE_SPECIFIC).filter((key) => predicate[key] !== undefined);
   if (present.length === 0) return;
   if (present.length > 1) {
     report.unsupported(
@@ -34,19 +56,9 @@ export function convertEntityPredicate(predicate: DataObject, report: Reporter):
   const type = TYPE_SPECIFIC[key]!;
   predicate.type_specific =
     key === 'catType'
-      ? { type, variant: catVariant(predicate.catType as string, report) }
+      ? { type, variant: catVariant(String(predicate.catType), report) }
       : { type, ...(predicate[key] as DataObject) };
   delete predicate[key];
-}
-
-const PLAYER_PROPERTIES = ['level', 'gamemode', 'stats', 'recipes', 'advancements', 'looking_at'];
-
-function isTypeSpecific(key: string, value: DataValue | undefined): boolean {
-  if (key === 'catType') return typeof value === 'string';
-  if (!isObject(value)) return false;
-  if (key === 'fishing_hook') return 'in_open_water' in value;
-  if (key === 'lightning_bolt') return 'blocks_set_on_fire' in value || 'entity_struck' in value;
-  return PLAYER_PROPERTIES.some((property) => property in value);
 }
 
 function catVariant(texture: string, report: Reporter): string {
@@ -59,35 +71,23 @@ function catVariant(texture: string, report: Reporter): string {
 }
 
 /** Moves the `location` of some triggers to the player predicate, which was equivalent. */
-export function convertTriggerLocation(criterion: DataObject, report: Reporter): void {
+function convertTriggerLocation(criterion: DataObject): void {
   const { trigger, conditions } = criterion;
   if (typeof trigger !== 'string' || !isObject(conditions)) return;
   if (!LOCATION_TRIGGERS.includes(withoutDefaultNamespace(trigger))) return;
-  const { location, player } = conditions;
-  if (location === undefined) return;
-  if (Array.isArray(player)) {
-    conditions.player = [
-      ...player,
-      {
-        condition: 'minecraft:entity_properties',
-        entity: 'this',
-        predicate: { location },
-      },
-    ];
-  } else if (isObject(player) && player.location !== undefined) {
-    report.unsupported(
-      'This criterion has two locations: `location` and `player.location`. The first one no longer exists. Combine them in `player.location`.',
-    );
-    return;
+  // Without `location`, the game read the conditions themselves as the location.
+  const { player, ...others } = conditions;
+  const location = conditions.location ?? others;
+  if (Object.keys(others).length === 0) return;
+  const hasConditions = Array.isArray(player);
+  if (hasConditions || (isObject(player) && player.location !== undefined)) {
+    const existing = hasConditions ? player : [checkPlayer(player!)];
+    criterion.conditions = { player: [...existing, checkPlayer({ location })] };
   } else {
-    conditions.player = { ...(isObject(player) ? player : {}), location };
+    criterion.conditions = { player: { ...(isObject(player) ? player : {}), location } };
   }
-  delete conditions.location;
 }
 
-/** Renames the structure of location predicates, which contain no other property of this name. */
-export function convertLocationPredicate(object: DataObject): void {
-  if (typeof object.feature !== 'string' || object.structure !== undefined) return;
-  object.structure = object.feature;
-  delete object.feature;
+function checkPlayer(predicate: DataValue): DataObject {
+  return { condition: 'minecraft:entity_properties', entity: 'this', predicate };
 }

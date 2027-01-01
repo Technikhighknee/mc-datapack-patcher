@@ -9,3 +9,7 @@ summon area_effect_cloud ~ ~ ~ {Effects:[{Id:2b,Duration:100}]}
 data merge storage entity_data:main {Id:1b,Effects:[]}
 execute store result score @s time run data get entity @s ActiveEffects[{Id:1b}].Duration
 execute if data entity @s Inventory[{Slot:1b}] run say Id
+data modify entity @e[type=cat,limit=1] CatType set value 3
+data modify entity @e[type=painting,limit=1] Motive set value "minecraft:bomb"
+give @s painting{EntityTag:{Motive:"minecraft:kebab"}}
+give @s suspicious_stew{Effects:[{EffectId:-3b,EffectDuration:100}]}

@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/game_events/tags/game_events/transport.json",
+    "message": "The game event `minecart_moving` was removed, so moving minecarts no longer cause vibrations."
+  }
+]

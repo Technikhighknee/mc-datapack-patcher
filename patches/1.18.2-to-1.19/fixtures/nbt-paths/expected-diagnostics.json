@@ -3,6 +3,6 @@
     "severity": "unsupported",
     "file": "data/nbt_paths/functions/main.mcfunction",
     "line": 1,
-    "message": "`CatType` or `Motive`"
+    "message": "`CatType` was replaced by `variant`, which is a name such as \"minecraft:tabby\" instead of a number. Adapt the command to names."
   }
 ]
