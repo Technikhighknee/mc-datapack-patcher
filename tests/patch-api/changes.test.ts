@@ -5,6 +5,7 @@ import {
   argument,
   type Change,
   component,
+  components,
   entity,
   isObject,
   item,
@@ -388,4 +389,85 @@ test('old item data that no change concerns keeps its notation', () => {
   };
   const command = String.raw`clear @s stick{display:{Name:"\"A\""}}`;
   expect(migrateCommand(change, command, ['1.20.5', '1.20.6']).command).toBe(command);
+});
+
+describe('identifiers that became several ones', () => {
+  const change: Omit<Change, 'title'> = {
+    at: reference('entity_type'),
+    becomes: { boat: { ids: ['minecraft:oak_boat', 'minecraft:birch_boat'] } },
+  };
+  const migrate = (command: string) =>
+    migrateCommand(change, command, ['1.20.5', '1.20.6']).command;
+
+  test('selectors use a tag', () => {
+    expect(migrate('kill @e[type=boat,tag=a]')).toBe('kill @e[type=#datapack_patcher:boat,tag=a]');
+    expect(migrate('kill @e[type=!minecraft:boat]')).toBe('kill @e[type=!#datapack_patcher:boat]');
+  });
+
+  test('the author chooses where only one is possible', () => {
+    const result = migrateCommand(change, 'summon boat', ['1.20.5', '1.20.6']);
+    expect(result.command).toBe('summon boat');
+    expect(result.messages).toEqual([expect.stringContaining('Choose the one that fits')]);
+  });
+});
+
+describe('the type of an entity and its data', () => {
+  const change: Omit<Change, 'title'> = {
+    at: type('Pig'),
+    update: (pig) => {
+      if (pig.Saddle === undefined) return;
+      delete pig.Saddle;
+      pig.id = 'minecraft:horse';
+    },
+    mentions: ['Saddle'],
+  };
+  const migrate = (command: string) =>
+    migrateCommand(change, command, ['1.20.5', '1.20.6']).command;
+
+  test.each([
+    ['summon pig ~ ~ ~ {Saddle:1b,Tags:["a"]}', 'summon minecraft:horse ~ ~ ~ {Tags:["a"]}'],
+    ['summon pig ~ ~ ~ {Tags:["a"]}', 'summon pig ~ ~ ~ {Tags:["a"]}'],
+    ['kill @e[nbt={Saddle:1b},type=pig,tag=a]', 'kill @e[type=minecraft:horse,tag=a]'],
+    ['kill @e[type=pig,nbt=!{Saddle:1b}]', 'kill @e[type=pig,type=!minecraft:horse]'],
+  ])('%s', (before, after) => {
+    expect(migrate(before)).toBe(after);
+  });
+});
+
+test('values of components tell where commands read them', () => {
+  const change: Omit<Change, 'title'> = {
+    at: components(),
+    values: {
+      custom_model_data: { convert: (value) => ({ floats: [value] }), path: 'floats[0]' },
+    },
+  };
+  const migrate = (command: string) =>
+    migrateCommand(change, command, ['1.20.5', '1.20.6']).command;
+  const path = 'SelectedItem.components."minecraft:custom_model_data"';
+  expect(migrate(`data get entity @s ${path}`)).toBe(`data get entity @s ${path}.floats[0]`);
+  expect(migrate(`execute if data entity @s ${path}`)).toBe(`execute if data entity @s ${path}`);
+  expect(migrate(`data modify entity @s ${path} set value 5`)).toBe(
+    `data modify entity @s ${path} set value {floats:[5]}`,
+  );
+});
+
+test('datapacks define a removed tag only if they use it', () => {
+  const change: Omit<Change, 'title'> = {
+    at: reference('tags/item'),
+    define: { flowers: ['dandelion', 'poppy'] },
+  };
+  const tag = 'data/minecraft/tags/item/flowers.json';
+  const tagAfter = (command: string, files: Record<string, unknown> = {}) => {
+    const path = 'data/a/function/b.mcfunction';
+    const text = migrate(change, { ...files, [path]: command }).text(tag);
+    return text && JSON.parse(text);
+  };
+
+  expect(tagAfter('say #flowers')).toBe('');
+  expect(tagAfter('clear @s #flowers')).toEqual({
+    values: ['minecraft:dandelion', 'minecraft:poppy'],
+  });
+  expect(tagAfter('clear @s #flowers', { [tag]: { values: ['a:tulip', 'poppy'] } })).toEqual({
+    values: ['minecraft:dandelion', 'a:tulip', 'poppy'],
+  });
 });

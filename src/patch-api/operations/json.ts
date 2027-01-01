@@ -1,4 +1,5 @@
 import { type DataObject, type DataValue, renameKey, visitObjects } from '../../formats/data.ts';
+import { type CreateTag, createTag } from '../generated-tags.ts';
 import { isSameId } from '../identifiers.ts';
 import type { PatchContext, Reporter, ResourceFile } from '../patch-context.ts';
 import type { Operation } from '../patch-definition.ts';
@@ -6,6 +7,8 @@ import type { Operation } from '../patch-definition.ts';
 export interface JsonLocation {
   file: ResourceFile;
   report: Reporter;
+  /** Creates a tag with several entries and returns a reference to it. */
+  createTag: CreateTag;
 }
 
 /** Selects JSON files by registry directory. Omit it to select all JSON files. */
@@ -83,6 +86,11 @@ export function forEachJson(
     if (!file.path.endsWith('.json')) continue;
     const json = context.readJson(file.path);
     if (json === undefined) continue;
-    context.writeJson(file.path, update(json, { file, report: context.reportAt(file.path) }));
+    const location: JsonLocation = {
+      file,
+      report: context.reportAt(file.path),
+      createTag: (...tag) => createTag(context, ...tag),
+    };
+    context.writeJson(file.path, update(json, location));
   }
 }

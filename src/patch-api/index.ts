@@ -21,6 +21,7 @@ export {
   type Change,
   type ConvertPath,
   component,
+  components,
   entity,
   item,
   type Place,
@@ -28,12 +29,13 @@ export {
   tolerated,
   type,
 } from './changes/change.ts';
-export type { Usage, ValueChange } from './changes/typed-editor.ts';
+export type { Successors, Usage, ValueChange } from './changes/typed-editor.ts';
 export {
   mapEmbeddedData,
   parseStructuredArgument,
   renderStructuredArgument,
 } from './command-argument.ts';
+export type { CreateTag } from './generated-tags.ts';
 export { createIdMapper, isSameId, withNamespace, withoutDefaultNamespace } from './identifiers.ts';
 export { ItemComponents } from './item-components.ts';
 export { updateCommandData, updateCommands } from './operations/commands.ts';

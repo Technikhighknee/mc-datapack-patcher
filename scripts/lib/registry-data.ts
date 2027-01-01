@@ -6,8 +6,8 @@ import {
   parseRanges,
   type RegistryData,
 } from '../../src/minecraft/registry-data.ts';
+import { compareVersions } from '../../src/minecraft/versions.ts';
 import { legacyDirectories } from './legacy-directories.ts';
-import { compareVersions } from './versions.ts';
 
 /** What one version contains, read from the output of the official data generator. */
 export interface VersionRegistries {

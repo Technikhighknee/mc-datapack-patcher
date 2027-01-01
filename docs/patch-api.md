@@ -37,7 +37,8 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 | `at` | Meaning |
 | --- | --- |
 | `entity('creeper')` | The data of an entity |
-| `component('food')` | The value of an item component |
+| `component('food')` | The value of an item component, if it is an object |
+| `components()` | All components of an item together. Use `updateComponents` or `values` |
 | `type('DimensionType')` | Any other object, by its name in [vanilla-mcdoc](https://github.com/SpyglassMC/vanilla-mcdoc) |
 | `reference('sound_event')` | Identifiers of a registry. Use `tags/block` for tags |
 | `item()` | The `tag` of any item, before it became components in 1.20.5 |
@@ -47,9 +48,12 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 | Property | Meaning |
 | --- | --- |
 | `rename` | New names of properties, identifiers or fixed values such as `killer` in `EntityTarget`. Files that replace a renamed entry of the game move with it |
+| `becomes` | Identifiers that became several ones, such as `boat`. Lists get all of them, selectors and predicates a tag. Where only one is possible, `update` of the object around it chooses, or the author |
+| `define` | Tags that the game no longer has, with their last content. A datapack that uses such a tag gets a file that defines it |
 | `removed` | Identifiers without a replacement, with advice for the author |
-| `values` | Properties whose values changed, such as numbers that became identifiers. `convert` is also used for `data modify ... set value`. Commands that read the value are reported with `advice`. With `isStructure`, paths into the value follow as well |
+| `values` | Properties whose values changed, such as numbers that became identifiers. `convert` is also used for `data modify ... set value`. Commands that read the value are reported with `advice`. With `path`, they read the value there instead, e.g. in `floats[0]`. With `isStructure`, paths into the value follow as well |
 | `update` | Changes an object in any other way. `isPattern` tells that it is only compared, as in `@e[nbt={...}]`, `isPartial` that it is merged into existing data, and `parents` what surrounds it |
+| `updateComponents` | Like `update` for `components()`, for changes that move data from one component to another |
 | `split` | Like `update` for entries of a list that can disappear or become several ones |
 | `paths` | New paths that `update` cannot tell, or advice if there is none |
 | `ifUnknown` | What to tell about properties in command storages whose content is not known |
@@ -70,6 +74,10 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
   },
 }
 ```
+
+Commands write the type of an entity separately from its data, but `update` sees both: `summon boat ~ ~ ~ {Type:"spruce"}` and `@e[type=boat,nbt={Type:"spruce"}]` are both `{id:"boat",Type:"spruce"}`. If the update changes the `id`, the type in the command changes.
+
+If several entries have to become a single reference, `createTag('item', ['#minecraft:planks', 'minecraft:stick'])` adds a tag to the datapack and returns `#datapack_patcher:any_planks_or_stick`. Changes get it with their usage, other operations with the location.
 
 For `data get entity @s SelectedItem.tag.RepairCost`, the change is tried on `{RepairCost:$(example)}`. Where the placeholder ends up is the new path. Values of `data modify ... set value` are converted in the same way. `update` therefore has to keep values that are placeholders, which it needs for macros anyway.
 

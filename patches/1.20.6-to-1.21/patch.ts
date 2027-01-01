@@ -32,7 +32,7 @@ export default definePatch({
   ],
   limitations: [
     'The new `campfire` damage type was split from `in_fire`. Damage type tags are adapted. Datapacks that detect campfire damage in another way are not.',
-    'Attribute modifier UUIDs that are only known at runtime (function macros) are reported, not migrated.',
+    'Attribute modifier UUIDs that contain function macros are used as identifiers as they are. Another notation of the same UUID no longer refers to the same modifier.',
     'Projectiles now accelerate in the direction in which they move. Commands that change the `power` of existing projectiles are reported.',
   ],
   operations: [

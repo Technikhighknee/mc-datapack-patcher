@@ -21,8 +21,8 @@ const ATTRIBUTE_OPERATIONS: Record<string, string> = {
 export const convertCommands = updateCommands({
   title: 'Convert attribute operations, particle options, the slot `horse.armor` and statistics',
   commands: ['attribute', 'effect', 'item', 'loot', 'particle', 'scoreboard'],
-  update: (command, { report }) =>
-    convertCommand(command, { report, isPattern: false, parents: [] }),
+  update: (command, location) =>
+    convertCommand(command, { ...location, isPattern: false, parents: [] }),
 });
 
 function convertCommand({ name, args }: Command, usage: Usage): void {

@@ -1,21 +1,15 @@
 import {
-  type DataValue,
+  applyChanges,
+  components,
   definePatch,
-  type ItemComponents,
   isObject,
-  isSameId,
-  renameKey,
-  renameProperty,
-  reportCommands,
-  reportObjects,
+  reference,
   reportRemovedFeatureFlag,
-  reportRemovedTags,
-  updateCommands,
-  updateItemComponent,
-  updateJson,
-  updateObjects,
+  type,
 } from '#patch-api';
-import { convertBlockCommand, convertSummonCommand } from './block-and-entity-data.ts';
+import { REMOVED_BLOCK_TAGS, REMOVED_ITEM_TAGS } from './removed-tags.ts';
+
+const TRAIL_DURATION = 30;
 
 export default definePatch({
   summary:
@@ -33,105 +27,89 @@ export default definePatch({
     },
   ],
   limitations: [
+    'The `trail` particle used to have a random duration of 10 to 49 ticks. It now always takes 30 ticks.',
     'Resource packs are not migrated. Items with custom model data need the new item model definitions in the accompanying resource pack.',
-    'The `trail` particle requires a `duration`, which must be chosen manually and is reported.',
-    'Data paths that access renamed furnace and TNT minecart fields are reported, not migrated.',
     'Block entity data on items is now ignored if its `id` does not match the block. This is not checked.',
   ],
   operations: [
-    updateItemComponent({
-      title: 'Convert the `custom_model_data` component from a number to lists',
-      component: 'custom_model_data',
-      update: convertCustomModelData,
-    }),
-    updateObjects({
-      title: 'Convert the `set_custom_model_data` loot function to list operations',
-      in: ['loot_table', 'item_modifier'],
-      where: { function: 'minecraft:set_custom_model_data' },
-      update: (lootFunction) => {
-        const { value } = lootFunction;
-        if (value === undefined) return;
-        delete lootFunction.value;
-        lootFunction.floats = { values: [value], mode: 'replace_all' };
+    applyChanges([
+      {
+        title: 'The component `custom_model_data` has lists instead of a number',
+        at: components(),
+        values: {
+          custom_model_data: {
+            convert: (value) => (isObject(value) ? value : { floats: [value] }),
+            path: 'floats[0]',
+          },
+        },
       },
-    }),
-    updateItemComponent({
-      title: 'Rename `model` to `asset_id` in the `equippable` component',
-      component: 'equippable',
-      update: (components) => {
-        const equippable = components.get('equippable');
-        if (isObject(equippable)) renameKey(equippable, 'model', 'asset_id');
+      {
+        title: 'The loot function `set_custom_model_data` changes these lists',
+        at: type('SetCustomModelData'),
+        update: (lootFunction) => {
+          const { value } = lootFunction;
+          if (value === undefined) return;
+          delete lootFunction.value;
+          lootFunction.floats = { values: [value], mode: 'replace_all' };
+        },
+        mentions: ['set_custom_model_data'],
       },
-    }),
-
-    updateJson({
-      title: 'Remove `item_model_index` from trim materials, which only affected rendering',
-      in: 'trim_material',
-      update: (material) => {
-        if (isObject(material)) delete material.item_model_index;
+      {
+        title: 'The component `equippable` has an `asset_id` instead of a `model`',
+        at: type('Equippable'),
+        rename: { model: 'asset_id' },
       },
-    }),
-    renameProperty({
-      in: 'trim_material',
-      from: 'override_armor_materials',
-      to: 'override_armor_assets',
-    }),
-    updateJson({
-      title: 'Convert biome music to a weighted list',
-      in: 'worldgen/biome',
-      update: convertBiomeMusic,
-    }),
-
-    updateCommands({
-      title: 'Rename furnace fields in `/setblock` and `/fill`',
-      commands: ['setblock', 'fill'],
-      update: convertBlockCommand,
-    }),
-    updateCommands({
-      title: 'Rename `TNTFuse` to `fuse` in `/summon`',
-      commands: 'summon',
-      update: convertSummonCommand,
-    }),
-    reportCommands({
-      pattern: /\b(?:block|entity)\b.*\b(?:CookTime|CookTimeTotal|BurnTime|TNTFuse)\b/,
-      message:
-        'This command accesses a renamed field: `CookTime` is now `cooking_time_spent`, `CookTimeTotal` is `cooking_total_time`, `BurnTime` is `lit_time_remaining`, and `TNTFuse` is `fuse`.',
-    }),
-
-    reportCommands({
-      pattern: /\btrail\{(?!.*\bduration\b)/,
-      message: 'The `trail` particle now requires a `duration` in ticks.',
-    }),
-    reportObjects({
-      in: undefined,
-      where: (object) =>
-        isSameId(object.type, 'trail') && 'target' in object && !('duration' in object),
-      message: 'The `trail` particle now requires a `duration` in ticks.',
-    }),
-    reportCommands({
-      pattern: /\bcreaking_transient\b/,
-      message: 'The entity type `creaking_transient` was removed. Use `creaking`.',
-    }),
-    reportRemovedTags({ registry: 'tags/block', tags: ['tall_flowers'] }),
-    reportRemovedTags({
-      registry: 'tags/item',
-      tags: ['flowers', 'trim_templates'],
-      in: ['tags/item', 'recipe', 'advancement'],
-      commandPattern: /\b(?:clear|items)\b/,
-    }),
+      {
+        title: 'Trim materials have no `item_model_index`, which only affected rendering',
+        at: type('TrimMaterial'),
+        values: { item_model_index: { convert: () => undefined } },
+        rename: { override_armor_materials: 'override_armor_assets' },
+      },
+      {
+        title: 'The music of biomes is a weighted list',
+        at: type('BiomeEffects'),
+        values: {
+          music: { convert: (music) => (isObject(music) ? [{ data: music, weight: 1 }] : music) },
+        },
+      },
+      {
+        title: 'Furnaces have new names for their times',
+        at: type('Furnace'),
+        rename: {
+          CookTime: 'cooking_time_spent',
+          CookTimeTotal: 'cooking_total_time',
+          BurnTime: 'lit_time_remaining',
+        },
+      },
+      {
+        title: 'TNT minecarts store their time in `fuse` instead of `TNTFuse`',
+        at: type('TntMinecart'),
+        rename: { TNTFuse: 'fuse' },
+      },
+      {
+        title: 'The particle `trail` has a `duration`',
+        at: type('TrailParticle'),
+        update: (particle) => {
+          particle.duration ??= TRAIL_DURATION;
+        },
+        mentions: ['trail'],
+      },
+      {
+        title: 'There is only one type of creakings',
+        at: reference('entity_type'),
+        rename: { creaking_transient: 'creaking' },
+      },
+      {
+        title: 'The block tag `tall_flowers` was removed',
+        at: reference('tags/block'),
+        define: REMOVED_BLOCK_TAGS,
+      },
+      {
+        title: 'The item tags `flowers`, `tall_flowers` and `trim_templates` were removed',
+        at: reference('tags/item'),
+        define: REMOVED_ITEM_TAGS,
+      },
+    ]),
     reportRemovedFeatureFlag('winter_drop'),
   ],
 });
-
-/** `custom_model_data=5` becomes `custom_model_data={floats:[5]}`. */
-function convertCustomModelData(components: ItemComponents): void {
-  const value = components.get('custom_model_data');
-  if (value === undefined || isObject(value)) return;
-  components.set('custom_model_data', { floats: [value] });
-}
-
-function convertBiomeMusic(biome: DataValue): void {
-  if (!isObject(biome) || !isObject(biome.effects)) return;
-  const { music } = biome.effects;
-  if (isObject(music)) biome.effects.music = [{ data: music, weight: 1 }];
-}

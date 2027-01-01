@@ -1,4 +1,4 @@
-import { compareVersions } from './versions.ts';
+import { compareVersions } from '../../src/minecraft/versions.ts';
 
 /**
  * Directories that datapacks could use before Minecraft 1.21.2, which is the first version whose

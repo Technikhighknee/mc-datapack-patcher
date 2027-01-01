@@ -47,14 +47,26 @@ function canonicalUuid(uuid: DataValue | undefined): string | undefined {
   return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 }
 
+/** UUIDs are valid identifiers, so macros can still build them: `1-0-0-0-$(level)`. */
+function macroToModifierId(uuid: string, report: Reporter): string | undefined {
+  const parts = uuid.split(/(\$\([A-Za-z0-9_]+\))/);
+  const isUuid = parts.every((part, index) => index % 2 === 1 || /^[0-9a-f-]*$/i.test(part));
+  if (parts.length === 1 || !isUuid) return undefined;
+  report.warning(
+    `The modifier UUID \`${uuid}\` depends on a macro, so its text is now used as the identifier. Make sure that all commands write this modifier in the same way, without capital letters.`,
+  );
+  return parts.map((part, index) => (index % 2 === 1 ? part : part.toLowerCase())).join('');
+}
+
 /** `/attribute <target> <attribute> modifier (add <uuid> <name> ...|remove <uuid>|value get <uuid>)` */
 export function convertAttributeCommand({ args }: Command, { report }: { report: Reporter }): void {
   if (args[2] !== 'modifier') return;
   const uuidIndex = args[3] === 'value' ? 5 : 4;
-  const id = uuidToModifierId(args[uuidIndex]);
+  const uuid = args[uuidIndex] ?? '';
+  const id = uuidToModifierId(uuid) ?? macroToModifierId(uuid, report);
   if (!id) {
     report.unsupported(
-      `The modifier UUID \`${args[uuidIndex] ?? ''}\` cannot be converted. Replace it with an identifier such as \`example:speed_boost\`${args[3] === 'add' ? ' and remove the name' : ''}.`,
+      `The modifier UUID \`${uuid}\` cannot be converted. Replace it with an identifier such as \`example:speed_boost\`${args[3] === 'add' ? ' and remove the name' : ''}.`,
     );
     return;
   }

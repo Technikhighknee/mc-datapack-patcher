@@ -1,1 +1,9 @@
-{ "type": "minecraft:crafting_shapeless", "ingredients": [[{ "item": "minecraft:stick" }, { "tag": "minecraft:planks" }]], "result": { "id": "minecraft:chest" } }
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#datapack_patcher:stick_or_any_planks"
+  ],
+  "result": {
+    "id": "minecraft:chest"
+  }
+}

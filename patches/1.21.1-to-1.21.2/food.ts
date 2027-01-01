@@ -5,6 +5,7 @@ import { type DataObject, type DataValue, type ItemComponents, isObject } from '
  * makes the item edible and `use_remainder` replaces it after eating.
  */
 export function convertFood(components: ItemComponents): void {
+  if (!components.mentions('food')) return;
   const food = components.get('food');
   if (!isObject(food)) {
     // `!food` made an item inedible, which now requires removing `consumable` as well.

@@ -210,6 +210,7 @@ export class Examples {
     const value = this.edit(buildExample(steps, leaf), start, {
       ...usage,
       isExample: true,
+      createTag: () => '',
       report,
       onDoubt: (message) => warnings.push(message),
     });

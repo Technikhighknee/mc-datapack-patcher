@@ -1,12 +1,15 @@
 import { cloneData, type DataObject, isObject, Literal, renameKey } from '../../formats/data.ts';
 import { stringifySnbt } from '../../formats/snbt.ts';
+import { defineTag } from '../generated-tags.ts';
 import { withoutDefaultNamespace } from '../identifiers.ts';
+import { ItemComponents } from '../item-components.ts';
 import { moveResources } from '../operations/resources.ts';
 import type { PatchContext, Reporter } from '../patch-context.ts';
 import type { Operation } from '../patch-definition.ts';
 import {
   type Alternatives,
   type KnownPath,
+  type Successors,
   TypedEditor,
   type Usage,
   type ValueChange,
@@ -32,6 +35,11 @@ export function item(): Place {
 /** An item component in commands, recipes, loot tables and entities. */
 export function component(id: string): Place {
   return { kind: 'type', name: `data_component/${id}`, description: `the component \`${id}\`` };
+}
+
+/** All components of an item together, for changes that move something from one to another. */
+export function components(): Place {
+  return { kind: 'type', name: 'components', description: 'the components of an item' };
 }
 
 /** Any other object, by the name of its type in the schema, e.g. `DimensionType`. */
@@ -67,6 +75,13 @@ export interface Change {
    * type lists them, such as `killer` in `EntityTarget`.
    */
   rename?: Record<string, string>;
+  /**
+   * Identifiers that became several ones. Lists get all of them, and selectors or predicates a tag.
+   * Where only one is possible, `update` of the object around it has to choose, or the author.
+   */
+  becomes?: Record<string, Successors>;
+  /** Tags that the game no longer has, with their last content. Datapacks define them if needed. */
+  define?: Record<string, readonly string[]>;
   /** Identifiers without a replacement, and what the author of the datapack can do. */
   removed?: Record<string, string>;
   /**
@@ -77,6 +92,8 @@ export interface Change {
    * the placeholder `$(example)`. So keep placeholders such as `$(name)`, which macros contain.
    */
   update?: (object: DataObject, usage: Usage) => void;
+  /** Like `update` for the place `components()`. Identifiers may omit the `minecraft` namespace. */
+  updateComponents?: (components: ItemComponents, usage: Usage) => void;
   /**
    * New paths that `update` cannot tell, by their old ones, relative to the object. Only needed for
    * lists and objects that became something completely different. The advice is for authors who use
@@ -122,6 +139,7 @@ export function applyChanges(changes: readonly Change[]): Operation {
   );
 
   const names = namesIn(changes);
+  const defined = new Set<string>();
 
   return {
     title: `Apply ${changes.length} changes of the game`,
@@ -174,10 +192,12 @@ export function applyChanges(changes: readonly Change[]): Operation {
         pathKey: (key, owners, usage) =>
           objectChanges.reduce((name, change) => renamePathKey(change, name, owners, usage), key),
         pathValue(key, owners) {
+          // The keys of components have a namespace.
+          const name = withoutDefaultNamespace(key);
           const change = objectChanges.find(
-            (candidate) => candidate.values?.[key] && matches(candidate, owners) === 'yes',
+            (candidate) => candidate.values?.[name] && matches(candidate, owners) === 'yes',
           );
-          return change?.values?.[key];
+          return change?.values?.[name];
         },
         tolerated(value, expected) {
           if (!expectations.has(expected)) return value;
@@ -190,14 +210,36 @@ export function applyChanges(changes: readonly Change[]): Operation {
             return name !== undefined && matches(change, [types]) === 'yes' ? name : word;
           }, value),
         id(registry, id, { report }) {
-          for (const { rename, removed } of references.get(registry) ?? []) {
+          for (const { rename, removed, define } of references.get(registry) ?? []) {
             const name = withoutDefaultNamespace(id);
+            const entries = define && Object.hasOwn(define, name) ? define[name] : undefined;
+            if (entries && !defined.has(`${registry}/${name}`)) {
+              defined.add(`${registry}/${name}`);
+              defineTag(context, registry.replace('tags/', ''), name, entries);
+            }
             const message = removed?.[name];
             if (message) report.unsupported(message);
             const replacement = rename?.[name];
             if (replacement) return id === name ? replacement : `minecraft:${replacement}`;
           }
           return id;
+        },
+        unknownText(text, { report }) {
+          // Short names such as `boat` or `stick` are too common to mean the game.
+          if (!/^(?:minecraft:)?[a-z_]+(?:[./][a-z_]+)+$|^minecraft:/.test(text)) return;
+          const name = withoutDefaultNamespace(text);
+          for (const [registry, list] of references) {
+            const successor = list.map(({ rename }) => rename?.[name]).find(Boolean);
+            if (!successor) continue;
+            report.warning(
+              `"${text}" may refer to the ${describeRegistry(registry)} that is now called "${successor}". Check how the datapack uses this text.`,
+            );
+          }
+        },
+        successors(registry, id) {
+          const name = withoutDefaultNamespace(id);
+          const change = references.get(registry)?.find(({ becomes }) => becomes?.[name]);
+          return change?.becomes?.[name];
         },
       });
       for (const file of context.resources()) editor.editFile(file);
@@ -208,11 +250,18 @@ export function applyChanges(changes: readonly Change[]): Operation {
 
 /** Matches text that mentions anything that changed. Undefined if this cannot be told. */
 function namesIn(changes: readonly Change[]): RegExp | undefined {
-  const names = changes.flatMap(({ rename, removed, values, replaced, mentions, update, split }) =>
-    (update ?? split) && !mentions
+  const names = changes.flatMap(({ mentions, update, updateComponents, split, ...change }) =>
+    (update ?? updateComponents ?? split) && !mentions
       ? [undefined]
       : [
-          ...[rename, removed, values, replaced].flatMap((record) => Object.keys(record ?? {})),
+          ...[
+            change.rename,
+            change.removed,
+            change.values,
+            change.replaced,
+            change.becomes,
+            change.define,
+          ].flatMap((record) => Object.keys(record ?? {})),
           ...(mentions ?? []),
         ],
   );
@@ -242,19 +291,22 @@ function findPath(paths: Record<string, KnownPath>, path: string) {
 
 /** Whether a property is not described on its own, so converting an example tells its path. */
 function needsExample(
-  { update, mentions, rename, values, replaced }: Change,
+  { update, updateComponents, mentions, rename, values, replaced }: Change,
   key: string,
 ): boolean {
-  if (mentions && !mentions.includes(key)) return false;
+  // The keys of components have a namespace.
+  const isMentioned = (name: string) => name === key || name === withoutDefaultNamespace(key);
+  if (mentions && !mentions.some(isMentioned)) return false;
   const isDescribed = [rename, values, replaced].some(
-    (names) => names && Object.hasOwn(names, key),
+    (names) => names && Object.keys(names).some(isMentioned),
   );
-  return update !== undefined && !isDescribed;
+  return (update ?? updateComponents) !== undefined && !isDescribed;
 }
 
 /** Whether paths into the value of a property depend on its conversion. */
 function changesValue(change: Change, key: string): boolean {
-  return needsExample(change, key) || (change.values?.[key]?.isStructure ?? false);
+  const value = change.values?.[withoutDefaultNamespace(key)];
+  return needsExample(change, key) || (value?.isStructure ?? false);
 }
 
 function applyToObject(
@@ -269,7 +321,7 @@ function applyToObject(
   if (certainty !== 'maybe') return undefined;
   const copy = cloneData(value);
   if (!isObject(copy)) return undefined;
-  modify(change, copy, { ...usage, report: SILENT }, convertPath);
+  modify(change, copy, { ...usage, report: SILENT, createTag: () => '' }, convertPath);
   if (stringifySnbt(copy) !== stringifySnbt(value)) {
     (usage.onDoubt ?? usage.report.unsupported)(describeDoubt(change));
   }
@@ -292,10 +344,16 @@ function modify(
   };
   const before = usage.onLoss && stringifySnbt(value);
   change.update?.(value, { ...usage, report });
+  if (change.updateComponents) {
+    const components = ItemComponents.fromObject(value);
+    change.updateComponents(components, { ...usage, report });
+    components.writeTo(value);
+  }
   const objects = change.split?.(value, { ...usage, report }, convertPath);
   if (isUnsupported && usage.onLoss && before !== stringifySnbt(value)) usage.onLoss();
   if (isUnsupported) return objects;
-  for (const [key, { convert }] of Object.entries(change.values ?? {})) {
+  for (const [name, { convert }] of Object.entries(change.values ?? {})) {
+    const key = name in value ? name : `minecraft:${name}`;
     const original = value[key];
     if (original === undefined) continue;
     const converted = convert(original, usage);
@@ -329,6 +387,8 @@ function placesOf<Kind extends Place['kind']>({ at }: Change, kind: Kind) {
     .filter((place): place is Extract<Place, { kind: Kind }> => place.kind === kind);
 }
 
+const COMPONENTS = new Set(['DataComponentPatch', 'DataComponentExactPredicate']);
+
 /** The names of the types that changes apply to, because this is asked for every object. */
 const typeNames = new WeakMap<Change['at'], Set<string>>();
 
@@ -346,7 +406,10 @@ function matches(change: Change, alternatives: Alternatives): 'yes' | 'no' | 'ma
   for (const types of alternatives) {
     // `item/stick` also has the name `item/*`, which stands for the data of any item.
     const isAffected = types.some(
-      (type) => names.has(type) || (names.has('item/*') && type.startsWith('item/')),
+      (type) =>
+        names.has(type) ||
+        (names.has('item/*') && type.startsWith('item/')) ||
+        (names.has('components') && COMPONENTS.has(type)),
     );
     if (isAffected) count += 1;
   }
@@ -357,6 +420,12 @@ function matches(change: Change, alternatives: Alternatives): 'yes' | 'no' | 'ma
 function describeDoubt(change: Change): string {
   const places = placesOf(change, 'type').map(({ description }) => description);
   return `This may be ${places.join(' or ')}, but the command does not tell. If it is, this change applies: ${change.title}.`;
+}
+
+/** `tags/item` becomes `item tag`, and `sound_event` becomes `sound event`. */
+function describeRegistry(registry: string): string {
+  const name = registry.replace(/^.*\//, '').replaceAll('_', ' ');
+  return registry.startsWith('tags/') ? `${name} tag` : name;
 }
 
 const ignore = () => {};

@@ -19,6 +19,7 @@ import {
   parseStructuredArgument,
   renderStructuredArgument,
 } from '../command-argument.ts';
+import { type CreateTag, createTag } from '../generated-tags.ts';
 import { withoutDefaultNamespace } from '../identifiers.ts';
 import type { PatchContext, Reporter, ResourceFile } from '../patch-context.ts';
 import {
@@ -46,6 +47,8 @@ export interface Usage {
   isArgument?: boolean;
   /** Whether the data is an example with `$(example)`, which tells where a value moves. */
   isExample?: boolean;
+  /** Creates a tag with several entries and returns a reference to it. */
+  createTag: CreateTag;
   /** Called when a part of the data was given up. */
   onLoss?(): void;
   /** Called when it is unknown whether a change applies. Otherwise, this is unsupported. */
@@ -59,11 +62,20 @@ export interface Parent {
   types: readonly string[];
 }
 
+/** An identifier that became several ones. */
+export interface Successors {
+  ids: readonly string[];
+  /** A tag of the game with the same content. Otherwise, the datapack gets one if it needs it. */
+  tag?: string;
+}
+
 /** How the value of a property changed. */
 export interface ValueChange {
   /** Returns the new value, or undefined to remove the property. */
   convert(value: DataValue, usage: Usage): DataValue | undefined;
-  /** What to do with commands that read the value, if they have to change. */
+  /** Where the old value is inside of the new one, e.g. `floats[0]`. Commands then read it there. */
+  path?: string;
+  /** What to do with commands that read the value, if they have to change and there is no `path`. */
   advice?: string;
   /** Whether paths into the value change as well, e.g. from `{X:1}` to `[I;1]`. */
   isStructure?: boolean;
@@ -110,6 +122,10 @@ export interface Edits {
   word(value: string, types: readonly string[]): string;
   /** Returns the new identifier of a reference. Tags belong to registries such as `tags/item`. */
   id(registry: string, id: string, usage: Usage): string;
+  /** Warns about text of the author that looks like an identifier that changed. */
+  unknownText(text: string, usage: Usage): void;
+  /** Returns what an identifier was split into. */
+  successors(registry: string, id: string): Successors | undefined;
 }
 
 /** Arguments that are plain identifiers in the command tree of some versions. */
@@ -157,6 +173,7 @@ const ignore = () => undefined;
 const OBSERVATION: Usage = {
   report: { info: ignore, warning: ignore, unsupported: ignore, error: ignore },
   isPattern: false,
+  createTag: () => '',
   parents: [],
 };
 const NO_EDITS: Edits = {
@@ -172,18 +189,20 @@ const NO_EDITS: Edits = {
   argument: (_parser, text) => text,
   word: (value) => value,
   id: (_registry, id) => id,
+  successors: ignore,
+  unknownText: ignore,
 };
 
 const TEXT = '::java::util::text::Text';
 const COMPONENTS = '::java::world::component::DataComponentPatch';
 const ITEM_STACK = '::java::world::item::ItemStack';
 
-/** An object that became several ones. They replace it in its list. */
+/** Something that became several ones. They replace it in its list. */
 class Several {
-  readonly objects: DataObject[];
+  readonly objects: DataValue[];
 
-  constructor(objects: DataObject[]) {
-    this.objects = objects;
+  constructor(objects: readonly DataValue[]) {
+    this.objects = [...objects];
   }
 }
 
@@ -195,9 +214,11 @@ export class TypedEditor {
   /** What the command storages of the datapack contain. */
   readonly storages: StorageFlow;
   private readonly examples: Examples;
+  private readonly createTag: CreateTag;
 
   constructor(context: PatchContext, edits: Edits) {
     this.context = context;
+    this.createTag = (...tag) => createTag(context, ...tag);
     this.schema = schemaOf(context.versions.from);
     this.storages = new StorageFlow(this.schema);
     this.examples = new Examples(this.schema, (value, place, usage) =>
@@ -233,6 +254,7 @@ export class TypedEditor {
         this.editCommandLine(text, {
           report: this.context.reportAt(path, line),
           isPattern: false,
+          createTag: this.createTag,
           parents: [],
         }),
       // Minecraft 1.20.2 introduced `\` at the end of a line.
@@ -249,6 +271,7 @@ export class TypedEditor {
       report: this.context.reportAt(path),
       isPattern: false,
       isFile: true,
+      createTag: this.createTag,
       parents: [],
     };
     const directory = currentDirectoryName(registry);
@@ -266,12 +289,11 @@ export class TypedEditor {
       const entries = json[key];
       if (!Array.isArray(entries)) continue;
       const before = JSON.stringify(entries);
-      const updated = entries.map((entry) => {
-        if (typeof entry === 'string') return this.editId(registry, entry, usage);
-        if (isObject(entry) && typeof entry.id === 'string') {
-          entry.id = this.editId(registry, entry.id, usage);
-        }
-        return entry;
+      const updated = entries.flatMap((entry): DataValue[] => {
+        const id = isObject(entry) ? entry.id : entry;
+        if (typeof id !== 'string') return [entry];
+        const ids = this.edits.successors(registry, id)?.ids ?? [this.editId(registry, id, usage)];
+        return ids.map((name) => (isObject(entry) ? { ...entry, id: name } : name));
       });
       // Several entries can have the same replacement.
       json[key] = before === JSON.stringify(updated) ? updated : withoutRepetitions(updated);
@@ -293,7 +315,16 @@ export class TypedEditor {
       ? { ...usage, parents: [...usage.parents, { value, types: typed.types }] }
       : { ...usage, isPartial: false };
     let isSplit = false;
+    const splitIds: [key: string | number, child: TypedValue, successors: Successors][] = [];
     for (const [key, child] of children) {
+      const successors = this.successorsOf(child);
+      if (successors) {
+        if (Array.isArray(value)) {
+          isSplit = true;
+          (value as (DataValue | Several)[])[Number(key)] = new Several(successors.ids);
+        } else splitIds.push([key, child, successors]);
+        continue;
+      }
       const updated =
         child.isOpaque && typeof child.value === 'string'
           ? this.editUnknown(child.value, inner, String(key))
@@ -320,8 +351,26 @@ export class TypedEditor {
       }
       const objects = this.edits.object(value, typed.alternatives ?? [typed.types], usage);
       if (objects) return objects.length === 1 ? objects[0]! : new Several(objects);
+      for (const [key, child, successors] of splitIds) {
+        // Other data of the object may already have told which one it is.
+        if (value[key] !== child.value) continue;
+        if (child.tags === 'allowed') {
+          value[key] = this.tagOf(child.registry!, String(child.value), successors, usage);
+        } else reportSplit(String(child.value), successors, usage);
+      }
     }
     return value;
+  }
+
+  private successorsOf({ value, registry, tags }: TypedValue): Successors | undefined {
+    if (typeof value !== 'string' || !registry || tags === 'implicit') return undefined;
+    return this.edits.successors(currentDirectoryName(registry), value);
+  }
+
+  /** A tag that stands for everything that an identifier was split into. */
+  private tagOf(registry: string, id: string, { ids, tag }: Successors, usage: Usage): string {
+    const name = withoutDefaultNamespace(id).replace(/[:/]/g, '_');
+    return tag ? `#${tag}` : usage.createTag(currentDirectoryName(registry), ids, name);
   }
 
   /**
@@ -330,9 +379,9 @@ export class TypedEditor {
    */
   private editUnknown(value: DataValue, usage: Usage, key = ''): DataValue {
     if (typeof value === 'string') {
-      return /command/i.test(key)
-        ? this.editCommandLine(value, { ...usage, isFile: false })
-        : value;
+      if (/command/i.test(key)) return this.editCommandLine(value, { ...usage, isFile: false });
+      this.edits.unknownText(value, usage);
+      return value;
     }
     if (Array.isArray(value)) return value.map((item) => this.editUnknown(item, usage, key));
     if (isObject(value)) {
@@ -379,24 +428,46 @@ export class TypedEditor {
 
   /** Edits JSON or SNBT that is written as text. Unchanged text keeps its formatting. */
   editEmbedded(text: string, place: DataPlace | undefined, usage: Usage): string {
+    return this.editEntity(undefined, text, place, usage).text;
+  }
+
+  /**
+   * Edits the data of an entity together with its type, which commands write separately. Changes
+   * see both as one object, so the data can tell a new type.
+   */
+  editEntity(
+    id: string | undefined,
+    text: string,
+    place: DataPlace | undefined,
+    usage: Usage,
+  ): { id: string | undefined; text: string; isEmpty: boolean } {
     const data = place && parseEmbeddedData(text);
-    if (!data) return text;
+    if (!data) return { id, text, isEmpty: false };
     const before = data.stringify(data.value);
+    const isJoined = id !== undefined && isObject(data.value) && !('id' in data.value);
+    const value = isJoined ? { id, ...(data.value as DataObject) } : data.value;
     let isIncomplete = false;
     const onLoss = () => {
       isIncomplete = true;
     };
-    const after = data.stringify(this.editData(data.value, place, { ...usage, onLoss }));
+    const edited = this.editData(value, place, { ...usage, onLoss });
+    let newId = id;
+    if (isJoined && isObject(edited)) {
+      newId = String(edited.id);
+      delete edited.id;
+    }
+    const after = data.stringify(edited);
     // A check without the part that cannot be converted would accept too much. Item predicates
     // ignore outdated data as a whole, so the remaining part is better than nothing.
     const keepsRest = usage.parents.at(-1)?.types.includes('ItemPredicate');
-    if (before === after || (usage.isPattern && !keepsRest && isIncomplete)) return text;
-    return after;
+    if (usage.isPattern && !keepsRest && isIncomplete) return { id, text, isEmpty: false };
+    const isEmpty = isObject(edited) && Object.keys(edited).length === 0;
+    return { id: newId, text: before === after ? text : after, isEmpty };
   }
 
   /** Edits data whose place is not known. Only items and commands in it have a meaning. */
   editAuthorData(text: string, usage: Usage): string {
-    const value = /^\s*[{[]/.test(text) ? tryParseSnbt(text) : undefined;
+    const value = /^\s*[{["']/.test(text) ? tryParseSnbt(text) : undefined;
     if (value === undefined) return text;
     const before = stringifySnbt(value);
     const after = stringifySnbt(this.editUnknown(value, usage));
@@ -687,24 +758,63 @@ export class TypedEditor {
   editSelector(text: string, usage: Usage, self?: DataPlace): string {
     if (!text.startsWith('@')) return text;
     const selector = parseStructuredArgument(text);
-    for (const entry of selector.brackets ?? []) {
+    if (!selector.brackets) return text;
+    const place = this.entityPlace(text, self);
+    const conditions = selector.brackets.map((entry) => {
       const [, negation, value] = /^(\s*!?\s*)([\s\S]*)$/.exec(entry.value) as unknown as string[];
-      const edited = this.editCondition(
-        entry.key.trim(),
-        value!,
-        this.entityPlace(text, self),
-        usage,
+      return { entry, key: entry.key.trim(), negation: negation!, value: value! };
+    });
+    const typed = conditions.find(
+      ({ key, negation, value }) =>
+        key === 'type' && !negation.includes('!') && !/[#$]/.test(value),
+    );
+    let type = typed?.value.trim();
+    const edited = conditions.flatMap(({ entry, key, negation, value }) => {
+      if (key === 'predicate') {
+        return [{ ...entry, value: negation + this.editId('predicate', value, usage) }];
+      }
+      if (key !== 'nbt') return [entry];
+      const result = this.editEntity(typed?.value.trim(), value, place, {
+        ...usage,
+        isPattern: true,
+      });
+      if (result.id === typed?.value.trim()) return [{ ...entry, value: negation + result.text }];
+      if (!negation.includes('!')) {
+        type = result.id;
+        return result.isEmpty ? [] : [{ ...entry, value: negation + result.text }];
+      }
+      if (result.isEmpty) return [{ ...entry, key: 'type', value: `!${result.id}` }];
+      usage.report.unsupported(
+        'This selector excludes entities by data that now depends on their type. Use `execute unless entity` with a separate selector.',
       );
-      entry.value = negation + edited;
+      return [entry];
+    });
+    for (const { entry, key, negation, value } of conditions) {
+      if (key !== 'type') continue;
+      if (entry === typed?.entry && type !== value.trim()) entry.value = negation + type;
+      else entry.value = negation + this.editEntityType(value, usage);
     }
-    return renderStructuredArgument(selector);
+    const [first] = edited;
+    if (first) edited[0] = { ...first, separator: selector.brackets[0]!.separator };
+    return renderStructuredArgument({ ...selector, brackets: edited });
   }
 
-  private editCondition(key: string, value: string, entity: DataPlace, usage: Usage): string {
-    if (key === 'type') return this.editId('entity_type', value, usage);
-    if (key === 'predicate') return this.editId('predicate', value, usage);
-    if (key !== 'nbt') return value;
-    return this.editEmbedded(value, entity, { ...usage, isPattern: true });
+  private editEntityType(type: string, usage: Usage): string {
+    const successors = this.edits.successors('entity_type', type.trim());
+    return successors
+      ? this.tagOf('entity_type', type, successors, usage)
+      : this.editId('entity_type', type, usage);
+  }
+
+  /** Edits `summon <type> ... <data>`. The data is undefined if the command has none and needs none. */
+  editSummon(type: string, data: string | undefined, place: DataPlace, usage: Usage) {
+    const { id, text, isEmpty } = this.editEntity(type, data ?? '{}', place, usage);
+    const successors = this.edits.successors('entity_type', type);
+    if (id === type && successors) reportSplit(type, successors, usage);
+    return {
+      id: id === type ? this.editId('entity_type', type, usage) : id!,
+      data: data === undefined && isEmpty ? undefined : text,
+    };
   }
 
   editArgument(parser: string, text: string, usage: Usage): string {
@@ -739,7 +849,9 @@ export class TypedEditor {
     item.data = this.editEmbedded(item.data, this.schema.placeOf('minecraft:item', id), usage);
     if (item.brackets) {
       item.brackets = usage.isPattern
-        ? item.brackets.map((entry) => this.editComponentTest(entry, usage))
+        ? item.brackets.flatMap((entry, index, all) =>
+            this.editComponentTest(entry, all[index + 1]?.separator, usage),
+          )
         : this.editComponents(item.brackets, usage);
     }
     return renderStructuredArgument(item);
@@ -785,16 +897,45 @@ export class TypedEditor {
     });
   }
 
-  private editComponentTest(entry: BracketEntry, usage: Usage): BracketEntry {
+  private editComponentTest(
+    entry: BracketEntry,
+    nextSeparator: string | undefined,
+    usage: Usage,
+  ): BracketEntry[] {
     const [, before, key, after] = /^(\s*!?)(.*?)(\s*)$/.exec(entry.key) as unknown as string[];
     const isPartial = entry.operator.includes('~');
     const registry = isPartial ? 'data_component_predicate_type' : 'data_component_type';
-    const table = `minecraft:data_component${isPartial ? '_predicate' : ''}`;
-    return {
-      ...entry,
-      key: before + this.editId(registry, key!, usage) + after,
-      value: this.editSnbt(entry.value, this.schema.placeOf(table, key), usage),
-    };
+    const value = isPartial || !entry.operator ? undefined : tryParseSnbt(entry.value);
+    if (value === undefined || before!.includes('!')) {
+      const table = `minecraft:data_component${isPartial ? '_predicate' : ''}`;
+      const place = this.schema.placeOf(table, key);
+      return [
+        {
+          ...entry,
+          key: before + this.editId(registry, key!, usage) + after,
+          value: this.editSnbt(entry.value, place, usage),
+        },
+      ];
+    }
+    // The component can have become several ones, which the item has to have all.
+    const text = stringifySnbt(value);
+    const components: DataObject = { [key!]: value };
+    this.editData(components, this.schema.placeOfType(COMPONENTS), usage);
+    const tests = Object.entries(components).map(([name, updated], index) => {
+      const updatedText = stringifySnbt(updated!);
+      return {
+        ...entry,
+        separator: index === 0 ? entry.separator : ',',
+        key: before + name + after,
+        value: updatedText === text ? entry.value : updatedText,
+      };
+    });
+    const isAlternative = [entry.separator, nextSeparator].some((text) => text?.includes('|'));
+    if (tests.length === 1 || !isAlternative) return tests;
+    usage.report.unsupported(
+      `The component \`${key}\` became several ones: ${tests.map((test) => `\`${test.key}\``).join(', ')}. This test with alternatives cannot be converted. Split it into several commands.`,
+    );
+    return [entry];
   }
 
   editBlock(text: string, usage: Usage): string {
@@ -835,6 +976,12 @@ export class TypedEditor {
   }
 }
 
+function reportSplit(id: string, { ids }: Successors, { report }: Usage): void {
+  report.unsupported(
+    `\`${id}\` was split into ${ids.map((name) => `\`${withoutDefaultNamespace(name)}\``).join(', ')}. Choose the one that fits.`,
+  );
+}
+
 /** Edits the arguments of a command chain and remembers what they say about later arguments. */
 class ChainEditor {
   private readonly body: string;
@@ -847,6 +994,10 @@ class ChainEditor {
   private valueChange: ValueChange | undefined;
   /** The value that replaces the next one, because its path changed. */
   private replacement: Replacement | undefined;
+  /** The data of a summoned entity, which was edited together with its type. */
+  private summonedData: string | undefined;
+  /** Data that `/summon` needs now but did not have before. */
+  private addedData: string | undefined;
   /** The entity that executes the command, if the chain tells it. */
   private self: DataPlace | undefined;
 
@@ -877,6 +1028,8 @@ class ChainEditor {
         if (before === 'as') this.self = place;
         return editor.editSelector(text, usage, self);
       }
+      case 'minecraft:vec3':
+        return this.addedData === undefined ? text : `${text} ${this.addedData}`;
       case 'minecraft:block_pos':
         if (before === 'block') {
           [this.places, this.storage] = [[schema.placeOf('minecraft:block_entity')], undefined];
@@ -910,12 +1063,22 @@ class ChainEditor {
         if (storage) this.storage = { ...storage, path: toPlainPath(text) ?? [] };
         const isSet = command[index + 1]?.name === 'set' && command[index + 2]?.name === 'value';
         this.valueChange = isSet ? valueChange : undefined;
-        if (valueChange?.advice !== undefined && !isSet && !isRemoved(command)) {
+        const readsValue = valueChange !== undefined && !isSet && !isRemoved(command);
+        if (readsValue && valueChange.path !== undefined) {
+          if (writesPath(command, index)) {
+            usage.report.warning(
+              `The value of \`${path}\` is now in \`${valueChange.path}\`. This command only works if something is already there.`,
+            );
+          }
+          return `${path}.${valueChange.path}`;
+        }
+        if (readsValue && valueChange.advice !== undefined) {
           usage.report.unsupported(valueChange.advice);
         }
         return (this.replacement as Replacement | undefined)?.path ?? path;
       }
       case 'minecraft:nbt_compound_tag':
+        if (this.summonedData !== undefined) return this.summonedData;
         return this.storage
           ? this.editStorageText(text, this.storage, { ...usage, isPartial: true })
           : editor.editSnbt(text, schema.anyOf(this.places), {
@@ -946,9 +1109,20 @@ class ChainEditor {
       if (before === 'storage') [this.places, this.storage] = [[], { id: text, path: [] }];
       return text;
     }
-    if (registry === 'entity_type') {
+    if (registry === 'entity_type' && before === 'summon') {
       const place = schema.placeOf('minecraft:entity', text);
-      if (before === 'summon') [this.places, this.self] = [[place], place];
+      [this.places, this.self] = [[place], place];
+      const argument = command.find((part) => part.parser === 'minecraft:nbt_compound_tag');
+      const data = argument && this.textOf(argument);
+      const summoned = editor.editSummon(text, data, place, usage);
+      this.summonedData = argument && summoned.data;
+      // `execute summon` has no place for data.
+      if (argument || summoned.data === undefined || command[0]!.name !== 'summon') {
+        return summoned.id;
+      }
+      if (command.length === index + 1) return `${summoned.id} ~ ~ ~ ${summoned.data}`;
+      this.addedData = summoned.data;
+      return summoned.id;
     }
     return editor.editId(registry, text, usage);
   }
@@ -1127,8 +1301,18 @@ function isItemStack(value: DataObject): boolean {
   const hasId = typeof value.id === 'string' || value.id instanceof Literal;
   const hasCount = value.Count instanceof Literal || typeof value.Count === 'number';
   if (hasId && (hasCount || isObject(value.tag))) return true;
+  const { components } = value;
+  if (isObject(components) && Object.keys(components).some((key) => /^!?minecraft:/.test(key))) {
+    return true;
+  }
   const isOnlyItem = Object.keys(value).every((key) => /^(?:id|Count|tag|Slot)$/.test(key));
   return isOnlyItem && isObject(value.tag) && Object.keys(value.tag).some(isItemProperty);
+}
+
+/** Whether a command changes the data at a path instead of reading it. */
+function writesPath(command: ParsedCommand, index: number): boolean {
+  const isTarget = /^(?:set|merge|append|prepend|insert)$/.test(command[index + 1]?.name ?? '');
+  return isTarget || command.some(({ parser, name }) => !parser && name === 'store');
 }
 
 /** `data remove` and `execute if data` work with any value. */

@@ -1,9 +1,37 @@
 [
-  { "severity": "unsupported", "file": "data/unsupported/recipe/mixed.json", "message": "An ingredient list contains tags" },
-  { "severity": "unsupported", "file": "data/unsupported/recipe/shulker.json", "message": "`crafting_special_shulkerboxcoloring` was removed" },
-  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 4, "message": "refers to the `food` component" },
-  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 5, "message": "uses syntax that cannot be migrated" },
-  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 2, "message": "`lock` component is now an item predicate" },
-  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 3, "message": "`Lock` is now `lock`" },
-  { "severity": "unsupported", "file": "data/unsupported/function/main.mcfunction", "line": 1, "message": "`chest_boat` was split" }
+  {
+    "severity": "info",
+    "file": "data/unsupported/recipe/shulker.json",
+    "message": "This recipe of the type `minecraft:crafting_special_shulkerboxcoloring` was removed, because the game itself has ordinary recipes with the same result since 1.21.2."
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/function/main.mcfunction",
+    "line": 1,
+    "message": "Boats no longer have a `Type`. Every wood has an entity type of its own, such as `oak_boat`, which cannot be changed afterwards."
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/function/main.mcfunction",
+    "line": 2,
+    "message": "The lock of a container is now an item predicate in `lock`, such as `{components:{\"minecraft:custom_name\":'\"Key\"'}}`, instead of the name of the key in `Lock`."
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/function/main.mcfunction",
+    "line": 3,
+    "message": "The data at `\"minecraft:food\"` has another structure now. Adapt this path by hand."
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/function/main.mcfunction",
+    "line": 4,
+    "message": "The component `food` became several ones: `food`, `minecraft:consumable`. This test with alternatives cannot be converted. Split it into several commands."
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/function/main.mcfunction",
+    "line": 6,
+    "message": "The sound `item.goat_horn.play` was removed. Use one of `item.goat_horn.sound.0` to `item.goat_horn.sound.7`."
+  }
 ]

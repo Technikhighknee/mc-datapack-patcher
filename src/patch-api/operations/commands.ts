@@ -3,6 +3,7 @@ import { type DataObject, type DataValue, visitObjects } from '../../formats/dat
 import { mapFunctionCommands } from '../../formats/function-file.ts';
 import type { CommandGrammar } from '../../formats/grammar/command-grammar.ts';
 import { mapEmbeddedData } from '../command-argument.ts';
+import { type CreateTag, createTag } from '../generated-tags.ts';
 import { withoutDefaultNamespace } from '../identifiers.ts';
 import { mapNestedCommands, mayContainCommands } from '../nested-commands.ts';
 import type { PatchContext, Reporter, ResourceFile } from '../patch-context.ts';
@@ -16,6 +17,8 @@ export interface CommandLocation {
   /** One-based line in a function file. Undefined for commands in JSON files. */
   line?: number;
   report: Reporter;
+  /** Creates a tag with several entries and returns a reference to it. */
+  createTag: CreateTag;
 }
 
 /**
@@ -92,7 +95,12 @@ export function forEachCommandLine(
         ({ text, line }) =>
           transformLine(
             text,
-            { file, line, report: context.reportAt(file.path, line) },
+            {
+              file,
+              line,
+              report: context.reportAt(file.path, line),
+              createTag: (...tag) => createTag(context, ...tag),
+            },
             transform,
             context.grammars,
           ),
@@ -102,7 +110,11 @@ export function forEachCommandLine(
     } else if (file.path.endsWith('.json') && mayContainCommands(context.readText(file.path))) {
       const json = context.readJson(file.path);
       if (json === undefined) continue;
-      const location = { file, report: context.reportAt(file.path) };
+      const location: CommandLocation = {
+        file,
+        report: context.reportAt(file.path),
+        createTag: (...tag) => createTag(context, ...tag),
+      };
       const updated = mapNestedCommands(json, (line) =>
         transformLine(line, location, transform, context.grammars),
       );

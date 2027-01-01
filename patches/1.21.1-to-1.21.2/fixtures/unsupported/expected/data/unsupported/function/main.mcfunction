@@ -1,6 +1,6 @@
-kill @e[type=chest_boat]
-give @s chest[lock="Key"]
-setblock ~ ~ ~ chest{Lock:"Key"}
+data merge entity @e[type=#minecraft:boat,limit=1] {Type:"oak"}
+data get block ~ ~ ~ lock
 data remove entity @s SelectedItem.components."minecraft:food"
 clear @s *[food={nutrition:1,saturation:1}|damage=1]
 say minecraft:food boat
+playsound minecraft:item.goat_horn.play master @s

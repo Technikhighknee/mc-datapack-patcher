@@ -1,0 +1,12 @@
+[
+  {
+    "severity": "info",
+    "file": "data/caves/worldgen/placed_feature/grass.json",
+    "message": "This feature only appeared in underwater caves, which the game no longer carves since 1.18. It still places nothing."
+  },
+  {
+    "severity": "warning",
+    "file": "data/caves/worldgen/placed_feature/moss.json",
+    "message": "The placement modifier `carving_mask` was removed. This feature now checks random blocks for caves, so it appears less often and not in the same places. Blocks that other features placed in caves are not found."
+  }
+]

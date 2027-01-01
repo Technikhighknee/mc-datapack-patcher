@@ -8,3 +8,8 @@ give @s goat_horn[instrument="minecraft:ponder_goat_horn"]
 loot give @s loot minecraft:empty
 loot spawn ~ ~ ~ fish empty ~ ~ ~
 loot give @s loot components:empty
+give @s chest[lock="Key"]
+give @s apple[!fire_resistant]
+clear @s *[food={nutrition:1,saturation:1,eat_seconds:0.5f},damage=1]
+data get entity @s SelectedItem.components."minecraft:food".eat_seconds
+data get entity @s SelectedItem.components."minecraft:fire_resistant"

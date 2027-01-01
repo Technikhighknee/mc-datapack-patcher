@@ -1,0 +1,4 @@
+{
+  "feature": "minecraft:moss_patch",
+  "placement": [{ "type": "carving_mask", "step": "air" }, { "type": "minecraft:biome" }]
+}

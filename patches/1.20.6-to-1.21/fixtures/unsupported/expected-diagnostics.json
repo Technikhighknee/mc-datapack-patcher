@@ -10,10 +10,10 @@
     "message": "refers to a directory that was renamed"
   },
   {
-    "severity": "unsupported",
+    "severity": "warning",
     "file": "data/unsupported/function/main.mcfunction",
     "line": 1,
-    "message": "modifier UUID `$(uuid)` cannot be converted"
+    "message": "depends on a macro"
   },
   {
     "severity": "unsupported",
