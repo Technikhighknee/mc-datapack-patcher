@@ -52,6 +52,17 @@ const RENAMED_ARMOR =
 
 const CORRECTIONS: Correction[] = [
   {
+    type: '::java::world::item::ItemBase',
+    evidence:
+      'The fixture `grass` of 1.20.2-to-1.20.3: these lists contain blocks like `execute if block` does, e.g. `#minecraft:dirt` or `chest[facing=north]`.',
+    correct: (type) => {
+      for (const key of ['CanDestroy', 'CanPlaceOn']) {
+        const list = fieldOf(type, key).type as { item: SchemaType };
+        list.item = { kind: 'string', holds: { format: 'block-predicate' } };
+      }
+    },
+  },
+  {
     type: '::java::world::item::shield::Shield',
     evidence:
       'Shields and banners store the same block entity data, which `/give` accepts for both.',

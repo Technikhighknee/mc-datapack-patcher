@@ -210,6 +210,19 @@ const RESOURCE_OF_PARSER: Record<string, string> = {
   'minecraft:loot_table': 'loot_table',
 };
 
+/** What the criteria of statistics count, e.g. `mined:stone`. */
+const REGISTRY_OF_STATISTIC: Record<string, string> = {
+  broken: 'item',
+  crafted: 'item',
+  custom: 'custom_stat',
+  dropped: 'item',
+  killed: 'entity_type',
+  killed_by: 'entity_type',
+  mined: 'block',
+  picked_up: 'item',
+  used: 'item',
+};
+
 const TELLS_STORAGE = /^[^#]*(?:\bdata (?:modify\b.*\b(?:from|value)|merge storage)|\binterpret)\b/;
 const ignore = () => undefined;
 const OBSERVATION: Usage = {
@@ -504,6 +517,8 @@ export class TypedEditor {
         return this.editEmbedded(text, this.schema.placeOfType(TEXT), usage);
       case 'selector':
         return this.editSelector(text, usage);
+      case 'block-predicate':
+        return this.editBlock(text, { ...usage, isPattern: true });
     }
   }
 
@@ -1208,10 +1223,26 @@ export class TypedEditor {
   editParticle(text: string, usage: Usage): string {
     const [id] = /^[^\s{]*/.exec(text)!;
     const options = text.slice(id.length);
+    // Before 1.20.5, the options were separate words, as in `block minecraft:stone`.
+    const [, space, content] = /^(\s+)([a-z#][\s\S]*)$/.exec(options) ?? [];
+    if (content !== undefined) {
+      const isItem = withoutDefaultNamespace(id) === 'item';
+      const edited = isItem ? this.editItem(content, usage) : this.editBlock(content, usage);
+      return this.editId('particle_type', id, usage) + space + edited;
+    }
     return (
       this.editId('particle_type', id, usage) +
       this.editEmbedded(options, this.schema.placeOf('minecraft:particle', id), usage)
     );
+  }
+
+  /** Edits criteria of statistics such as `minecraft.mined:minecraft.stone`. */
+  editCriterion(text: string, usage: Usage): string {
+    const [, prefix, type, value] = /^((?:minecraft\.)?([a-z_]+):)(.+)$/.exec(text) ?? [];
+    const registry = type && REGISTRY_OF_STATISTIC[type];
+    if (!registry) return text;
+    const edited = this.editId(registry, value!.replace('.', ':'), usage);
+    return prefix + edited.replace(':', '.');
   }
 
   /** Like {@link editEmbedded}, but also for plain values such as `"text"`. */
@@ -1391,8 +1422,12 @@ class ChainEditor {
         return editor.editBlock(text, usage);
       case 'minecraft:block_predicate':
         return editor.editBlock(text, { ...usage, isPattern: true });
-      case 'minecraft:component':
-        return editor.editEmbedded(text, schema.placeOfType(TEXT), usage);
+      case 'minecraft:component': {
+        const edited = editor.editEmbedded(text, schema.placeOfType(TEXT), usage);
+        return editor.editArgument(parser, edited, usage);
+      }
+      case 'minecraft:objective_criteria':
+        return editor.editCriterion(text, usage);
       case 'minecraft:particle':
         return editor.editParticle(text, usage);
       case 'minecraft:nbt_path': {
@@ -1459,7 +1494,10 @@ class ChainEditor {
         if (before === 'value' && this.textOf(command[index - 2]) === 'merge')
           usage.isPartial = true;
         if (this.replacement) return this.replacement.value;
-        if (this.valueChange) return convertSnbt(text, this.valueChange, usage);
+        if (this.valueChange) {
+          const edited = editor.editSnbt(text, schema.anyOf(this.places), usage);
+          return convertSnbt(edited, this.valueChange, usage);
+        }
         if (!this.storage) usage.parents = [...usage.parents, ...this.parents];
         const isListItem = command.some((part) => !part.parser && LIST_OPERATION.test(part.name));
         if (this.storage) {

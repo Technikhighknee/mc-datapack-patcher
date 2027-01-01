@@ -91,10 +91,20 @@ function toBlockState(block: string): DataValue {
 }
 
 function toItem(item: string, usage: Usage): DataValue {
-  const { head, data } = parseStructuredArgument(item);
+  const { head, brackets, data } = parseStructuredArgument(item);
   const id = createIdMapper(RENAMED_ITEMS)(head) ?? head;
   const tag = parseData(data);
-  const components = isObject(tag) ? convertItemTag(tag, id, usage) : {};
+  // Items in commands were already converted to `stick[custom_model_data=4]`.
+  const components = brackets
+    ? Object.fromEntries(
+        brackets.map(({ key, value }) => [
+          withNamespace(key.trim()),
+          parseData(value) ?? new Literal(value),
+        ]),
+      )
+    : isObject(tag)
+      ? convertItemTag(tag, id, usage)
+      : {};
   return Object.keys(components).length === 0 ? id : { id: fullId(id), components };
 }
 

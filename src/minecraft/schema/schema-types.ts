@@ -19,7 +19,7 @@ export type SchemaType = SchemaShape & {
 };
 
 export interface StringContent {
-  format: 'command' | 'snbt' | 'data-path' | 'text-component' | 'selector';
+  format: 'command' | 'snbt' | 'data-path' | 'text-component' | 'selector' | 'block-predicate';
   /** The type of the SNBT, or of the data to which a data path belongs. */
   type?: SchemaType;
 }

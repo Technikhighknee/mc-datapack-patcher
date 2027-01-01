@@ -286,7 +286,7 @@ Say what the user can do, not only what is wrong.
 
 ## Custom operations
 
-Use a custom operation for transformations across several files:
+Use a custom operation for transformations across several files. To find commands in it, apply `updateCommands` to the context. `mapFunctionCommands` changes the lines of one function, and `parseCommandLine` splits them:
 
 ```ts
 customOperation('Create a tag for all example items', (context) => {
@@ -304,4 +304,4 @@ JSON and SNBT are represented as ordinary JavaScript values. Two things are diff
 - Typed values such as `1b`, `2.5f`, `[I;1,2]` and macro placeholders such as `$(name)` are kept as `Literal` objects, so nothing gets lost. Use `asNumber` and `asIntegerList` to read them.
 - Properties can have any type. Check with `isObject`, `Array.isArray` or `typeof` before you use them. Datapacks contain mistakes.
 
-Other helpers are `renameKey`, `replaceProperties`, `visitObjects`, `isSameId`, `withNamespace`, `withoutDefaultNamespace` and `createIdMapper`.
+Other helpers are `renameKey`, `replaceProperties`, `orderProperties` (for text that the game compares), `visitObjects`, `isSameId`, `withNamespace`, `withoutDefaultNamespace` and `createIdMapper`.

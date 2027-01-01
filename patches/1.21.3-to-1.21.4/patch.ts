@@ -7,6 +7,7 @@ import {
   reportRemovedFeatureFlag,
   type,
 } from '#patch-api';
+import { convertComparedName } from './names.ts';
 import { REMOVED_BLOCK_TAGS, REMOVED_ITEM_TAGS } from './removed-tags.ts';
 
 const TRAIL_DURATION = 30;
@@ -71,6 +72,11 @@ export default definePatch({
         values: {
           music: { convert: (music) => (isObject(music) ? [{ data: music, weight: 1 }] : music) },
         },
+      },
+      {
+        title: 'The properties of names are compared in a new order',
+        at: [type('EntityBase'), type('Nameable')],
+        values: { CustomName: { convert: convertComparedName } },
       },
       {
         title: 'Furnaces have new names for their times',

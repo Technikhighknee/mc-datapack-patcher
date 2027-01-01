@@ -30,14 +30,30 @@ function parseUncached(text: string): EmbeddedData | undefined {
   if (!/^[{[]/.test(text)) return undefined;
   try {
     const { value } = parseJson(text, { preserveNumberText: true });
-    return { value, stringify: (changed) => stringifyJson(changed, '') };
+    return { value, stringify: toJson };
   } catch {
     // Not strict JSON, so it is SNBT or not data at all.
   }
   try {
-    return { value: parseSnbt(text), stringify: stringifySnbt };
+    const value = parseSnbt(text);
+    return { value, stringify: isJsonWithPlaceholders(text) ? toJson : stringifySnbt };
   } catch {
     return undefined;
+  }
+}
+
+function toJson(value: DataValue): string {
+  return stringifyJson(value, '');
+}
+
+/** Macros can contain `{"text":$(count)}`, which is JSON as soon as the placeholder is replaced. */
+function isJsonWithPlaceholders(text: string): boolean {
+  if (!text.includes('$(')) return false;
+  try {
+    parseJson(text.replace(/\$\(\w+\)/g, '0'));
+    return true;
+  } catch {
+    return false;
   }
 }
 

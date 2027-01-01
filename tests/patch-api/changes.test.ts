@@ -6,6 +6,7 @@ import {
   type Change,
   component,
   components,
+  type DataObject,
   embedded,
   entity,
   isObject,
@@ -391,6 +392,70 @@ test('old item data that no change concerns keeps its notation', () => {
   };
   const command = String.raw`clear @s stick{display:{Name:"\"A\""}}`;
   expect(migrateCommand(change, command, ['1.20.5', '1.20.6']).command).toBe(command);
+});
+
+describe('places with a syntax of their own', () => {
+  const versions = ['1.20.2', '1.20.3'];
+  const path = 'data/a/functions/x.mcfunction';
+  const result = (change: Omit<Change, 'title'>, command: string) =>
+    migrate(change, { [path]: command }, versions as [string, string]).text(path);
+
+  test.each([
+    ['particle block minecraft:grass ~ ~ ~', 'particle block minecraft:short_grass ~ ~ ~'],
+    ['particle item grass{a:1b} ~ ~ ~', 'particle item short_grass{a:1b} ~ ~ ~'],
+    ['particle dust 1 0 0 1 ~ ~ ~', 'particle dust 1 0 0 1 ~ ~ ~'],
+    [
+      'scoreboard objectives add a minecraft.mined:minecraft.grass',
+      'scoreboard objectives add a minecraft.mined:minecraft.short_grass',
+    ],
+    ['scoreboard objectives add a used:grass', 'scoreboard objectives add a used:short_grass'],
+    ['scoreboard objectives add a dummy', 'scoreboard objectives add a dummy'],
+    [
+      'give @s stick{CanPlaceOn:["grass","#a:grass","stone"]}',
+      'give @s stick{CanPlaceOn:["short_grass","#a:grass","stone"]}',
+    ],
+  ])('identifiers in `%s`', (command, expected) => {
+    const change = {
+      at: [reference('block'), reference('item')],
+      rename: { grass: 'short_grass' },
+    };
+    expect(result(change, command)).toBe(expected);
+  });
+
+  test('JSON with a placeholder stays JSON', () => {
+    const change = { at: type('TextObject'), update: (text: DataObject) => void delete text.color };
+    expect(result(change, '$tellraw @a {"text":$(count),"color":"Red","bold":true}')).toBe(
+      '$tellraw @a {"text":$(count),"bold":true}',
+    );
+  });
+
+  test('text components are arguments whose syntax can change', () => {
+    const change = { at: argument('component'), rewrite: (text: string) => `"${text}"` };
+    expect(result(change, 'tellraw @a 5')).toBe('tellraw @a "5"');
+  });
+
+  test('a value that a path refers to is converted from the inside to the outside', () => {
+    const changes = applyChanges([
+      { title: 'Text', at: embedded('text-component'), unwrap: (text) => `${text}1` },
+      {
+        title: 'Name',
+        at: type('EntityBase'),
+        values: { CustomName: { convert: (name) => `${name}2` } },
+      },
+    ]);
+    const migrated = migrateDatapack({
+      files: createPack({
+        [path]:
+          "data modify entity @s CustomName set value '0'\ndata merge entity @s {CustomName:'0'}",
+      }),
+      from: versions[0]!,
+      to: versions[1]!,
+      patches: PatchCollection.fromDirectories({ '1.20.2-to-1.20.3': testPatch(1, 2, changes) }),
+    });
+    expect(textOf(migrated.files, path)).toBe(
+      'data modify entity @s CustomName set value "012"\ndata merge entity @s {CustomName:"012"}',
+    );
+  });
 });
 
 describe('identifiers that became several ones', () => {

@@ -127,3 +127,11 @@ export function visitObjects(
   }
   return visit(value) ?? value;
 }
+
+/** Sorts properties like the game does, for text that is compared. Unknown ones are last. */
+export function orderProperties(object: DataObject, order: readonly string[]): DataObject {
+  const position = (key: string) => (order.includes(key) ? order.indexOf(key) : order.length);
+  return Object.fromEntries(
+    Object.entries(object).sort(([left], [right]) => position(left) - position(right)),
+  );
+}

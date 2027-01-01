@@ -1,23 +1,9 @@
 import { type DataObject, type DataValue, isObject, Literal } from '#patch-api';
 
-const COLORS = [
-  'black',
-  'dark_blue',
-  'dark_green',
-  'dark_aqua',
-  'dark_red',
-  'dark_purple',
-  'gold',
-  'gray',
-  'dark_gray',
-  'blue',
-  'green',
-  'aqua',
-  'red',
-  'light_purple',
-  'yellow',
-  'white',
-];
+const COLORS =
+  'black dark_blue dark_green dark_aqua dark_red dark_purple gold gray dark_gray blue green aqua red light_purple yellow white'.split(
+    ' ',
+  );
 const CLICK_ACTIONS = [
   'open_url',
   'run_command',
@@ -26,38 +12,24 @@ const CLICK_ACTIONS = [
   'copy_to_clipboard',
 ];
 const HOVER_ACTIONS = ['show_text', 'show_item', 'show_entity'];
-const TEXT_PROPERTIES = [
-  'text',
-  'translate',
-  'fallback',
-  'keybind',
-  'selector',
-  'nbt',
-  'block',
-  'entity',
-  'storage',
-  'insertion',
-];
-const BOOLEAN_PROPERTIES = [
-  'bold',
-  'italic',
-  'underlined',
-  'strikethrough',
-  'obfuscated',
-  'interpret',
-];
+const TEXT_PROPERTIES =
+  'text translate fallback keybind selector nbt block entity storage insertion'.split(' ');
+const BOOLEAN_PROPERTIES = 'bold italic underlined strikethrough obfuscated interpret'.split(' ');
+
+/** Corrects text that is not an object, and lists of text. Nobody sees a difference. */
+export function normalizeText(text: DataValue): DataValue {
+  if (Array.isArray(text)) return text.length === 0 ? '' : text.map(normalizeText);
+  return isObject(text) ? text : toText(text);
+}
 
 /**
  * Corrects mistakes in a text component that the game used to tolerate. The result looks the same
  * as before: numbers become text, and invalid styles, which had no effect, are removed.
  */
-export function normalizeComponent(component: DataValue): DataValue {
-  if (isMacro(component)) return component;
-  if (Array.isArray(component)) {
-    return component.length === 0 ? '' : component.map(normalizeComponent);
+export function normalizeComponent(component: DataObject): void {
+  if (component.translate === 'block.minecraft.grass') {
+    component.translate = 'block.minecraft.short_grass';
   }
-  if (!isObject(component)) return toText(component);
-
   for (const property of TEXT_PROPERTIES) {
     const value = component[property];
     if (value !== undefined) component[property] = toText(value);
@@ -75,13 +47,12 @@ export function normalizeComponent(component: DataValue): DataValue {
   if (isObject(component.clickEvent)) normalizeClickEvent(component, component.clickEvent);
   if (isObject(component.hoverEvent)) normalizeHoverEvent(component, component.hoverEvent);
 
-  if (Array.isArray(component.extra)) component.extra = component.extra.map(normalizeComponent);
-  if (component.separator !== undefined) {
-    component.separator = normalizeComponent(component.separator);
-  }
+  if (component.extra !== undefined) component.extra = normalizeText(component.extra);
+  if (component.separator !== undefined) component.separator = normalizeText(component.separator);
   if (Array.isArray(component.with)) {
+    // Numbers are allowed here.
     component.with = component.with.map((argument) =>
-      isObject(argument) || Array.isArray(argument) ? normalizeComponent(argument) : argument,
+      Array.isArray(argument) ? normalizeText(argument) : argument,
     );
   }
   if (isObject(component.score)) {
@@ -89,7 +60,6 @@ export function normalizeComponent(component: DataValue): DataValue {
       if (value !== undefined) component.score[key] = toText(value);
     }
   }
-  return component;
 }
 
 function normalizeClickEvent(component: DataObject, event: DataObject): void {
@@ -108,12 +78,12 @@ function normalizeHoverEvent(component: DataObject, event: DataObject): void {
   if (event.action === 'show_text') {
     for (const property of ['contents', 'value']) {
       const text = event[property];
-      if (text !== undefined) event[property] = normalizeComponent(text);
+      if (text !== undefined) event[property] = normalizeText(text);
     }
   }
   const { contents } = event;
   if (event.action === 'show_entity' && isObject(contents) && contents.name !== undefined) {
-    contents.name = normalizeComponent(contents.name);
+    contents.name = normalizeText(contents.name);
   }
 }
 

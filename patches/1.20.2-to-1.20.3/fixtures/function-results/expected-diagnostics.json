@@ -2,14 +2,8 @@
   {
     "severity": "unsupported",
     "file": "data/results/functions/main.mcfunction",
-    "line": 1,
-    "message": "`results:silent` returns a value"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/results/functions/main.mcfunction",
-    "line": 2,
-    "message": "`#results:all` returns a value"
+    "line": 13,
+    "message": "Functions only have a result if they use `return`. Before, the result of the last command in `#results:two` was stored here. Add `return run` in front of this command."
   },
   {
     "severity": "warning",

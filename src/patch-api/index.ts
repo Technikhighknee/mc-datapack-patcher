@@ -2,7 +2,7 @@
  * The public API for version patches. Patches import from `#patch-api` and nothing else.
  * See docs/patch-api.md.
  */
-export { Command } from '../formats/command.ts';
+export { Command, parseCommandLine, renderCommandLine } from '../formats/command.ts';
 export {
   asIntegerList,
   asNumber,
@@ -12,10 +12,12 @@ export {
   isObject,
   isTrue,
   Literal,
+  orderProperties,
   renameKey,
   replaceProperties,
   visitObjects,
 } from '../formats/data.ts';
+export { mapFunctionCommands } from '../formats/function-file.ts';
 export {
   applyChanges,
   argument,

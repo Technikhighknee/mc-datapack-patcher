@@ -279,6 +279,7 @@ export function applyChanges(changes: readonly Change[]): Operation {
             report.warning(
               `"${text}" may refer to the ${describeRegistry(registry)} that is now called "${successor}". Check how the datapack uses this text.`,
             );
+            return;
           }
         },
         successors(registry, id) {

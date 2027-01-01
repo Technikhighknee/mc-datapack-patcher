@@ -1,1 +1,7 @@
-{ "values": ["minecraft:short_grass", "short_grass", { "id": "short_grass", "required": false }, "grass_block", "#grass:other"] }
+{
+  "values": [
+    "minecraft:short_grass",
+    "grass_block",
+    "#grass:other"
+  ]
+}

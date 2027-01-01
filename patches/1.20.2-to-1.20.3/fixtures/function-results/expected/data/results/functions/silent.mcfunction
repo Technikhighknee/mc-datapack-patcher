@@ -1,1 +1,1 @@
-say return 1
+return run say return 1

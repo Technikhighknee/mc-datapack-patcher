@@ -8,3 +8,4 @@ data get entity @e[type=trident,limit=1] Trident.tag.Damage
 execute as @e[type=tnt,nbt={Fuse:1s}] run say Fuse
 execute as @e[type=creeper] store result score @s fuse run data get entity @s Fuse
 data modify storage projectiles:data Fuse set value 5
+data merge entity @s {Fuse:5s}
