@@ -1,4 +1,11 @@
-import { type DataObject, type Reporter, withoutDefaultNamespace } from '#patch-api';
+import {
+  type DataObject,
+  type PatchContext,
+  type Reporter,
+  withoutDefaultNamespace,
+} from '#patch-api';
+import { isVanillaStructure } from './structure-ids.ts';
+import { addToStructureSet } from './structure-sets.ts';
 
 /** Structure types whose surroundings were adapted to the terrain. */
 const ADAPTS_NOISE = ['nether_fossil', 'pillager_outpost', 'stronghold', 'village'];
@@ -39,16 +46,22 @@ const SPAWN_OVERRIDES: Record<string, () => DataObject> = {
 export function convertConfiguredStructure(
   structure: DataObject,
   id: string,
+  context: PatchContext,
   report: Reporter,
 ): void {
   const type = typeof structure.type === 'string' ? withoutDefaultNamespace(structure.type) : '';
-  if (id.startsWith('minecraft:')) {
-    const name = withoutDefaultNamespace(id);
+  const name = withoutDefaultNamespace(id);
+  const tag = id.replace(':', ':has_structure/');
+  if (isVanillaStructure(name)) {
     structure.biomes = `#minecraft:has_structure/${BIOME_TAGS[name] ?? name}`;
+  } else if (context.resources('tags/worldgen/biome').some((file) => file.id === tag)) {
+    // The patch to 1.18 writes this tag if biomes contained the structure.
+    structure.biomes = `#${tag}`;
+    addToStructureSet(context, type, id);
   } else {
     structure.biomes = [];
     report.warning(
-      'Custom configured structures never generated naturally before. To change that, list the `biomes` and add the structure to a structure set.',
+      'No biome contains this structure, so it does not generate naturally, as before. To change that, list the `biomes` and add the structure to a structure set.',
     );
   }
   if (ADAPTS_NOISE.includes(type)) structure.adapt_noise = true;

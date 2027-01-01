@@ -113,6 +113,9 @@ function gradient(fromY: number, toY: number, fromValue: number, toValue: number
   };
 }
 
+/** The game did not limit the height of cells to this number of blocks before. */
+export const MAX_SMEAR = 8;
+
 /** The scale was relative to cells before and is relative to blocks now. */
 function blendedNoise({ sampling, cellWidth, cellHeight }: TerrainSettings): DataObject {
   return {
@@ -121,7 +124,7 @@ function blendedNoise({ sampling, cellWidth, cellHeight }: TerrainSettings): Dat
     y_scale: (asNumber(sampling.y_scale) ?? 1) / cellHeight,
     xz_factor: sampling.xz_factor ?? 80,
     y_factor: sampling.y_factor ?? 160,
-    smear_scale_multiplier: cellHeight,
+    smear_scale_multiplier: Math.min(cellHeight, MAX_SMEAR),
   };
 }
 

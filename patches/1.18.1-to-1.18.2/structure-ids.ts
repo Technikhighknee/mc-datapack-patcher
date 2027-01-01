@@ -55,6 +55,10 @@ const CONFIGURED_STRUCTURES: Record<string, string[]> = {
   ],
 };
 
+export function isVanillaStructure(name: string): boolean {
+  return Object.values(CONFIGURED_STRUCTURES).some((names) => names.includes(name));
+}
+
 /** Vanilla tags that contain exactly the structures of one type. Maps need a tag. */
 const MAP_DESTINATIONS: Record<string, string> = {
   buried_treasure: 'on_treasure_maps',

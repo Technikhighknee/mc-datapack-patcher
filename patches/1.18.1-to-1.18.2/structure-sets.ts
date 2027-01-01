@@ -286,6 +286,18 @@ function overrideVanillaSets(
   }
 }
 
+/** Lets a structure of the datapack generate where others of its type do. */
+export function addToStructureSet(context: PatchContext, type: string, structure: string): void {
+  const [name, set] =
+    Object.entries(STRUCTURE_SETS).find(([, { types }]) => types.includes(type)) ?? [];
+  if (!name || !set) return;
+  const path = `data/minecraft/worldgen/structure_set/${name}.json`;
+  const existing = context.exists(path) ? context.readJson(path) : undefined;
+  const content = isObject(existing) ? existing : createStructureSet(name, set.placement);
+  const structures = Array.isArray(content.structures) ? content.structures : [];
+  context.writeJson(path, { ...content, structures: [...structures, { structure, weight: 1 }] });
+}
+
 function createStructureSet(
   name: string,
   placement: Placement,

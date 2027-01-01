@@ -2,13 +2,13 @@
   "type": "minecraft:default",
   "config": {
     "top_material": {
-      "Name": "minecraft:sand"
+      "Name": "minecraft:clay"
     },
     "under_material": {
       "Name": "minecraft:sand"
     },
     "underwater_material": {
-      "Name": "minecraft:sand"
+      "Name": "minecraft:gravel"
     }
   }
 }

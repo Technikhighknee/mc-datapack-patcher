@@ -1,0 +1,22 @@
+[
+  {
+    "severity": "info",
+    "file": "data/harbor/dimension/bay.json",
+    "message": "The terrain and the surface of biomes are now part of the noise settings. This dimension used `minecraft:overworld`, so it got noise settings of its own with its biomes."
+  },
+  {
+    "severity": "info",
+    "file": "data/harbor/worldgen/noise_settings/bay.json",
+    "message": "The property `random_density_offset` was removed, which made the terrain slightly irregular. Heights can differ by a few blocks."
+  },
+  {
+    "severity": "info",
+    "file": "data/harbor/worldgen/biome/bay.json",
+    "message": "The structures of this biome are now in biome tags with the name `has_structure/...`. Minecraft 1.18 and 1.18.1 cannot generate them differently from the vanilla biomes. Later versions can."
+  },
+  {
+    "severity": "info",
+    "file": "data/minecraft/worldgen/biome/plains.json",
+    "message": "The structures of this biome are now in biome tags with the name `has_structure/...`. Minecraft 1.18 and 1.18.1 cannot generate them differently from the vanilla biomes. Later versions can."
+  }
+]

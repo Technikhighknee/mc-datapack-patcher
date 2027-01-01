@@ -8,6 +8,8 @@ export interface NoiseFlags {
   hasNoodleCaves: boolean;
   isLargeBiomes: boolean;
   isEnd: boolean;
+  /** The directory of density functions that replace the vanilla ones, e.g. `example:hills`. */
+  ownFunctions?: string | undefined;
 }
 
 type Density = string | number | DataObject;
@@ -15,6 +17,7 @@ type Density = string | number | DataObject;
 /** Builds the noise router that the game used for these flags, taken from the vanilla noise settings. */
 export function createNoiseRouter(flags: NoiseFlags): DataObject {
   const directory = flags.isLargeBiomes ? 'overworld_large_biomes' : 'overworld';
+  const shape = flags.ownFunctions ?? `minecraft:${directory}`;
   const suffix = flags.isLargeBiomes ? '_large' : '';
   const aquifer = (density: Density) => (flags.hasAquifers ? density : 0);
   const vein = (density: Density) => (flags.hasOreVeins ? density : 0);
@@ -28,12 +31,12 @@ export function createNoiseRouter(flags: NoiseFlags): DataObject {
     vegetation: climate(shiftedNoise(`vegetation${suffix}`)),
     continents: climate(`minecraft:${directory}/continents`),
     erosion: climate(`minecraft:${directory}/erosion`),
-    depth: climate(`minecraft:${directory}/depth`),
+    depth: climate(`${shape}/depth`),
     ridges: climate('minecraft:overworld/ridges'),
     initial_density_without_jaggedness: flags.isEnd
       ? wrap('cache_2d', { type: 'minecraft:end_islands' })
-      : initialDensity(directory),
-    final_density: finalDensity(flags, directory),
+      : initialDensity(shape),
+    final_density: finalDensity(flags, shape),
     vein_toggle: vein(veinNoise('ore_veininess', 1.5)),
     vein_ridged: vein(
       combine(
@@ -50,17 +53,13 @@ export function createNoiseRouter(flags: NoiseFlags): DataObject {
   };
 }
 
-function initialDensity(directory: string): DataObject {
-  const factor = wrap('cache_2d', `minecraft:${directory}/factor`);
-  return combine(
-    'mul',
-    4,
-    wrap('quarter_negative', combine('mul', `minecraft:${directory}/depth`, factor)),
-  );
+function initialDensity(shape: string): DataObject {
+  const factor = wrap('cache_2d', `${shape}/factor`);
+  return combine('mul', 4, wrap('quarter_negative', combine('mul', `${shape}/depth`, factor)));
 }
 
-function finalDensity(flags: NoiseFlags, directory: string): DataObject {
-  const slopedCheese = `minecraft:${flags.isEnd ? 'end' : directory}/sloped_cheese`;
+function finalDensity(flags: NoiseFlags, shape: string): DataObject {
+  const slopedCheese = `${flags.isEnd ? 'minecraft:end' : shape}/sloped_cheese`;
   const terrain = flags.hasNoiseCaves ? withCaves(slopedCheese) : slopedCheese;
   const density = wrap(
     'squeeze',
@@ -128,11 +127,11 @@ function shiftedNoise(name: string): DataObject {
   };
 }
 
-function wrap(type: string, argument: DataValue): DataObject {
+export function wrap(type: string, argument: DataValue): DataObject {
   return { type: `minecraft:${type}`, argument };
 }
 
-function combine(type: string, argument1: DataValue, argument2: DataValue): DataObject {
+export function combine(type: string, argument1: DataValue, argument2: DataValue): DataObject {
   return { type: `minecraft:${type}`, argument1, argument2 };
 }
 

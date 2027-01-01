@@ -1,1 +1,7 @@
-[{ "severity": "warning", "file": "data/worldgen/worldgen/configured_structure_feature/hut.json", "message": "never generated naturally" }]
+[
+  {
+    "severity": "warning",
+    "file": "data/worldgen/worldgen/configured_structure_feature/hut.json",
+    "message": "No biome contains this structure, so it does not generate naturally, as before. To change that, list the `biomes` and add the structure to a structure set."
+  }
+]

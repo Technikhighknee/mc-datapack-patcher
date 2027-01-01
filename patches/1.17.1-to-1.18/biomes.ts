@@ -1,4 +1,5 @@
 import {
+  asNumber,
   type DataObject,
   type DataValue,
   isObject,
@@ -16,6 +17,7 @@ import {
   REPLACED_FEATURES,
   UNDECORATED_FEATURES,
 } from './vanilla-features.ts';
+import { VANILLA_SHAPES, VANILLA_SURFACES } from './vanilla-terrain.ts';
 
 const VANILLA_PLACED = new Set([...FEATURE_ORDER.flat(), ...PLACED_IN_POOLS]);
 
@@ -53,23 +55,38 @@ export function convertBiomesAndFeatures(context: PatchContext): void {
 }
 
 function removeTerrainSettings(biome: DataObject, id: string, report: Reporter): void {
-  const { depth, scale, surface_builder: surface, starts, player_spawn_friendly, ...rest } = biome;
+  const { depth, scale, surface_builder: surface, player_spawn_friendly, ...rest } = biome;
   for (const key of Object.keys(biome)) if (!(key in rest)) delete biome[key];
 
+  const isConverted = depth === undefined && scale === undefined && surface === undefined;
   if (id.startsWith('minecraft:')) {
-    report.warning(
-      'The terrain and surface of biomes are now part of the noise settings, and structures choose their biomes. `depth`, `scale`, `surface_builder` and `starts` were removed. If you changed them, change the noise settings instead.',
-    );
+    if (!isConverted && !isVanillaTerrain(id, depth, scale, surface)) {
+      report.warning(
+        `This datapack changes the terrain or the surface of a vanilla biome (\`depth\`: ${depth}, \`scale\`: ${scale}, \`surface_builder\`: ${describe(surface)}). They are now part of the noise settings, so the biome looks like the vanilla one. Change the \`surface_rule\` of the noise settings instead.`,
+      );
+    }
     return;
   }
-  report.unsupported(
-    `Biomes no longer define their terrain and surface (\`depth\`: ${depth}, \`scale\`: ${scale}, \`surface_builder\`: ${describe(surface)}). Add a \`surface_rule\` for this biome to the noise settings of your dimension.`,
-  );
-  if (Array.isArray(starts) && starts.length > 0) {
+  if (!isConverted) {
     report.unsupported(
-      `Custom biomes cannot choose their structures in 1.18: ${starts.map(describe).join(', ')}. From 1.18.2, add the biome to the biome tags \`has_structure/...\`.`,
+      `Biomes no longer define their terrain and surface (\`depth\`: ${depth}, \`scale\`: ${scale}, \`surface_builder\`: ${describe(surface)}). No dimension of this datapack uses this biome, so it is unknown where to move them. Add a \`surface_rule\` for this biome to the noise settings of the dimension that uses it.`,
     );
   }
+}
+
+function isVanillaTerrain(
+  id: string,
+  depth: DataValue | undefined,
+  scale: DataValue | undefined,
+  surface: DataValue | undefined,
+): boolean {
+  const name = withoutDefaultNamespace(id);
+  const shape = VANILLA_SHAPES.find(([, , biomes]) => biomes.includes(name));
+  const [builder = 'grass'] =
+    Object.entries(VANILLA_SURFACES).find(([, biomes]) => biomes.includes(name)) ?? [];
+  const isEqual = (value: DataValue | undefined, vanilla: number | undefined) =>
+    vanilla !== undefined && Math.abs((asNumber(value) ?? 0) - vanilla) < 1e-5;
+  return isEqual(depth, shape?.[0]) && isEqual(scale, shape?.[1]) && isSameId(surface, builder);
 }
 
 function describe(value: DataValue | undefined): string {

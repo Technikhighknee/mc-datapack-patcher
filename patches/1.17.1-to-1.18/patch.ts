@@ -12,11 +12,13 @@ import { blockDataChanges } from './block-data.ts';
 import { removeUnderwaterCarvers } from './carvers.ts';
 import { containerLootChanges } from './container-loot.ts';
 import { convertDimension } from './dimensions.ts';
+import { moveStructuresOfBiomes } from './structures.ts';
+import { convertTerrain } from './terrain.ts';
 import { triggerChanges } from './triggers.ts';
 
 export default definePatch({
   summary:
-    'Renames biomes, converts spawners, loot functions and particles, and splits configured features into configured and placed features.',
+    'Renames biomes, converts spawners, loot functions and particles, splits configured features into configured and placed features, and moves the terrain of biomes to the noise settings.',
   packFormat: { from: 7, to: 8 },
   compatibility: 'partial',
   sources: [
@@ -30,7 +32,8 @@ export default definePatch({
     },
   ],
   limitations: [
-    'Noise settings and surface builders are reported, not migrated. The terrain system was replaced completely.',
+    'Terrain no longer depends on the biome. Dimensions whose biomes have different heights get the shape of the vanilla overworld or an average height.',
+    'Minecraft 1.18 and 1.18.1 cannot generate structures in other biomes than vanilla. The patch keeps this information in biome tags, which work from 1.18.2.',
     'Several old biomes were merged. Conditions for them now also match the biome they were merged into.',
     'Structure files (`.nbt`) are not converted. The game updates spawners in them when it loads them.',
     'Converted features follow the way Mojang converted the vanilla features. Their frequency can differ slightly.',
@@ -38,6 +41,18 @@ export default definePatch({
     'The overworld is 128 blocks higher and contains additional ores. Heights in features are not adjusted.',
   ],
   operations: [
+    moveInlineContent({
+      title: 'Move inline noise settings to separate files',
+      in: 'dimension',
+      at: ['generator', 'settings'],
+      to: 'worldgen/noise_settings',
+      where: ({ noise }) => isObject(noise),
+    }),
+    customOperation(
+      'Move the terrain and the surface of biomes to the noise settings',
+      convertTerrain,
+    ),
+    customOperation('Move the structures of biomes to biome tags', moveStructuresOfBiomes),
     removeUnderwaterCarvers,
     applyChanges([
       ...blockDataChanges,
@@ -63,31 +78,6 @@ export default definePatch({
       title: 'Convert the biome sources of dimensions',
       in: 'dimension',
       update: (dimension, { report }) => convertDimension(dimension, report),
-    }),
-    updateJson({
-      title: 'Report surface builders',
-      in: 'worldgen/configured_surface_builder',
-      update: (_, { report }) =>
-        report.unsupported(
-          'Surface builders were removed. Add the blocks of this surface to the `surface_rule` of your noise settings.',
-        ),
-    }),
-    moveInlineContent({
-      title: 'Move inline noise settings to separate files',
-      in: 'dimension',
-      at: ['generator', 'settings'],
-      to: 'worldgen/noise_settings',
-      where: ({ noise }) => isObject(noise),
-    }),
-    updateJson({
-      title: 'Report noise settings',
-      in: 'worldgen/noise_settings',
-      update: (settings, { report }) => {
-        if (!isObject(settings)) return;
-        report.unsupported(
-          'The format of noise settings changed completely. Start with the vanilla noise settings of 1.18 and apply your changes to them.',
-        );
-      },
     }),
   ],
 });

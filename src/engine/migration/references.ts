@@ -42,7 +42,7 @@ export class References {
     const isTag = id.startsWith('#');
     const name = isTag ? `tags/${registry}` : registry;
     const plain = id.replace(/^[#!]/, '');
-    if (!/^(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+$/.test(plain)) return undefined;
+    if (!/^(?:[a-z0-9_.-]+:[a-z0-9_./-]*|[a-z0-9_./-]+)$/.test(plain)) return undefined;
     const full = plain.includes(':') ? plain : `minecraft:${plain}`;
     if (this.missing.has(`${name} ${full}`)) return false;
     if (this.own.has(`${name} ${full}`)) return true;
@@ -69,6 +69,11 @@ export class References {
     const path = full.slice(namespace.length + 1);
     const similar = [...new Set(names)].filter((other) => isTypingError(path, other));
     return similar.length === 1 ? `${namespace}:${similar[0]}` : undefined;
+  }
+
+  /** Whether datapacks can add entries to the registry, in contrast to items or particles. */
+  isExtensible(registry: string): boolean {
+    return this.registries.isExtensible(registry);
   }
 
   /** Whether neither the game nor the datapack uses the namespace. */

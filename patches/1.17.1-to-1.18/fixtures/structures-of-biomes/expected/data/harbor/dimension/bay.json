@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:overworld",
+  "generator": {
+    "type": "minecraft:noise",
+    "seed": 12345,
+    "settings": "harbor:bay",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "harbor:bay"
+    }
+  }
+}

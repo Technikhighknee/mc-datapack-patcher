@@ -10,6 +10,7 @@ import {
   convertDensityFunction,
   convertInitialDensity,
   dependsOnSettings,
+  MAX_SMEAR,
   readTerrainSettings,
 } from './density-functions.ts';
 import { VANILLA_FUNCTIONS } from './vanilla-functions.ts';
@@ -67,6 +68,13 @@ export function convertNoiseSettings(context: PatchContext): void {
     if (!isObject(settings) || !isObject(settings.noise)) continue;
     if (!isObject(settings.noise_router)) continue;
     const terrain = readTerrainSettings(settings.noise);
+    if (terrain.cellHeight > MAX_SMEAR) {
+      context
+        .reportAt(file.path)
+        .warning(
+          'The height of this terrain was calculated in steps that are larger than the game now allows, because `size_vertical` is larger than 2. The shape of the terrain is similar, but not the same.',
+        );
+    }
     const router = functions.specialize(settings.noise_router, file, (definition) =>
       convertDensityFunction(definition, terrain),
     ) as DataObject;

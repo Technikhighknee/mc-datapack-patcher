@@ -5,6 +5,16 @@
     "message": "`noise`: `min_y` is missing"
   },
   {
+    "severity": "warning",
+    "file": "data/unsupported_worldgen/worldgen/noise_settings/hills.json",
+    "message": "The terrain no longer depends on the biome, but on the climate. These noise settings now use the shape of the vanilla overworld with your changes to its density."
+  },
+  {
+    "severity": "warning",
+    "file": "data/unsupported_worldgen/worldgen/configured_surface_builder/sand.json",
+    "message": "Surface builders were removed, and no biome of this datapack used this one, so it was removed. If a biome of another datapack used it, add its blocks to the `surface_rule` of the noise settings."
+  },
+  {
     "severity": "unsupported",
     "file": "data/minecraft/worldgen/configured_feature/ore_coal.json",
     "message": "They use these instead: minecraft:ore_coal_upper, minecraft:ore_coal_lower"
@@ -33,15 +43,5 @@
     "severity": "warning",
     "file": "data/unsupported_worldgen/dimension/noises.json",
     "message": "`altitude`"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported_worldgen/worldgen/configured_surface_builder/sand.json",
-    "message": "Surface builders"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported_worldgen/worldgen/noise_settings/hills.json",
-    "message": "noise settings changed completely"
   }
 ]

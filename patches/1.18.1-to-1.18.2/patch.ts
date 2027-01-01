@@ -4,7 +4,6 @@ import {
   definePatch,
   isObject,
   moveInlineContent,
-  updateJson,
 } from '#patch-api';
 import { convertConfiguredStructure } from './configured-structures.ts';
 import { convertNoiseSettings, surfaceRuleChanges } from './noise-settings.ts';
@@ -54,19 +53,24 @@ export default definePatch({
       'Move structure placement from noise settings to structure sets',
       convertStructurePlacements,
     ),
-    updateJson({
-      title: 'Replace the cave flags of noise settings with a `noise_router`',
-      in: 'worldgen/noise_settings',
-      update: (settings) => {
-        if (isObject(settings)) convertNoiseSettings(settings);
-      },
+    customOperation('Replace the cave flags of noise settings with a `noise_router`', (context) => {
+      for (const { id, path } of context.resources('worldgen/noise_settings')) {
+        const settings = context.readJson(path);
+        if (!isObject(settings)) continue;
+        convertNoiseSettings(settings, id, context);
+        context.writeJson(path, settings);
+      }
     }),
-    updateJson({
-      title: 'Add `biomes`, `adapt_noise` and `spawn_overrides` to configured structures',
-      in: 'worldgen/configured_structure_feature',
-      update: (structure, { file, report }) => {
-        if (isObject(structure)) convertConfiguredStructure(structure, file.id, report);
+    customOperation(
+      'Add `biomes`, `adapt_noise` and `spawn_overrides` to configured structures',
+      (context) => {
+        for (const { id, path } of context.resources('worldgen/configured_structure_feature')) {
+          const structure = context.readJson(path);
+          if (!isObject(structure)) continue;
+          convertConfiguredStructure(structure, id, context, context.reportAt(path));
+          context.writeJson(path, structure);
+        }
       },
-    }),
+    ),
   ],
 });

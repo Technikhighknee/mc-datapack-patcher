@@ -1,8 +1,20 @@
-import { type Change, type DataObject, isObject, isTrue, type } from '#patch-api';
+import {
+  type Change,
+  type DataObject,
+  isObject,
+  isTrue,
+  type PatchContext,
+  type,
+} from '#patch-api';
 import { createNoiseRouter } from './noise-router.ts';
+import { createTerrainFunctions } from './terrain-functions.ts';
 
 /** Replaces the flags for caves and terrain variants with an explicit noise router. */
-export function convertNoiseSettings(settings: DataObject): void {
+export function convertNoiseSettings(
+  settings: DataObject,
+  id: string,
+  context: PatchContext,
+): void {
   const noise = isObject(settings.noise) ? settings.noise : {};
   settings.noise_router = createNoiseRouter({
     hasAquifers: settings.aquifers_enabled === true,
@@ -11,6 +23,7 @@ export function convertNoiseSettings(settings: DataObject): void {
     hasNoodleCaves: settings.noodle_caves_enabled === true,
     isLargeBiomes: noise.large_biomes === true,
     isEnd: noise.island_noise_override === true,
+    ownFunctions: createTerrainFunctions(context, id, noise),
   });
   delete settings.noise_caves_enabled;
   delete settings.noodle_caves_enabled;

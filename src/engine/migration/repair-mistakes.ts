@@ -1,6 +1,7 @@
 import { cloneData, type DataValue, isObject } from '../../formats/data.ts';
 import { parseJson } from '../../formats/json.ts';
 import { currentDirectoryName } from '../../minecraft/registries.ts';
+import type { TypedValue } from '../../minecraft/schema/data-schema.ts';
 import { schemaOf } from '../../minecraft/schema/official-schema.ts';
 import { compareVersions } from '../../minecraft/versions.ts';
 import { applyChanges, type } from '../../patch-api/changes/change.ts';
@@ -65,6 +66,7 @@ export function repairWorldData(context: PatchContext, step: Step): void {
 
 function removeUnreadableProperties(context: PatchContext, { from, to }: Step): void {
   const schema = schemaOf(from);
+  const references = References.of(context, from);
   for (const { path, registry } of context.resources()) {
     if (!isWorldData(registry) || !path.endsWith('.json')) continue;
     if (!schema.hasEntry('minecraft:resource', registry)) continue;
@@ -74,7 +76,10 @@ function removeUnreadableProperties(context: PatchContext, { from, to }: Step): 
     if (original === null) continue;
     let value: DataValue = original;
     const removed: string[] = [];
-    const problemsOf = (data: DataValue) => schema.check(data, type).problems;
+    const problemsOf = (data: DataValue): Problem[] => {
+      const { typed, problems } = schema.check(data, type);
+      return [...problems, ...(references ? findUnknownNames(typed, references) : [])];
+    };
     for (let problems = problemsOf(value); problems.length > 0; problems = problemsOf(value)) {
       const repaired = withoutOptional(value, problems[0]!.path, (data) => {
         return problemsOf(data).length < problems.length;
@@ -91,6 +96,32 @@ function removeUnreadableProperties(context: PatchContext, { from, to }: Step): 
         `Minecraft ${from} ignored ${removed.join(', ')}. Since ${to}, this would prevent the world from loading, so it was removed. Nothing changes in the game, but check whether the property was important to you.`,
       );
   }
+}
+
+interface Problem {
+  path: readonly (string | number)[];
+  message: string;
+}
+
+/** Finds names of things that only the game defines, such as particles and sounds. */
+function findUnknownNames(
+  { value, registry, children, isOpaque }: TypedValue,
+  references: References,
+  path: readonly (string | number)[] = [],
+): Problem[] {
+  if (isOpaque) return [];
+  const nested = [...children].flatMap(([key, child]) =>
+    findUnknownNames(child, references, [...path, key]),
+  );
+  const isUnknown =
+    registry !== undefined &&
+    typeof value === 'string' &&
+    !Object.hasOwn(DEFAULTS, registry) &&
+    !references.isExtensible(registry) &&
+    references.exists(registry, value) === false;
+  if (!isUnknown) return nested;
+  const kind = registry.replace(/^.*\//, '').replaceAll('_', ' ');
+  return [...nested, { path, message: `the ${kind} \`${value}\` does not exist` }];
 }
 
 /**

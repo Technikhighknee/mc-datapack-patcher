@@ -1,13 +1,13 @@
 [
   {
-    "severity": "unsupported",
+    "severity": "info",
     "file": "data/biomes/worldgen/biome/forest.json",
-    "message": "`surface_builder`: \"minecraft:grass\""
+    "message": "The structures of this biome are now in biome tags with the name `has_structure/...`. Minecraft 1.18 and 1.18.1 cannot generate them differently from the vanilla biomes. Later versions can."
   },
   {
     "severity": "unsupported",
     "file": "data/biomes/worldgen/biome/forest.json",
-    "message": "minecraft:village_plains"
+    "message": "`surface_builder`: \"minecraft:grass\""
   },
   {
     "severity": "warning",

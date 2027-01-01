@@ -1,5 +1,10 @@
 [
   {
+    "severity": "info",
+    "file": "data/minecraft/worldgen/biome/mountains.json",
+    "message": "The structures of this biome are now in biome tags with the name `has_structure/...`. Minecraft 1.18 and 1.18.1 cannot generate them differently from the vanilla biomes. Later versions can."
+  },
+  {
     "severity": "warning",
     "file": "data/minecraft/worldgen/biome/windswept_hills.json",
     "message": "part of the noise settings"

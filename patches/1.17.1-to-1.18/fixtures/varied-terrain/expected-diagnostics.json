@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/varied/worldgen/noise_settings/world.json",
+    "message": "The terrain no longer depends on the biome, and the biomes of this dimension had different heights. It now has their average height everywhere. Give the `terrain_shaper` values that depend on `continents` or `erosion` for more variety."
+  }
+]

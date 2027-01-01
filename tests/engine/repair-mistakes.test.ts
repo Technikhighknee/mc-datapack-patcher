@@ -63,6 +63,26 @@ describe('world data', () => {
     expect(messages.at(-1)).toContain('ignored `placement.exclusion_zone`');
   });
 
+  test('optional properties with unknown particles are removed', () => {
+    const path = 'data/a/worldgen/biome/x.json';
+    const colors = { sky_color: 0, fog_color: 0, water_color: 0, water_fog_color: 0 };
+    const particle = { probability: 0.1, options: { type: 'minecraft:spore' } };
+    const { json, messages } = migrateFiles('1.20.4', '1.20.5', {
+      [path]: {
+        has_precipitation: true,
+        temperature: 1,
+        downfall: 1,
+        effects: { ...colors, particle },
+        spawners: {},
+        spawn_costs: {},
+        carvers: {},
+        features: [],
+      },
+    });
+    expect(json(path).effects).toEqual(colors);
+    expect(messages.join()).toContain('the particle type `minecraft:spore` does not exist');
+  });
+
   test('required properties stay', () => {
     const path = 'data/a/worldgen/structure_set/x.json';
     const { json } = migrateFiles('1.20.4', '1.20.5', { [path]: structureSet({ spacing: 'x' }) });

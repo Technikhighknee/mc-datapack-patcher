@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "info",
+    "file": "data/land/dimension/cavern.json",
+    "message": "The terrain and the surface of biomes are now part of the noise settings. This dimension used `minecraft:nether`, so it got noise settings of its own with its biomes."
+  }
+]

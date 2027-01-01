@@ -1,3 +1,4 @@
+import { type DataValue, isObject } from '../../formats/data.ts';
 import { parseJson } from '../../formats/json.ts';
 import { DataSyntaxError } from '../../formats/text-scanner.ts';
 import { registriesOf } from '../../minecraft/official-registries.ts';
@@ -106,7 +107,25 @@ function checkFile(
       isFatal: !UNCHECKED_DATA.test(renderPath(path)),
     }),
   );
-  return [...structure, ...findMissingReferences(typed, references)];
+  const pattern = registry === 'recipe' ? findPatternProblem(value) : undefined;
+  const shape: Finding[] = pattern
+    ? [{ kind: 'structure', path: 'pattern', message: pattern, isFatal: true }]
+    : [];
+  return [...structure, ...shape, ...findMissingReferences(typed, references)];
+}
+
+/** What the schema cannot describe about the pattern of a shaped recipe. */
+function findPatternProblem(recipe: DataValue): string | undefined {
+  if (!isObject(recipe) || !isSameId(recipe.type, 'crafting_shaped')) return undefined;
+  const { pattern, key } = recipe;
+  if (!Array.isArray(pattern) || !isObject(key)) return undefined;
+  const rows = pattern.filter((row) => typeof row === 'string');
+  if (new Set(rows.map((row) => row.length)).size > 1) return 'all rows must have the same width';
+  const used = new Set(rows.join(''));
+  const undefinedSymbol = [...used].find((symbol) => symbol !== ' ' && !Object.hasOwn(key, symbol));
+  if (undefinedSymbol) return `\`${undefinedSymbol}\` is missing in \`key\``;
+  const unused = Object.keys(key).find((symbol) => !used.has(symbol));
+  return unused && `\`${unused}\` of \`key\` is not used`;
 }
 
 function findMissingReferences(

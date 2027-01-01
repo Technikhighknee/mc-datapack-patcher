@@ -3,6 +3,7 @@ import { migrateDatapack } from '../../src/engine/index.ts';
 
 const patches = await loadPatches();
 const PACK_FORMATS: Record<string, number | [number, number]> = {
+  '1.17.1': 7,
   '1.20.4': 26,
   '1.21.1': 48,
   '26.1.2': [101, 1],

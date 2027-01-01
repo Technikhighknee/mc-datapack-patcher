@@ -1,0 +1,20 @@
+{
+  "category": "none",
+  "precipitation": "none",
+  "temperature": 0.5,
+  "downfall": 0.5,
+  "effects": {
+    "sky_color": 0,
+    "fog_color": 0,
+    "water_color": 0,
+    "water_fog_color": 0
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [],
+  "depth": 1.0,
+  "scale": 0.5,
+  "surface_builder": "land:clay",
+  "starts": []
+}
