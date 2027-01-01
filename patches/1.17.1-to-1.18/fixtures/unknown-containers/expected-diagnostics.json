@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/unknown_containers/item_modifiers/fill.json",
+    "message": "The loot function `set_loot_table` now needs the `type` of the container, but it is not clear which item it changes. It is \"minecraft:chest\" now. The game stores the type in the item, but all containers can be placed with it."
+  }
+]

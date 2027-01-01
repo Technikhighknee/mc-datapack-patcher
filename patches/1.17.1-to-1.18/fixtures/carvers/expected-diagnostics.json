@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/carvers/worldgen/configured_carver/water.json",
+    "message": "Underwater carvers were removed, because aquifers fill ordinary caves with water. This file was removed, so caves below the sea level follow the noise settings now."
+  }
+]

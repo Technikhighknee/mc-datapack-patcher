@@ -1,8 +1,0 @@
-[
-  {
-    "severity": "unsupported",
-    "file": "data/nbt_paths/functions/main.mcfunction",
-    "line": 1,
-    "message": "use `SpawnData.entity`"
-  }
-]

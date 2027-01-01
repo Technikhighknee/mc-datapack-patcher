@@ -21,12 +21,19 @@ export function moveLocationToPlayer(criterion: DataObject): void {
   if (Object.keys(others).length === 0) return;
   // Without `location`, the game read the conditions themselves as the location.
   const location = conditions.location ?? others;
+  criterion.conditions = { player };
+  addPlayerLocation(criterion.conditions, location);
+}
+
+/** Lets the `player` of a trigger also check a location, in addition to what it checks already. */
+export function addPlayerLocation(conditions: DataObject, location: DataValue): void {
+  const { player } = conditions;
   const hasConditions = Array.isArray(player);
   if (hasConditions || (isObject(player) && player.location !== undefined)) {
     const existing = hasConditions ? player : [checkEntity(player!)];
-    criterion.conditions = { player: [...existing, checkEntity({ location })] };
+    conditions.player = [...existing, checkEntity({ location })];
   } else {
-    criterion.conditions = { player: { ...(isObject(player) ? player : {}), location } };
+    conditions.player = { ...(isObject(player) ? player : {}), location };
   }
 }
 

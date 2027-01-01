@@ -26,11 +26,6 @@
   },
   {
     "severity": "unsupported",
-    "file": "data/unsupported_worldgen/worldgen/configured_carver/water.json",
-    "message": "Underwater carvers"
-  },
-  {
-    "severity": "unsupported",
     "file": "data/unsupported_worldgen/dimension/noises.json",
     "message": "`humidity_noise`"
   },

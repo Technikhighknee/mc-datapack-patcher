@@ -1,59 +1,63 @@
 import {
-  type Command,
+  argument,
+  type Change,
   type DataObject,
   type DataValue,
+  entity,
   isObject,
-  renameKey,
-  visitObjects,
+  type,
+  withoutDefaultNamespace,
 } from '#patch-api';
 
-const MARKER = /^(?:minecraft:)?(light|barrier)$/;
+const MARKERS = ['light', 'barrier'];
 
-/** The particles `light` and `barrier` became variants of `block_marker`. */
-export function convertMarkerParticle(command: Command): void {
-  const block = MARKER.exec(command.args[0] ?? '')?.[1];
-  if (block) command.args.splice(0, 1, 'block_marker', block);
-}
+/** Empty data of a spawner has no entity in either format. */
+const isEntity = (data: DataValue | undefined): data is DataObject =>
+  isObject(data) && !('entity' in data) && Object.keys(data).length > 0;
 
-/** Converts spawners and the particles of effect clouds at any depth. */
-export function convertData(value: DataValue): DataValue {
-  return visitObjects(value, (object) => {
-    const block = typeof object.Particle === 'string' && MARKER.exec(object.Particle)?.[1];
-    if (block) object.Particle = `block_marker ${block}`;
-    convertSpawner(object);
-  });
-}
+export const blockDataChanges: Change[] = [
+  {
+    title: 'The particle `block_marker` replaces `light` and `barrier`',
+    at: argument('particle'),
+    rewrite: convertParticle,
+    mentions: MARKERS,
+  },
+  {
+    title: 'Effect clouds use the particle `block_marker` instead of `light` and `barrier`',
+    at: entity('area_effect_cloud'),
+    values: {
+      Particle: {
+        convert: (particle) =>
+          typeof particle === 'string' ? convertParticle(particle) : particle,
+      },
+    },
+  },
+  {
+    title: 'The `SpawnData` of spawners contains the entity in `entity`',
+    at: [type('Spawner'), type('SpawnerMinecart')],
+    values: {
+      SpawnData: {
+        convert: (data) => (isEntity(data) ? { entity: data } : data),
+        isStructure: true,
+        path: 'entity',
+      },
+    },
+  },
+  {
+    title: 'The `SpawnPotentials` of spawners contain `weight` and `data`',
+    at: type('SpawnPotential'),
+    update: (potential) => {
+      const { Entity: entity, Weight: weight = 1 } = potential;
+      if (entity === undefined) return;
+      delete potential.Entity;
+      delete potential.Weight;
+      Object.assign(potential, { weight, data: { entity } });
+    },
+    mentions: ['Entity', 'Weight'],
+  },
+];
 
-function convertSpawner(spawner: DataObject): void {
-  const { SpawnData: current, SpawnPotentials: potentials } = spawner;
-  // Empty data has no entity in either format.
-  if (isObject(current) && !('entity' in current) && Object.keys(current).length > 0) {
-    spawner.SpawnData = { entity: current };
-  }
-  if (!Array.isArray(potentials)) return;
-  spawner.SpawnPotentials = potentials.map((potential) => {
-    if (!isObject(potential) || potential.Entity === undefined) return potential;
-    const { Entity: entity, Weight: weight = 1, ...others } = potential;
-    return { ...others, weight, data: { entity } };
-  });
-}
-
-/** `nether_travel` now matches other triggers. */
-export function convertNetherTravel(criterion: DataObject): void {
-  const { conditions } = criterion;
-  if (!isObject(conditions)) return;
-  renameKey(conditions, 'entered', 'start_position');
-  const { exited, player } = conditions;
-  if (exited === undefined) return;
-  delete conditions.exited;
-  conditions.player = Array.isArray(player)
-    ? [
-        ...player,
-        {
-          condition: 'minecraft:entity_properties',
-          entity: 'this',
-          predicate: { location: exited },
-        },
-      ]
-    : { ...(isObject(player) ? player : {}), location: exited };
+function convertParticle(particle: string): string {
+  const name = withoutDefaultNamespace(particle);
+  return MARKERS.includes(name) ? `block_marker ${name}` : particle;
 }

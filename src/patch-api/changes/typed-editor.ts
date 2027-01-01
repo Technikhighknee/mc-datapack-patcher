@@ -1615,7 +1615,7 @@ class ChainEditor {
       case 'minecraft:objective_criteria':
         return editor.editCriterion(text, usage);
       case 'minecraft:particle':
-        return editor.editParticle(text, usage);
+        return editor.editArgument(parser, editor.editParticle(text, usage), usage);
       case 'minecraft:nbt_path': {
         const { storage } = this;
         this.replacement = undefined;
@@ -1656,7 +1656,8 @@ class ChainEditor {
         this.valueChange = isSet ? valueChange : undefined;
         const readsValue = valueChange !== undefined && !isSet && !isRemoved(command);
         if (readsValue && valueChange.path !== undefined) {
-          if (writesPath(command, index)) {
+          // The game creates missing objects on the way, but no entries of lists.
+          if (writesPath(command, index) && valueChange.path.includes('[')) {
             usage.report.warning(
               `The value of \`${path}\` is now in \`${valueChange.path}\`. This command only works if something is already there.`,
             );

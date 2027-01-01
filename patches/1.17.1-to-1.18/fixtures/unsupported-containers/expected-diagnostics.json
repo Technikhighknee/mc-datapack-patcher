@@ -1,7 +1,0 @@
-[
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported_containers/item_modifiers/fill.json",
-    "message": "`set_loot_table`"
-  }
-]

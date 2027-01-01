@@ -91,6 +91,11 @@ export interface Change {
    */
   rename?: Record<string, string>;
   /**
+   * Identifiers that were merged into other ones, which existed before, such as the biome
+   * `desert_hills` into `desert`. Files that replace the old one do not replace the other one.
+   */
+  merged?: Record<string, string>;
+  /**
    * Identifiers that became several ones. Lists get all of them, and selectors or predicates a tag.
    * Where only one is possible, `update` of the object around it has to choose, or the author.
    */
@@ -271,7 +276,7 @@ export function applyChanges(changes: readonly Change[]): Operation {
             return name !== undefined && matches(change, [types]) === 'yes' ? name : word;
           }, value),
         id(registry, id, { report, createTag }) {
-          for (const { rename, removed, define, narrowed, difference } of references.get(
+          for (const { rename, merged, removed, define, narrowed, difference } of references.get(
             registry,
           ) ?? []) {
             const name = withoutDefaultNamespace(id);
@@ -289,7 +294,7 @@ export function applyChanges(changes: readonly Change[]): Operation {
               const replacement = isSingle ? previous[0]! : createTag(tag, previous, `old_${name}`);
               return replacement.replace('#', '');
             }
-            const replacement = rename?.[name];
+            const replacement = rename?.[name] ?? merged?.[name];
             if (!replacement) continue;
             if (difference) report.warning(difference);
             return id === name ? replacement : `minecraft:${replacement}`;
@@ -308,7 +313,9 @@ export function applyChanges(changes: readonly Change[]): Operation {
             return;
           const name = withoutDefaultNamespace(text);
           for (const [registry, list] of references) {
-            const successor = list.map(({ rename }) => rename?.[name]).find(Boolean);
+            const successor = list
+              .map(({ rename, merged }) => rename?.[name] ?? merged?.[name])
+              .find(Boolean);
             if (!successor) continue;
             report.warning(
               `"${text}" may refer to the ${describeRegistry(registry)} that is now called "${successor}". Check how the datapack uses this text.`,
@@ -337,6 +344,7 @@ function namesIn(changes: readonly Change[]): RegExp | undefined {
         : [
             ...[
               change.rename,
+              change.merged,
               change.removed,
               change.values,
               change.replaced,

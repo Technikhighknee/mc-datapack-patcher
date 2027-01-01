@@ -22,8 +22,6 @@ const VANILLA_PLACED = new Set([...FEATURE_ORDER.flat(), ...PLACED_IN_POOLS]);
 /** The generation step for springs was added before the last two steps. */
 const FLUID_SPRINGS = 8;
 
-const REMOVED_CARVERS = ['underwater_canyon', 'underwater_cave'];
-
 /** Converts biomes, configured features and template pools, which refer to each other. */
 export function convertBiomesAndFeatures(context: PatchContext): void {
   const features = new FeatureConverter(context);
@@ -35,7 +33,6 @@ export function convertBiomesAndFeatures(context: PatchContext): void {
     if (!isObject(biome)) continue;
     const report = context.reportAt(file.path);
     removeTerrainSettings(biome, file.id, report);
-    convertCarvers(biome);
     if (Array.isArray(biome.features)) {
       const steps = biome.features.map((step, index) =>
         convertStep(step, `${file.id}/${index}`, features, placed, report),
@@ -45,9 +42,9 @@ export function convertBiomesAndFeatures(context: PatchContext): void {
       order.check(file.id, steps, report);
     }
     context.writeJson(file.path, biome);
-    if (Object.hasOwn(MERGED_BIOMES, file.id)) {
+    if (Object.hasOwn(MERGED_BIOMES, withoutDefaultNamespace(file.id))) {
       report.warning(
-        `Vanilla no longer uses the biome "${file.id}". Apply your changes to "${MERGED_BIOMES[file.id]}" if necessary.`,
+        `Vanilla no longer uses the biome "${file.id}". Apply your changes to "minecraft:${MERGED_BIOMES[withoutDefaultNamespace(file.id)]}" if necessary.`,
       );
     }
   }
@@ -77,16 +74,6 @@ function removeTerrainSettings(biome: DataObject, id: string, report: Reporter):
 
 function describe(value: DataValue | undefined): string {
   return typeof value === 'string' ? `"${value}"` : 'inline';
-}
-
-function convertCarvers(biome: DataObject): void {
-  if (!isObject(biome.carvers)) return;
-  // Caves below the sea level are filled by aquifers instead.
-  delete biome.carvers.liquid;
-  if (!Array.isArray(biome.carvers.air)) return;
-  biome.carvers.air = biome.carvers.air
-    .filter((carver) => !REMOVED_CARVERS.some((removed) => isSameId(carver, removed)))
-    .map((carver) => (isSameId(carver, 'ocean_cave') ? 'minecraft:cave' : carver));
 }
 
 function convertStep(

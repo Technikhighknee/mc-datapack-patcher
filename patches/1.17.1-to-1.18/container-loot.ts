@@ -1,9 +1,11 @@
 import {
+  type Change,
   type DataObject,
   type DataValue,
   isObject,
   isSameId,
-  type Reporter,
+  type,
+  type Usage,
   withoutDefaultNamespace,
 } from '#patch-api';
 
@@ -21,34 +23,47 @@ const CONTAINERS = [
   'trapped_chest',
 ];
 
-/**
- * `set_contents` and `set_loot_table` need the type of the container, which is known if they
- * belong to an item entry.
- */
-export function addContainerTypes(value: DataValue, report: Reporter, item?: string): void {
-  if (Array.isArray(value)) {
-    for (const child of value) addContainerTypes(child, report, item);
-    return;
-  }
-  if (!isObject(value)) return;
-  const isContainerFunction =
-    isSameId(value.function, 'set_contents') || isSameId(value.function, 'set_loot_table');
-  if (isContainerFunction && value.type === undefined) addType(value, item, report);
-  const current =
-    isSameId(value.type, 'item') && typeof value.name === 'string' ? value.name : item;
-  for (const child of Object.values(value)) {
-    if (child !== undefined) addContainerTypes(child, report, current);
-  }
-}
+export const containerLootChanges: Change[] = [
+  {
+    title: '`set_contents` and `set_loot_table` name the `type` of the container',
+    at: [type('SetContents'), type('SetLootTable')],
+    update: addType,
+    mentions: ['set_contents', 'set_loot_table'],
+  },
+];
 
-function addType(lootFunction: DataObject, item: string | undefined, report: Reporter): void {
-  const block = withoutDefaultNamespace(item ?? '');
-  const container = block.endsWith('_shulker_box') ? 'shulker_box' : block;
-  if (CONTAINERS.includes(container)) {
+/** The container is the item of the entry, or of the table, that the function belongs to. */
+function addType(lootFunction: DataObject, { parents, report }: Usage): void {
+  for (const { value } of parents.toReversed()) {
+    if (!isObject(value)) continue;
+    const items = [...new Set(itemsIn(value))];
+    if (items.length === 0) continue;
+    const containers = new Set(items.map(containerOf));
+    const [container] = containers;
+    if (containers.size > 1 || !container) break;
     lootFunction.type = `minecraft:${container}`;
     return;
   }
-  report.unsupported(
-    `The loot function \`${lootFunction.function}\` now needs the \`type\` of the container. Add the block entity type, for example "minecraft:chest".`,
+  lootFunction.type = 'minecraft:chest';
+  report.warning(
+    `The loot function \`${lootFunction.function}\` now needs the \`type\` of the container, but it is not clear which item it changes. It is "minecraft:chest" now. The game stores the type in the item, but all containers can be placed with it.`,
   );
+}
+
+function itemsIn(value: DataValue): string[] {
+  if (Array.isArray(value)) return value.flatMap(itemsIn);
+  if (!isObject(value)) return [];
+  // The entries of `set_contents` are what the container contains.
+  if (value.function !== undefined) return [];
+  const own = isSameId(value.type, 'item') && typeof value.name === 'string' ? [value.name] : [];
+  return [
+    ...own,
+    ...Object.values(value).flatMap((child) => (child === undefined ? [] : itemsIn(child))),
+  ];
+}
+
+function containerOf(item: string): string | undefined {
+  const block = withoutDefaultNamespace(item);
+  const container = block.endsWith('_shulker_box') ? 'shulker_box' : block;
+  return CONTAINERS.includes(container) ? container : undefined;
 }

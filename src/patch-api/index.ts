@@ -19,7 +19,12 @@ export {
 } from '../formats/data.ts';
 export { mapFunctionCommands } from '../formats/function-file.ts';
 export { stringifySnbt } from '../formats/snbt.ts';
-export { checkEntity, LOCATION_TRIGGERS, moveLocationToPlayer } from './advancements.ts';
+export {
+  addPlayerLocation,
+  checkEntity,
+  LOCATION_TRIGGERS,
+  moveLocationToPlayer,
+} from './advancements.ts';
 export {
   applyChanges,
   argument,

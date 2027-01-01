@@ -1142,3 +1142,28 @@ test('a value follows its property into a list', () => {
   const { text } = migrate(change, { [path]: command }, ['1.19.4', '1.20']);
   expect(text(path)).toBe('data modify block ~ ~ ~ lines[0] set value "a"');
 });
+
+describe('identifiers that were merged into others', () => {
+  const change = { at: reference('entity_type'), merged: { donkey: 'horse' } };
+
+  test('references change, but files for the old entry stay', () => {
+    const biomes = { at: reference('worldgen/biome'), merged: { taiga: 'plains' } };
+    const path = 'data/minecraft/worldgen/biome/taiga.json';
+    const { text } = migrate(biomes, {
+      [path]: {},
+      'data/a/function/x.mcfunction': 'locate biome taiga',
+    });
+    expect(text('data/a/function/x.mcfunction')).toBe('locate biome plains');
+    expect(text(path)).toBe('{}');
+  });
+
+  test('selectors and data change', () => {
+    expect(migrateCommand(change, 'kill @e[type=donkey]').command).toBe('kill @e[type=horse]');
+  });
+});
+
+test('particles can change their syntax', () => {
+  const rewrite = (particle: string) => particle.replace(/^flame$/, 'small_flame');
+  const change = { at: argument('particle'), rewrite, mentions: ['flame'] };
+  expect(migrateCommand(change, 'particle flame ~ ~ ~').command).toBe('particle small_flame ~ ~ ~');
+});
