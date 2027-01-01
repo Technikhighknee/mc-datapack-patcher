@@ -139,6 +139,7 @@ Use these operations for everything that is not a change of data or identifiers.
 | Change in Minecraft | Operation |
 | --- | --- |
 | A registry directory was renamed | `renameDirectories` |
+| Content can or should no longer be inline | `moveInlineContent` |
 | Single resources moved | `moveResources` |
 | A JSON property was renamed | `renameProperty` |
 | JSON objects of a certain type changed | `updateObjects` |

@@ -3,16 +3,11 @@
   "generator": {
     "type": "minecraft:noise",
     "seed": 1,
-    "settings": {
-      "sea_level": 0,
-      "noise": {
-        "min_y": 0,
-        "height": 128
-      }
-    },
+    "settings": "inline_noise_settings:custom",
     "biome_source": {
       "type": "minecraft:fixed",
       "biome": "minecraft:plains"
-    }
+    },
+    "structure_overrides": []
   }
 }

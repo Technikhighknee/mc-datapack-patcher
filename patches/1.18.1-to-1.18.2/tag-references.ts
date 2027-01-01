@@ -1,23 +1,33 @@
-import { type DataObject, isObject, isSameId } from '#patch-api';
+import { type Change, type DataValue, type } from '#patch-api';
 
-const VEGETATION_PATCHES = ['vegetation_patch', 'waterlogged_vegetation_patch'];
+const addPrefix = (tag: DataValue) =>
+  typeof tag === 'string' && !tag.startsWith('#') ? `#${tag}` : tag;
+const TAG = { convert: addPrefix };
 
-/** Adds the `#` that block tags in the configuration of these features and processors now need. */
-export function prefixBlockTags(object: DataObject): void {
-  if (isSameId(object.processor_type, 'protected_blocks')) prefixTag(object, 'value');
-  const { config } = object;
-  if (!isObject(config)) return;
-  if (isSameId(object.type, 'geode') && isObject(config.blocks)) {
-    prefixTag(config.blocks, 'cannot_replace');
-    prefixTag(config.blocks, 'invalid_blocks');
-  }
-  if (isSameId(object.type, 'root_system')) prefixTag(config, 'root_replaceable');
-  if (VEGETATION_PATCHES.some((type) => isSameId(object.type, type))) {
-    prefixTag(config, 'replaceable');
-  }
-}
-
-export function prefixTag(object: DataObject, property: string): void {
-  const tag = object[property];
-  if (typeof tag === 'string' && !tag.startsWith('#')) object[property] = `#${tag}`;
-}
+export const tagReferenceChanges: Change[] = [
+  {
+    title: 'The tags of geodes start with `#`',
+    at: type('GeodeBlockSettings'),
+    values: { cannot_replace: TAG, invalid_blocks: TAG },
+  },
+  {
+    title: 'The `root_replaceable` tag of root systems starts with `#`',
+    at: type('RootSystemConfig'),
+    values: { root_replaceable: TAG },
+  },
+  {
+    title: 'The `replaceable` tag of vegetation patches starts with `#`',
+    at: type('VegetationPatchConfig'),
+    values: { replaceable: TAG },
+  },
+  {
+    title: 'The tag of protected blocks starts with `#`',
+    at: type('ProtectedBlocks'),
+    values: { value: TAG },
+  },
+  {
+    title: 'The `infiniburn` tag of dimension types starts with `#`',
+    at: type('DimensionType'),
+    values: { infiniburn: TAG },
+  },
+];

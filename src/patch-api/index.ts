@@ -19,6 +19,7 @@ export {
 } from '../formats/data.ts';
 export { mapFunctionCommands } from '../formats/function-file.ts';
 export { stringifySnbt } from '../formats/snbt.ts';
+export { checkEntity, LOCATION_TRIGGERS, moveLocationToPlayer } from './advancements.ts';
 export {
   applyChanges,
   argument,
@@ -59,6 +60,7 @@ export { ItemComponents } from './item-components.ts';
 export { type CommandLocation, updateCommandData, updateCommands } from './operations/commands.ts';
 export { customOperation } from './operations/custom.ts';
 export { renameIdentifiers } from './operations/identifiers.ts';
+export { moveInlineContent } from './operations/inline-content.ts';
 export { updateItemComponent } from './operations/item-components.ts';
 export { renameProperty, updateJson, updateObjects } from './operations/json.ts';
 export {

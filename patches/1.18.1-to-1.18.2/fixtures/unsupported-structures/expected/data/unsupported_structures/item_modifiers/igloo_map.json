@@ -1,1 +1,0 @@
-[{ "function": "minecraft:exploration_map", "destination": "minecraft:igloo" }, { "function": "minecraft:set_name", "name": { "translate": "filled_map.igloo" } }]

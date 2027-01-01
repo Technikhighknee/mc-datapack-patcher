@@ -1,25 +1,16 @@
 import {
+  applyChanges,
   customOperation,
   definePatch,
   isObject,
-  reportObjects,
-  updateCommands,
+  moveInlineContent,
   updateJson,
-  updateObjects,
 } from '#patch-api';
 import { convertConfiguredStructure } from './configured-structures.ts';
-import { convertNoiseSettings, convertStoneDepth } from './noise-settings.ts';
-import {
-  convertExplorationMaps,
-  convertItemModifier,
-  convertLocateCommand,
-  convertLocationCheck,
-  convertLocationPredicate,
-} from './structure-ids.ts';
-import { convertStructurePlacements } from './structure-sets.ts';
-import { prefixBlockTags, prefixTag } from './tag-references.ts';
-
-const PREDICATE_REGISTRIES = ['loot_tables', 'predicates', 'item_modifiers', 'advancements'];
+import { convertNoiseSettings, surfaceRuleChanges } from './noise-settings.ts';
+import { locateCommands, locationChanges, mapChanges, triggerChanges } from './structure-ids.ts';
+import { convertStructurePlacements, superflatChanges } from './structure-sets.ts';
+import { tagReferenceChanges } from './tag-references.ts';
 
 export default definePatch({
   summary:
@@ -37,65 +28,32 @@ export default definePatch({
     },
   ],
   limitations: [
-    'Dimensions with inline noise settings are reported, not migrated.',
     'Structure sets apply to all dimensions. Placements in custom noise settings that differ from vanilla are reported, not migrated.',
     'The noise router reproduces the vanilla terrain of the enabled flags. The generated terrain was not compared block by block.',
     'Maps of `exploration_map` are also named when no structure was found. Random conditions of the function are evaluated separately for the name.',
   ],
   operations: [
-    updateCommands({
-      title: 'Replace structure types in `/locate` with configured structures or tags',
-      commands: 'locate',
-      update: convertLocateCommand,
+    locateCommands,
+    // Only files can be converted together with the structure sets that replace their placements.
+    moveInlineContent({
+      title: 'Move inline noise settings to separate files',
+      in: 'dimension',
+      at: ['generator', 'settings'],
+      to: 'worldgen/noise_settings',
+      where: ({ noise }) => isObject(noise),
     }),
-    updateObjects({
-      title: 'Split location checks for structure types with several configured structures',
-      in: PREDICATE_REGISTRIES,
-      where: { condition: 'minecraft:location_check' },
-      update: convertLocationCheck,
-    }),
-    updateObjects({
-      title: 'Replace structure types in location predicates with configured structures',
-      in: PREDICATE_REGISTRIES,
-      update: (location, { report }) => convertLocationPredicate(location, report),
-    }),
-    updateJson({
-      title: 'Convert the `destination` of `exploration_map` and set the map name explicitly',
-      in: 'loot_tables',
-      update: (json, { report }) => convertExplorationMaps(json, report),
-    }),
-    updateJson({
-      title: 'Convert `exploration_map` in item modifiers',
-      in: 'item_modifiers',
-      update: (json, { report }) => convertItemModifier(json, report),
-    }),
-
-    updateObjects({
-      title: 'Prefix block tags in configured features and processors with `#`',
-      in: [
-        'worldgen/configured_feature',
-        'worldgen/placed_feature',
-        'worldgen/processor_list',
-        'worldgen/template_pool',
-        'worldgen/biome',
-      ],
-      update: prefixBlockTags,
-    }),
-    updateObjects({
-      title: 'Prefix the `infiniburn` tag of dimension types with `#`',
-      in: ['dimension_type', 'dimension'],
-      update: (object) => prefixTag(object, 'infiniburn'),
-    }),
+    applyChanges(triggerChanges),
+    applyChanges([
+      ...locationChanges,
+      ...mapChanges,
+      ...tagReferenceChanges,
+      ...surfaceRuleChanges,
+      ...superflatChanges,
+    ]),
     customOperation(
       'Move structure placement from noise settings to structure sets',
       convertStructurePlacements,
     ),
-    updateObjects({
-      title: 'Replace `add_surface_secondary_depth` in surface rules with a range',
-      in: ['worldgen/noise_settings', 'dimension'],
-      where: { type: 'minecraft:stone_depth' },
-      update: convertStoneDepth,
-    }),
     updateJson({
       title: 'Replace the cave flags of noise settings with a `noise_router`',
       in: 'worldgen/noise_settings',
@@ -109,12 +67,6 @@ export default definePatch({
       update: (structure, { file, report }) => {
         if (isObject(structure)) convertConfiguredStructure(structure, file.id, report);
       },
-    }),
-    reportObjects({
-      in: 'dimension',
-      where: ({ settings }) => isObject(settings) && isObject(settings.noise),
-      message:
-        'Inline noise settings are not migrated. Move `settings` to a file in `worldgen/noise_settings`, use its identifier instead, and migrate the datapack again.',
     }),
   ],
 });

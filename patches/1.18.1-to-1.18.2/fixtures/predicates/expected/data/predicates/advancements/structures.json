@@ -1,0 +1,225 @@
+{
+  "criteria": {
+    "visit": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:alternative",
+            "terms": [
+              {
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "location": {
+                    "feature": "minecraft:shipwreck"
+                  }
+                }
+              },
+              {
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "location": {
+                    "feature": "minecraft:shipwreck_beached"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "sleep": {
+      "trigger": "slept_in_bed",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:alternative",
+            "terms": [
+              {
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "flags": {
+                    "is_on_fire": false
+                  },
+                  "location": {
+                    "feature": "minecraft:village_plains"
+                  }
+                }
+              },
+              {
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "flags": {
+                    "is_on_fire": false
+                  },
+                  "location": {
+                    "feature": "minecraft:village_desert"
+                  }
+                }
+              },
+              {
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "flags": {
+                    "is_on_fire": false
+                  },
+                  "location": {
+                    "feature": "minecraft:village_savanna"
+                  }
+                }
+              },
+              {
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "flags": {
+                    "is_on_fire": false
+                  },
+                  "location": {
+                    "feature": "minecraft:village_snowy"
+                  }
+                }
+              },
+              {
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "flags": {
+                    "is_on_fire": false
+                  },
+                  "location": {
+                    "feature": "minecraft:village_taiga"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:alternative",
+            "terms": [
+              {
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "type": "minecraft:zombie",
+                  "location": {
+                    "feature": "minecraft:village_plains"
+                  }
+                }
+              },
+              {
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "type": "minecraft:zombie",
+                  "location": {
+                    "feature": "minecraft:village_desert"
+                  }
+                }
+              },
+              {
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "type": "minecraft:zombie",
+                  "location": {
+                    "feature": "minecraft:village_savanna"
+                  }
+                }
+              },
+              {
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "type": "minecraft:zombie",
+                  "location": {
+                    "feature": "minecraft:village_snowy"
+                  }
+                }
+              },
+              {
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "type": "minecraft:zombie",
+                  "location": {
+                    "feature": "minecraft:village_taiga"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "place": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "block": "minecraft:torch",
+        "location": {
+          "feature": "minecraft:mineshaft"
+        }
+      }
+    },
+    "place_2": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "block": "minecraft:torch",
+        "location": {
+          "feature": "minecraft:mineshaft_mesa"
+        }
+      }
+    },
+    "hurt": {
+      "trigger": "minecraft:entity_hurt_player",
+      "conditions": {
+        "damage": {
+          "source_entity": {
+            "location": {
+              "feature": "minecraft:ocean_ruin_cold"
+            }
+          }
+        }
+      }
+    },
+    "hurt_2": {
+      "trigger": "minecraft:entity_hurt_player",
+      "conditions": {
+        "damage": {
+          "source_entity": {
+            "location": {
+              "feature": "minecraft:ocean_ruin_warm"
+            }
+          }
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "visit",
+      "place",
+      "place_2"
+    ],
+    [
+      "sleep"
+    ],
+    [
+      "kill",
+      "hurt",
+      "hurt_2"
+    ]
+  ]
+}

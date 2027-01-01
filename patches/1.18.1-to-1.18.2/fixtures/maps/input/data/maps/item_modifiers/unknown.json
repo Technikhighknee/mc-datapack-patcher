@@ -1,0 +1,4 @@
+{
+  "function": "minecraft:exploration_map",
+  "destination": "minecraft:on_treasure_maps"
+}

@@ -1,10 +1,12 @@
 import {
   asNumber,
+  type Change,
   type DataObject,
   isObject,
   isSameId,
   type PatchContext,
   type Reporter,
+  type,
   withNamespace,
 } from '#patch-api';
 
@@ -21,6 +23,8 @@ interface StructureSet {
   extra?: DataObject;
   /** Configured structures and their weights. */
   structures: Record<string, number>;
+  /** Which of them only generate in the nether, if the others generate elsewhere. */
+  inNether?: string[];
 }
 
 /** The vanilla structure sets, which contain what was configured in the noise settings before. */
@@ -107,6 +111,7 @@ const STRUCTURE_SETS: Record<string, StructureSet> = {
       ruined_portal_ocean: 1,
       ruined_portal_nether: 1,
     },
+    inNether: ['ruined_portal_nether'],
   },
   shipwrecks: {
     types: ['shipwreck'],
@@ -163,6 +168,7 @@ type Placement = number[] | null;
  * dimensions. A dimension can only choose which sets it uses.
  */
 export function convertStructurePlacements(context: PatchContext): void {
+  const sets = new Map<string, string>();
   for (const file of context.resources('worldgen/noise_settings')) {
     const settings = context.readJson(file.path);
     if (!isObject(settings) || !isObject(settings.structures)) continue;
@@ -174,18 +180,42 @@ export function convertStructurePlacements(context: PatchContext): void {
     const dimension = DIMENSIONS[file.id];
     if (dimension) {
       const root = file.path.slice(0, file.path.indexOf('worldgen/noise_settings'));
-      overrideVanillaSets(context, root, dimension, placements, report);
+      overrideVanillaSets(context, root, dimension, placements, sets, report);
     } else {
       selectSetsInDimensions(context, file.id, placements);
-      for (const [name, placement] of placements) {
-        if (placement && !isDefault(name, placement)) {
-          report.unsupported(
-            `The placement of \`${name}\` (${describe(name, placement)}) can no longer be set in noise settings. Create a structure set in \`worldgen/structure_set\` and add it to \`structure_overrides\` of the dimension generator.`,
-          );
-        }
-      }
+      reportCustomPlacements(placements, report);
     }
   }
+}
+
+/** Superflat worlds listed the structures as well. */
+export const superflatChanges: Change[] = [
+  {
+    title: 'Superflat worlds select structure sets',
+    at: type('FlatGeneratorSettings'),
+    update: (settings, { report }) => {
+      if (!isObject(settings.structures)) return;
+      const placements = readPlacements(settings.structures);
+      delete settings.structures;
+      settings.structure_overrides = enabledSets(placements);
+      reportCustomPlacements(placements, report);
+    },
+    mentions: ['structures'],
+  },
+];
+
+function reportCustomPlacements(placements: Map<string, Placement>, report: Reporter): void {
+  for (const [name, placement] of placements) {
+    if (placement && !isDefault(name, placement)) {
+      report.unsupported(
+        `The placement of \`${name}\` (${describe(name, placement)}) can no longer differ between dimensions. Create a structure set in \`worldgen/structure_set\` and add it to \`structure_overrides\` of the dimension generator.`,
+      );
+    }
+  }
+}
+
+function enabledSets(placements: Map<string, Placement>): string[] {
+  return [...placements].flatMap(([name, placement]) => (placement ? [withNamespace(name)] : []));
 }
 
 function readPlacements(structures: DataObject): Map<string, Placement> {
@@ -213,11 +243,13 @@ function readNumbers(value: unknown, keys: string[]): Placement {
   return isObject(value) ? keys.map((key) => asNumber(value[key]) ?? 0) : null;
 }
 
+/** Writes the structure sets for the placements of a vanilla dimension that the datapack changed. */
 function overrideVanillaSets(
   context: PatchContext,
   root: string,
   dimension: Dimension,
   placements: Map<string, Placement>,
+  sets: Map<string, string>,
   report: Reporter,
 ): void {
   for (const [name, placement] of placements) {
@@ -225,27 +257,40 @@ function overrideVanillaSets(
     const dimensions = set?.dimensions ?? ['overworld'];
     if (!dimensions.includes(dimension) || isDefault(name, placement)) continue;
     if (dimension === 'the_nether' && String(placement) === String(NETHER_RUINED_PORTALS)) continue;
-    if (dimensions.length > 1) {
-      report.unsupported(
-        `The placement of \`${name}\` (${describe(name, placement)}) now applies to several dimensions. Override \`data/minecraft/worldgen/structure_set/${name}.json\` if you want to change all of them.`,
-      );
-      continue;
-    }
-    const path = `${root}worldgen/structure_set/${name}.json`;
-    const structureSet = createStructureSet(name, placement);
-    if (context.exists(path)) {
-      if (JSON.stringify(context.readJson(path)) !== JSON.stringify(structureSet)) {
+    const write = (path: string, structureSet: DataObject, isChanged: boolean) => {
+      const content = JSON.stringify(structureSet);
+      const previous = sets.get(path);
+      if (isChanged && previous !== undefined && previous !== content) {
         report.unsupported(
           `Several noise settings place \`${name}\` differently, but only one placement is possible now. Check \`${path}\`.`,
         );
       }
+      if (isChanged) sets.set(path, content);
+      if (!isChanged || previous === undefined) {
+        if (isChanged || !context.exists(path)) context.writeJson(path, structureSet);
+      }
+    };
+    const path = `${root}worldgen/structure_set/${name}.json`;
+    if (!set?.inNether) {
+      write(path, createStructureSet(name, placement), true);
       continue;
     }
-    context.writeJson(path, structureSet);
+    // Sets apply to all dimensions, but these structures only generate in biomes of their own.
+    const isNether = dimension === 'the_nether';
+    const { inNether } = set;
+    const others = Object.keys(set.structures).filter((structure) => !inNether.includes(structure));
+    const netherPath = `${root}worldgen/structure_set/${name}_nether.json`;
+    const other = set.placement;
+    write(path, createStructureSet(name, isNether ? other : placement, others), !isNether);
+    write(netherPath, createStructureSet(name, isNether ? placement : other, inNether), isNether);
   }
 }
 
-function createStructureSet(name: string, placement: Placement): DataObject {
+function createStructureSet(
+  name: string,
+  placement: Placement,
+  members = Object.keys(STRUCTURE_SETS[name]?.structures ?? {}),
+): DataObject {
   const set = STRUCTURE_SETS[name];
   if (!set) {
     const [distance, spread, count] = placement ?? DEFAULT_STRONGHOLDS;
@@ -257,9 +302,9 @@ function createStructureSet(name: string, placement: Placement): DataObject {
   const [spacing, separation, salt] = placement ?? set.placement;
   return {
     structures: placement
-      ? Object.entries(set.structures).map(([structure, weight]) => ({
+      ? members.map((structure) => ({
           structure: `minecraft:${structure}`,
-          weight,
+          weight: set.structures[structure],
         }))
       : [],
     placement: { type: 'minecraft:random_spread', spacing, separation, salt, ...set.extra },
@@ -273,12 +318,11 @@ function selectSetsInDimensions(
   placements: Map<string, Placement>,
 ): void {
   if (![...placements.values()].includes(null)) return;
-  const enabled = [...placements].filter(([, placement]) => placement !== null);
   for (const file of context.resources('dimension')) {
     const dimension = context.readJson(file.path);
     const generator = isObject(dimension) ? dimension.generator : undefined;
     if (!isObject(generator) || !isSameId(generator.settings, settings)) continue;
-    generator.structure_overrides = enabled.map(([name]) => withNamespace(name));
+    generator.structure_overrides = enabledSets(placements);
     context.writeJson(file.path, dimension!);
   }
 }

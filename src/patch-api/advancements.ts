@@ -1,0 +1,36 @@
+import { type DataObject, type DataValue, isObject } from '../formats/data.ts';
+import { withoutDefaultNamespace } from './identifiers.ts';
+
+/** Triggers with a location of the player, which was no part of the player predicate until 1.19. */
+export const LOCATION_TRIGGERS = [
+  'location',
+  'slept_in_bed',
+  'hero_of_the_village',
+  'voluntary_exile',
+];
+
+/**
+ * Moves the location of {@link LOCATION_TRIGGERS} to the `player` predicate. It means the same in
+ * all versions since 1.16, but predicates of players can have more than one condition.
+ */
+export function moveLocationToPlayer(criterion: DataObject): void {
+  const { trigger, conditions } = criterion;
+  if (typeof trigger !== 'string' || !isObject(conditions)) return;
+  if (!LOCATION_TRIGGERS.includes(withoutDefaultNamespace(trigger))) return;
+  const { player, ...others } = conditions;
+  if (Object.keys(others).length === 0) return;
+  // Without `location`, the game read the conditions themselves as the location.
+  const location = conditions.location ?? others;
+  const hasConditions = Array.isArray(player);
+  if (hasConditions || (isObject(player) && player.location !== undefined)) {
+    const existing = hasConditions ? player : [checkEntity(player!)];
+    criterion.conditions = { player: [...existing, checkEntity({ location })] };
+  } else {
+    criterion.conditions = { player: { ...(isObject(player) ? player : {}), location } };
+  }
+}
+
+/** The condition of a loot table or predicate that is equal to an entity predicate. */
+export function checkEntity(predicate: DataValue): DataObject {
+  return { condition: 'minecraft:entity_properties', entity: 'this', predicate };
+}

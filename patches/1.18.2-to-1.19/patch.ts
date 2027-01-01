@@ -8,7 +8,7 @@ import {
 } from '#patch-api';
 import { replaceBiomeCategories } from './biomes.ts';
 import { commandChanges } from './commands.ts';
-import { dimensionChanges, extractInlineContent } from './dimensions.ts';
+import { dimensionChanges, extractDimensionTypes, extractNoiseSettings } from './dimensions.ts';
 import { entityDataChanges } from './entity-data.ts';
 import { addDiskPlacements, featureChanges } from './features.ts';
 import { convertNoiseSettings } from './noise-settings.ts';
@@ -39,7 +39,8 @@ export default definePatch({
   ],
   operations: [
     ...commandChanges,
-    extractInlineContent,
+    extractDimensionTypes,
+    extractNoiseSettings,
     addDiskPlacements,
     customOperation('Move the probability of structures to structure sets', convertStructureSets),
     applyChanges(triggerChanges),

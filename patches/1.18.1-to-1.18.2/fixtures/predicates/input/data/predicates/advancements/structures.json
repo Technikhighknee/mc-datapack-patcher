@@ -1,0 +1,68 @@
+{
+  "criteria": {
+    "visit": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "feature": "shipwreck"
+      }
+    },
+    "sleep": {
+      "trigger": "slept_in_bed",
+      "conditions": {
+        "player": {
+          "flags": {
+            "is_on_fire": false
+          }
+        },
+        "location": {
+          "feature": "minecraft:village"
+        }
+      }
+    },
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "minecraft:zombie",
+          "location": {
+            "feature": "minecraft:village"
+          }
+        }
+      }
+    },
+    "place": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "block": "minecraft:torch",
+        "location": {
+          "feature": "minecraft:mineshaft"
+        }
+      }
+    },
+    "hurt": {
+      "trigger": "minecraft:entity_hurt_player",
+      "conditions": {
+        "damage": {
+          "source_entity": {
+            "location": {
+              "feature": "ocean_ruin"
+            }
+          }
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "visit",
+      "place"
+    ],
+    [
+      "sleep"
+    ],
+    [
+      "kill",
+      "hurt"
+    ]
+  ]
+}

@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/maps/item_modifiers/unknown.json",
+    "message": "Minecraft 1.18.1 probably already has problems with this file: `destination`: `minecraft:on_treasure_maps` is not one of the allowed values."
+  }
+]

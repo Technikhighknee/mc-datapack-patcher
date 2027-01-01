@@ -1,11 +1,10 @@
 import {
   type Change,
   type DataObject,
-  type DataValue,
-  isObject,
+  LOCATION_TRIGGERS,
+  moveLocationToPlayer,
   type Reporter,
   type,
-  withoutDefaultNamespace,
 } from '#patch-api';
 
 /** Properties of entity predicates that became variants of `type_specific`. */
@@ -16,15 +15,12 @@ const TYPE_SPECIFIC: Record<string, string> = {
   catType: 'cat',
 };
 
-/** Triggers whose location is now part of the player predicate. */
-const LOCATION_TRIGGERS = ['location', 'slept_in_bed', 'hero_of_the_village', 'voluntary_exile'];
-
 /** The result is also valid in 1.18.2, so this can run before all other changes. */
 export const triggerChanges: Change[] = [
   {
     title: 'The `location` of player triggers is part of the player predicate',
     at: type('AdvancementCriterion'),
-    update: convertTriggerLocation,
+    update: moveLocationToPlayer,
     mentions: LOCATION_TRIGGERS,
   },
 ];
@@ -68,26 +64,4 @@ function catVariant(texture: string, report: Reporter): string {
     `The cat texture "${texture}" is not a vanilla variant. Replace it with the name of a cat variant.`,
   );
   return texture;
-}
-
-/** Moves the `location` of some triggers to the player predicate, which was equivalent. */
-function convertTriggerLocation(criterion: DataObject): void {
-  const { trigger, conditions } = criterion;
-  if (typeof trigger !== 'string' || !isObject(conditions)) return;
-  if (!LOCATION_TRIGGERS.includes(withoutDefaultNamespace(trigger))) return;
-  // Without `location`, the game read the conditions themselves as the location.
-  const { player, ...others } = conditions;
-  const location = conditions.location ?? others;
-  if (Object.keys(others).length === 0) return;
-  const hasConditions = Array.isArray(player);
-  if (hasConditions || (isObject(player) && player.location !== undefined)) {
-    const existing = hasConditions ? player : [checkPlayer(player!)];
-    criterion.conditions = { player: [...existing, checkPlayer({ location })] };
-  } else {
-    criterion.conditions = { player: { ...(isObject(player) ? player : {}), location } };
-  }
-}
-
-function checkPlayer(predicate: DataValue): DataObject {
-  return { condition: 'minecraft:entity_properties', entity: 'this', predicate };
 }

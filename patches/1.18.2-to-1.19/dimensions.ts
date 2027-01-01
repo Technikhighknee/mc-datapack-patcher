@@ -1,13 +1,4 @@
-import {
-  type Change,
-  customOperation,
-  type DataObject,
-  type DataValue,
-  isObject,
-  type PatchContext,
-  type ResourceFile,
-  type,
-} from '#patch-api';
+import { type Change, isObject, moveInlineContent, type } from '#patch-api';
 
 export const dimensionChanges: Change[] = [
   {
@@ -36,44 +27,19 @@ export const dimensionChanges: Change[] = [
   },
 ];
 
-/**
- * Dimensions can no longer contain their type. Noise settings still can be inline, but as files
- * they can get their own copies of density functions. Must run before both are converted.
- */
-export const extractInlineContent = customOperation(
-  'Move inline dimension types and noise settings to separate files',
-  (context) => {
-    for (const file of context.resources('dimension')) {
-      const dimension = context.readJson(file.path);
-      if (!isObject(dimension)) continue;
-      const { type: dimensionType, generator } = dimension;
-      if (isObject(dimensionType)) {
-        dimension.type = extract(context, file, 'dimension_type', dimensionType);
-      }
-      if (isObject(generator) && isNoiseSettings(generator.settings)) {
-        generator.settings = extract(context, file, 'worldgen/noise_settings', generator.settings);
-      }
-      context.writeJson(file.path, dimension);
-    }
-  },
-);
+/** Dimensions can no longer contain their type. */
+export const extractDimensionTypes = moveInlineContent({
+  title: 'Move inline dimension types to separate files',
+  in: 'dimension',
+  at: ['type'],
+  to: 'dimension_type',
+});
 
-function isNoiseSettings(settings: DataValue | undefined): settings is DataObject {
-  return isObject(settings) && isObject(settings.noise);
-}
-
-/** Writes the content to a file that is named after the dimension, and returns its identifier. */
-function extract(
-  context: PatchContext,
-  { id, path }: ResourceFile,
-  directory: string,
-  content: DataObject,
-): string {
-  const base = path
-    .replace(/(^|\/)(data\/[^/]+)\/dimension\//, `$1$2/${directory}/`)
-    .replace(/\.json$/, '');
-  let suffix = '';
-  while (context.exists(`${base}${suffix}.json`)) suffix += '_inline';
-  context.writeJson(`${base}${suffix}.json`, content);
-  return id + suffix;
-}
+/** Dimensions can still contain noise settings, but only files get their own density functions. */
+export const extractNoiseSettings = moveInlineContent({
+  title: 'Move inline noise settings to separate files',
+  in: 'dimension',
+  at: ['generator', 'settings'],
+  to: 'worldgen/noise_settings',
+  where: ({ noise }) => isObject(noise),
+});
