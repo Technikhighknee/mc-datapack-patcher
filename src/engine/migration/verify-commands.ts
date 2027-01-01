@@ -43,8 +43,11 @@ export function reportInvalidSourceCommands(
 /**
  * Checks the result of a patch with the official grammar of its target version. A command that
  * was valid before and is invalid now proves that the patch missed something.
+ *
+ * The game does not load a function at all if it rejects one of its commands. Such a command
+ * becomes a comment, so the others still run and the author finds the original.
  */
-export function reportCommandsThatBecameInvalid(
+export function disableCommandsThatBecameInvalid(
   workspace: Workspace,
   diagnostics: DiagnosticLog,
   options: {
@@ -54,21 +57,28 @@ export function reportCommandsThatBecameInvalid(
   },
 ): void {
   const { version, grammar, invalidBefore } = options;
-  forEachVerifiedCommand(workspace, ({ body, position, location, origin }) => {
+  forEachVerifiedCommand(workspace, ({ line, body, position, location, origin }) => {
     if (invalidBefore.has(position) || invalidBefore.has(body)) return;
     const error = grammar?.findError(body);
     if (!error) return;
     const isReported = [location.file.path, origin].some((path) =>
       diagnostics.hasUnsupportedAt(path, location.line),
     );
-    if (isReported) return;
-    location.report.unsupported(
-      `Minecraft ${version} rejects this command: \`${quote(body, error.position)}\`. The patch does not cover it yet.`,
+    const isDisabled = location.line !== undefined && !location.isNested;
+    if (isReported && !isDisabled) return;
+    const consequence = isDisabled
+      ? 'It is a comment now, because the game would not load the rest of the function.'
+      : 'The patch does not cover it yet.';
+    location.report[isReported ? 'warning' : 'unsupported'](
+      `Minecraft ${version} rejects this command: \`${quote(body, error.position)}\`. ${consequence}`,
     );
+    return isDisabled ? `# ${line.trimStart()}` : undefined;
   });
 }
 
 interface VerifiedCommand {
+  /** The command as written, with indentation and markers. */
+  line: string;
   body: string;
   /** Identifies the command before and after a patch, which may move its file. */
   position: string;
@@ -77,9 +87,11 @@ interface VerifiedCommand {
   location: CommandLocation;
 }
 
+/** `visit` can return a line that replaces the command. */
 function forEachVerifiedCommand(
   workspace: Workspace,
-  visit: (command: VerifiedCommand) => void,
+  // biome-ignore lint/suspicious/noConfusingVoidType: most visitors only look at the command
+  visit: (command: VerifiedCommand) => string | undefined | void,
 ): void {
   const origins = workspace.origins;
   const counts = new Map<string, number>();
@@ -87,8 +99,8 @@ function forEachVerifiedCommand(
     const origin = origins.get(location.file.path) ?? location.file.path;
     const index = counts.get(origin) ?? 0;
     counts.set(origin, index + 1);
-    visit({ body: commandBody(line), position: `${origin}#${index}`, origin, location });
-    return line;
+    const position = `${origin}#${index}`;
+    return visit({ line, body: commandBody(line), position, origin, location }) ?? line;
   });
 }
 

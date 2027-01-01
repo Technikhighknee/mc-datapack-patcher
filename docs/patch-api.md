@@ -115,7 +115,7 @@ Copies then append the entries with their old identity, and tests such as `@s[nb
 
 ### More than one command
 
-Sometimes one command is not enough. `usage.runFirst('data remove entity @s equipment.head')` runs a command before the one that contains the data. It returns `false` if that is impossible, for example because the result of the command is stored. `runFirst` is undefined if the data is not written by such a command. `usage.createFunction` and `usage.createPredicate` add files and return their identifiers. Generated files are in the namespace `datapack_patcher`.
+Sometimes one command is not enough. `usage.runFirst('data remove entity @s equipment.head')` runs a command before the one that contains the data. It returns `false` if that is impossible, for example because the result of the command is stored. `runFirst` is undefined if the data is not written by such a command. `usage.createFunction` and `usage.createPredicate` add files and return their identifiers. Generated files are in the namespace `datapack_patcher`. The commands of a generated function can contain placeholders such as `$(size)`: what `createFunction` returns passes them on.
 
 ### Conditions for changes
 

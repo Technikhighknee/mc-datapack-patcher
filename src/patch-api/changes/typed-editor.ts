@@ -163,7 +163,7 @@ export interface Edits {
   /** Returns the new identifier of a reference. Tags belong to registries such as `tags/item`. */
   id(registry: string, id: string, usage: Usage): string;
   /** Warns about text of the author that looks like an identifier that changed. */
-  unknownText(text: string, usage: Usage): void;
+  unknownText(text: string, usage: Usage, key: string): void;
   /** Returns what an identifier was split into. */
   successors(registry: string, id: string): Successors | undefined;
 }
@@ -222,6 +222,16 @@ const REGISTRY_OF_STATISTIC: Record<string, string> = {
   mined: 'block',
   picked_up: 'item',
   used: 'item',
+};
+
+/** What the keys of translations name, e.g. `block.minecraft.stone`. */
+const REGISTRY_OF_TRANSLATION: Record<string, string> = {
+  biome: 'worldgen/biome',
+  block: 'block',
+  effect: 'mob_effect',
+  enchantment: 'enchantment',
+  entity: 'entity_type',
+  item: 'item',
 };
 
 const TELLS_STORAGE = /^[^#]*(?:\bdata (?:modify\b.*\b(?:from|value)|merge storage)|\binterpret)\b/;
@@ -446,7 +456,11 @@ export class TypedEditor {
         const updated = this.editId(keyRegistry, key, usage);
         if (updated !== key) renameKey(value, key, updated);
       }
-      const objects = this.edits.object(value, typed.alternatives ?? [typed.types], usage);
+      const alternatives = typed.alternatives ?? [typed.types];
+      if (alternatives.some((types) => types.includes('TextObject'))) {
+        this.editTranslation(value, usage);
+      }
+      const objects = this.edits.object(value, alternatives, usage);
       if (objects) return objects.length === 1 ? objects[0]! : new Several(objects);
       for (const [key, child, successors] of splitIds) {
         // Other data of the object may already have told which one it is.
@@ -457,6 +471,16 @@ export class TypedEditor {
       }
     }
     return value;
+  }
+
+  /** The translations of names have keys such as `block.minecraft.chain`. */
+  private editTranslation(text: DataObject, usage: Usage): void {
+    if (typeof text.translate !== 'string') return;
+    const [, type, id] = /^([a-z]+)\.minecraft\.([a-z0-9_]+)$/.exec(text.translate) ?? [];
+    const registry = type && REGISTRY_OF_TRANSLATION[type];
+    if (!registry || !id) return;
+    const updated = this.editId(registry, id, { ...usage, report: OBSERVATION.report });
+    text.translate = `${type}.minecraft.${withoutDefaultNamespace(updated)}`;
   }
 
   private successorsOf({ value, registry, tags }: TypedValue): Successors | undefined {
@@ -486,12 +510,13 @@ export class TypedEditor {
         );
         return content;
       }
-      this.edits.unknownText(value, usage);
+      this.edits.unknownText(value, usage, key);
       return value;
     }
     if (Array.isArray(value)) return value.map((item) => this.editUnknown(item, usage, key));
     if (isObject(value)) {
-      if (isItemStack(value)) return this.editData(value, this.itemStack, usage);
+      if (isItemStack(value, this.hasComponents))
+        return this.editData(value, this.itemStack, usage);
       for (const [name, child] of Object.entries(value)) {
         if (child !== undefined) value[name] = this.editUnknown(child, usage, name);
       }
@@ -503,6 +528,11 @@ export class TypedEditor {
   isUnwrapped(place: DataPlace): boolean {
     const { holds } = this.schema.describe('', place);
     return holds !== undefined && this.edits.unwraps(holds.format);
+  }
+
+  /** Whether items consist of components instead of a `tag`, which they do since 1.20.5. */
+  get hasComponents(): boolean {
+    return this.schema.hasEntry('minecraft:data_component', 'custom_data');
   }
 
   get itemStack(): DataPlace {
@@ -861,7 +891,10 @@ export class TypedEditor {
   editStorageData(value: DataValue, storage: string, path: PlainPath, usage: Usage): DataValue {
     const place = this.schema.anyOf(this.storages.placesAt(storage, path));
     if (place) return this.editData(value, place, usage);
-    if (!this.storages.hasFactsBelow(storage, path) || (isObject(value) && isItemStack(value))) {
+    if (
+      !this.storages.hasFactsBelow(storage, path) ||
+      (isObject(value) && isItemStack(value, this.hasComponents))
+    ) {
       return this.editUnknown(value, usage);
     }
     if (Array.isArray(value)) {
@@ -1133,6 +1166,7 @@ export class TypedEditor {
             ...usage,
             parents: [...usage.parents, { value: { id }, types: ['ItemStack'] }],
           });
+      if (item.brackets.length === 0 && text !== `${id}[]`) item.brackets = undefined;
     }
     return renderStructuredArgument(item);
   }
@@ -1258,10 +1292,14 @@ export class TypedEditor {
       const edited = isItem ? this.editItem(content, usage) : this.editBlock(content, usage);
       return this.editId('particle_type', id, usage) + space + edited;
     }
-    return (
-      this.editId('particle_type', id, usage) +
-      this.editEmbedded(options, this.schema.placeOf('minecraft:particle', id), usage)
-    );
+    const place = this.schema.placeOf('minecraft:particle', id);
+    const name = this.editId('particle_type', id, usage);
+    if (/^(?:\{\s*\})?$/.test(options)) {
+      // A particle without options can have got some.
+      const added = this.editData({}, place, usage);
+      return isObject(added) && Object.keys(added).length > 0 ? name + stringifySnbt(added) : text;
+    }
+    return name + this.editEmbedded(options, place, usage);
   }
 
   /** Edits criteria of statistics such as `minecraft.mined:minecraft.stone`. */
@@ -1771,7 +1809,7 @@ class ChainEditor {
     if (Array.isArray(value)) {
       for (const item of value) this.observeItems(item, storage, [...path, 0]);
     } else if (isObject(value)) {
-      if (isItemStack(value)) {
+      if (isItemStack(value, this.editor.hasComponents)) {
         const source = { places: [this.editor.itemStack], path: [] };
         this.editor.storages.addCopy({ storage, path }, source);
         return;
@@ -1928,8 +1966,12 @@ const isItemProperty = (key: string) =>
   );
 
 /** Objects in the data of an author that can only be items. */
-function isItemStack(value: DataObject): boolean {
+function isItemStack(value: DataObject, hasComponents: boolean): boolean {
   const hasId = typeof value.id === 'string' || value.id instanceof Literal;
+  // Since 1.20.5, nothing but the lower case tells `{id:"stick",count:1}` from data of the author.
+  const isCounted = value.count instanceof Literal || typeof value.count === 'number';
+  const isPlain = Object.keys(value).every((key) => /^(?:id|count|components|Slot)$/.test(key));
+  if (hasComponents && hasId && isCounted && isPlain) return true;
   const hasCount = value.Count instanceof Literal || typeof value.Count === 'number';
   if (hasId && (hasCount || isObject(value.tag))) return true;
   const { components } = value;

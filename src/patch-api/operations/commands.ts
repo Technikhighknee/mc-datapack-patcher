@@ -22,6 +22,8 @@ export interface CommandLocation {
   file: ResourceFile;
   /** One-based line in a function file. Undefined for commands in JSON files. */
   line?: number;
+  /** Whether the command is stored in data, e.g. in a command block, and not a line itself. */
+  isNested?: boolean;
   report: Reporter;
   /** Creates a tag with several entries and returns a reference to it. */
   createTag: CreateTag;
@@ -146,11 +148,15 @@ function transformLine(
   grammars: readonly CommandGrammar[],
 ): string {
   const updated = transform(line, location);
-  if (!mayContainCommands(updated)) return updated;
+  const isComment = updated.trimStart().startsWith('#');
+  if (isComment || !mayContainCommands(updated)) return updated;
+  const nestedLocation = { ...location, isNested: true };
   const parsed = parseCommandLine(updated, grammars);
   for (const command of parsed.commands) {
     mapCommandData(command, (value) =>
-      mapNestedCommands(value, (nested) => transformLine(nested, location, transform, grammars)),
+      mapNestedCommands(value, (nested) =>
+        transformLine(nested, nestedLocation, transform, grammars),
+      ),
     );
   }
   return renderCommandLine(parsed);

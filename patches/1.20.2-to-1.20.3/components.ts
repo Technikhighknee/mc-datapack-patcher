@@ -27,9 +27,6 @@ export function normalizeText(text: DataValue): DataValue {
  * as before: numbers become text, and invalid styles, which had no effect, are removed.
  */
 export function normalizeComponent(component: DataObject): void {
-  if (component.translate === 'block.minecraft.grass') {
-    component.translate = 'block.minecraft.short_grass';
-  }
   for (const property of TEXT_PROPERTIES) {
     const value = component[property];
     if (value !== undefined) component[property] = toText(value);

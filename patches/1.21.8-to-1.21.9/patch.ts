@@ -1,31 +1,21 @@
 import {
+  applyChanges,
+  components,
+  customOperation,
   definePatch,
-  moveResources,
+  reference,
   reportCommands,
   reportObjects,
-  updateCommandData,
+  type,
   updateCommands,
-  updateJson,
-  updateObjects,
 } from '#patch-api';
-import { checkComponents, checkItemArguments } from './block-entity-data.ts';
-import { renameChainInCommand } from './chain-commands.ts';
-import { renameChain, renameChainInTag } from './chain-data.ts';
-import { colorFlashIn, colorFlashInCommand } from './flash.ts';
+import { removeUnknownBlockEntity } from './block-entity-data.ts';
 import { convertInitialDensity } from './noise-settings.ts';
-import { convertPlayerData, convertPlayerPattern, convertTextComponent } from './respawn.ts';
 import { addPitch } from './spawn-rotation.ts';
+import { changeAllBorders, findDimensions } from './world-border.ts';
 
 const REMOVED_GAME_RULE = 'spawnChunkRadius';
 const REMOVED_GAME_RULE_MESSAGE = `The game rule \`${REMOVED_GAME_RULE}\` was removed together with the spawn chunks. Remove this reference and use \`/forceload\` for chunks that must stay loaded.`;
-
-const PREDICATE_REGISTRIES = [
-  'advancement',
-  'predicate',
-  'loot_table',
-  'item_modifier',
-  'enchantment',
-];
 
 export default definePatch({
   summary:
@@ -45,39 +35,60 @@ export default definePatch({
   limitations: [
     'Chunks around the world spawn no longer stay loaded. Datapacks that rely on it without mentioning the game rule `spawnChunkRadius` are not detected. Use `/forceload` for these chunks.',
     '`/summon` now fails for monsters if the difficulty is Peaceful.',
+    'The world border is changed in all dimensions of the game and of your datapack, but not in dimensions of other datapacks.',
+    'If `/worldborder center` uses relative coordinates, it is assumed that the command runs in the Overworld.',
     'Items with an unknown entity type in the `entity_data` component are now rejected and are not reported.',
-    'The word `chain` without `minecraft:` is only renamed where it certainly refers to a block, an item or a recipe.',
     'Overrides of vanilla resources do not receive the changed content, such as the skylight of the End.',
   ],
   operations: [
-    moveResources('recipe', { 'minecraft:chain': 'minecraft:iron_chain' }),
-    moveResources('loot_table', { 'minecraft:blocks/chain': 'minecraft:blocks/iron_chain' }),
-    moveResources('advancement', {
-      'minecraft:recipes/decorations/chain': 'minecraft:recipes/decorations/iron_chain',
-    }),
-    updateJson({
-      title: 'Rename `chain` to `iron_chain` in tags',
-      in: ['tags/block', 'tags/item'],
-      update: renameChainInTag,
-    }),
-    updateJson({
-      title: 'Rename `chain` to `iron_chain` in JSON files',
-      in: undefined,
-      update: (json, { file, report }) =>
-        file.registry.startsWith('tags/') ? json : renameChain(json, report),
-    }),
-    updateCommands({
-      title: 'Rename `chain` to `iron_chain` in commands',
-      update: renameChainInCommand,
-    }),
-
-    updateObjects({
-      title:
-        'Replace `initial_density_without_jaggedness` of noise settings with `preliminary_surface_level`',
-      in: ['worldgen/noise_settings', 'dimension', 'worldgen/world_preset'],
-      update: convertInitialDensity,
-    }),
-
+    applyChanges([
+      {
+        title: 'The block and item `chain` is called `iron_chain`',
+        at: [
+          reference('block'),
+          reference('item'),
+          reference('item_definition'),
+          reference('recipe'),
+        ],
+        rename: { chain: 'iron_chain' },
+      },
+      {
+        title: 'The loot table of `iron_chain` moved',
+        at: reference('loot_table'),
+        rename: { 'blocks/chain': 'blocks/iron_chain' },
+      },
+      {
+        title: 'The advancement for the recipe of `iron_chain` moved',
+        at: reference('advancement'),
+        rename: { 'recipes/decorations/chain': 'recipes/decorations/iron_chain' },
+      },
+      {
+        title:
+          'Noise settings have a `preliminary_surface_level` instead of `initial_density_without_jaggedness`',
+        at: type('NoiseGeneratorSettings'),
+        update: convertInitialDensity,
+        mentions: ['initial_density_without_jaggedness'],
+      },
+      {
+        title: 'The particle `flash` needs a `color`, which used to be white',
+        at: type('FlashParticle'),
+        update: (particle, { isPattern }) => {
+          if (!isPattern) particle.color ??= [1, 1, 1, 1];
+        },
+        mentions: ['flash'],
+      },
+      {
+        title: 'The spawn point of players has a `yaw` instead of an `angle`',
+        at: type('Respawn'),
+        rename: { angle: 'yaw' },
+      },
+      {
+        title: 'Unknown types in the component `block_entity_data` are no longer ignored',
+        at: components(),
+        updateComponents: removeUnknownBlockEntity,
+        mentions: ['block_entity_data'],
+      },
+    ]),
     updateCommands({
       title: 'Add the pitch to the rotation in `/spawnpoint` and `/setworldspawn`',
       commands: ['spawnpoint', 'setworldspawn'],
@@ -95,63 +106,22 @@ export default definePatch({
       where: (object) => object.rule === REMOVED_GAME_RULE,
       message: REMOVED_GAME_RULE_MESSAGE,
     }),
-    updateCommands({
-      title: 'Report `/worldborder`, which now affects a single dimension',
-      commands: 'worldborder',
-      update: (_command, { report }) =>
-        report.warning(
-          'Every dimension now has its own world border. This command only affects the dimension in which it runs. Repeat it with `execute in <dimension> run worldborder ...` for every dimension that needs it.',
-        ),
-    }),
-
-    updateCommands({
-      title: 'Add the required `color` to the `flash` particle in `/particle`',
-      commands: 'particle',
-      update: colorFlashInCommand,
-    }),
-    updateCommandData({
-      title: 'Add the required `color` to the `flash` particle in command data',
-      update: colorFlashIn,
-    }),
-    updateObjects({
-      title: 'Add the required `color` to the `flash` particle in JSON files',
-      in: undefined,
-      update: colorFlashIn,
-    }),
-
-    updateCommands({
-      title: 'Rename `respawn.angle` of players to `respawn.yaw`',
-      update: convertPlayerData,
-    }),
-    updateCommandData({
-      title: 'Rename `respawn.angle` of players in text components',
-      update: convertTextComponent,
-    }),
-    updateObjects({
-      title: 'Rename `respawn.angle` of players in JSON files',
-      in: undefined,
-      update: convertTextComponent,
-    }),
-    updateObjects({
-      title: 'Rename `respawn.angle` of players in entity predicates',
-      in: PREDICATE_REGISTRIES,
-      update: (predicate) => {
-        if (typeof predicate.nbt === 'string') predicate.nbt = convertPlayerPattern(predicate.nbt);
+    customOperation(
+      'Change the world border in every dimension, because each has its own',
+      (context) => {
+        const dimensions = findDimensions(context);
+        updateCommands({
+          title: '',
+          commands: 'worldborder',
+          update: (command, location) => changeAllBorders(command, location, dimensions),
+        }).apply(context);
       },
-    }),
-
-    updateObjects({
-      title: 'Report unknown types in the `block_entity_data` component in JSON files',
-      in: undefined,
-      update: checkComponents,
-    }),
-    updateCommandData({
-      title: 'Report unknown types in the `block_entity_data` component in command data',
-      update: checkComponents,
-    }),
-    updateCommands({
-      title: 'Report unknown types in the `block_entity_data` component of item arguments',
-      update: checkItemArguments,
+    ),
+    reportCommands({
+      pattern: /\brespawn\.dimension\b/,
+      message:
+        'The field `respawn.dimension` of players used to be missing if the spawn point was in the Overworld. Now it is always present. Check this command.',
+      severity: 'warning',
     }),
     reportCommands({
       pattern: /\bprofile"?\.(?:id|properties)\b/,

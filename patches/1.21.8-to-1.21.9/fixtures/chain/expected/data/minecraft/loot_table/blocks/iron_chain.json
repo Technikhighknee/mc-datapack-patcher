@@ -1,5 +1,15 @@
 {
   "type": "minecraft:block",
-  "pools": [{ "rolls": 1, "entries": [{ "type": "minecraft:item", "name": "minecraft:iron_chain" }] }],
-  "random_sequence": "minecraft:blocks/iron_chain"
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_chain"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "minecraft:blocks/chain"
 }

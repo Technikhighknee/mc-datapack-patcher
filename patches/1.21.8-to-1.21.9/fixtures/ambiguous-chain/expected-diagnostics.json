@@ -1,4 +1,14 @@
 [
-  { "severity": "warning", "file": "data/spells/function/main.mcfunction", "line": 1, "message": "may refer to the block or item" },
-  { "severity": "warning", "file": "data/spells/function/main.mcfunction", "line": 2, "message": "may refer to the chain" }
+  {
+    "severity": "warning",
+    "file": "data/spells/function/main.mcfunction",
+    "line": 1,
+    "message": "\"chain\" may refer to the block that is now called \"iron_chain\". Check how the datapack uses this text."
+  },
+  {
+    "severity": "warning",
+    "file": "data/spells/function/main.mcfunction",
+    "line": 2,
+    "message": "\"minecraft:chain\" may refer to the block that is now called \"iron_chain\". Check how the datapack uses this text."
+  }
 ]

@@ -267,7 +267,7 @@ export function applyChanges(changes: readonly Change[]): Operation {
           }
           return id;
         },
-        unknownText(text, { report }) {
+        unknownText(text, { report }, key) {
           if (unwrapping.length > 0 && /^\s*"(?:\\.|[^"\\])*"\s*$/.test(text)) {
             report.warning(
               `Text components are no longer stored as JSON, so ${text} is displayed with its quotes. Remove them if this is a text component.`,
@@ -275,7 +275,8 @@ export function applyChanges(changes: readonly Change[]): Operation {
             return;
           }
           // Short names such as `boat` or `stick` are too common to mean the game.
-          if (!/^(?:minecraft:)?[a-z_]+(?:[./][a-z_]+)+$|^minecraft:/.test(text)) return;
+          if (key !== 'id' && !/^(?:minecraft:)?[a-z_]+(?:[./][a-z_]+)+$|^minecraft:/.test(text))
+            return;
           const name = withoutDefaultNamespace(text);
           for (const [registry, list] of references) {
             const successor = list.map(({ rename }) => rename?.[name]).find(Boolean);

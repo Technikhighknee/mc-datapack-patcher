@@ -6,7 +6,10 @@ import type { PatchContext, ResourceFile } from './patch-context.ts';
 /** Functions that no author wrote are in a namespace of their own, like generated tags. */
 const NAMESPACE = 'datapack_patcher';
 
-/** Puts commands that replace a single one into a function and returns its identifier. */
+/**
+ * Puts commands that replace a single one into a function and returns what to write after
+ * `function`: its identifier, and its arguments if the commands contain placeholders of a macro.
+ */
 export type CreateFunction = (commands: readonly string[]) => string;
 
 /**
@@ -18,9 +21,13 @@ export function functionsFor(context: PatchContext, file: ResourceFile): CreateF
   let count = 0;
   const directory = directoryOf(context, 'function');
   return (commands) => {
-    const content = `${commands.join('\n')}\n`;
+    const lines = commands.map((command) => (command.includes('$(') ? `$${command}` : command));
+    const content = `${lines.join('\n')}\n`;
+    const names = new Set([...content.matchAll(/\$\((\w+)\)/g)].map(([, name]) => name!));
+    const values = [...names].map((name) => `${name}:"$(${name})"`);
+    const call = (id: string) => (values.length === 0 ? id : `${id} {${values.join(',')}}`);
     const existing = known.get(content);
-    if (existing) return existing;
+    if (existing) return call(existing);
     const origin = file.id.replace(':', '/');
     let name: string;
     let path: string;
@@ -31,7 +38,7 @@ export function functionsFor(context: PatchContext, file: ResourceFile): CreateF
     context.writeText(path, content);
     const id = `${NAMESPACE}:${name}`;
     known.set(content, id);
-    return id;
+    return call(id);
   };
 }
 

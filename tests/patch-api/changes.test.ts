@@ -876,3 +876,58 @@ test('every migrated datapack gets the definitions of removed tags', () => {
     expect(result.files?.has('data/minecraft/recipes/sugar_from_sugar_cane.json')).toBe(true);
   }
 });
+
+describe('commands that the next version rejects', () => {
+  const change = { at: reference('item'), rename: { no_such_item: 'stick' } };
+  const versions = ['1.21.8', '1.21.9'];
+
+  test('a command becomes a comment, so the game loads the others', () => {
+    const { command, messages } = migrateCommand(
+      change,
+      'say a\n  gamerule spawnChunkRadius 0\nsay b',
+      versions,
+    );
+    expect(command).toBe('say a\n# gamerule spawnChunkRadius 0\nsay b');
+    expect(messages).toEqual([expect.stringContaining('It is a comment now')]);
+  });
+
+  test('a command that was rejected before stays', () => {
+    const { command } = migrateCommand(change, 'say a\ngamerule noSuchRule 0', versions);
+    expect(command).toBe('say a\ngamerule noSuchRule 0');
+  });
+
+  test('a command in a command block stays', () => {
+    const line = 'setblock ~ ~ ~ command_block{Command:"gamerule spawnChunkRadius 0"}';
+    const { command, messages } = migrateCommand(change, line, versions);
+    expect(command).toBe(line);
+    expect(messages).toEqual([expect.stringContaining('does not cover it yet')]);
+  });
+});
+
+describe('names that follow from an identifier', () => {
+  const change = { at: reference('block'), rename: { chain: 'iron_chain' } };
+  const versions = ['1.21.8', '1.21.9'];
+
+  test('the key of a translation', () => {
+    const text = (id: string) => `tellraw @a ["",{translate:"block.minecraft.${id}"}]`;
+    expect(migrateCommand(change, text('chain'), versions).command).toBe(text('iron_chain'));
+  });
+
+  test('a short name is only reported if it is an id', () => {
+    const set = (value: string) =>
+      migrateCommand(change, `data modify storage a:b x set value ${value}`, versions).messages;
+    expect(set('{id:"chain"}')).toEqual([expect.stringContaining('may refer to')]);
+    expect(set('{name:"chain"}')).toEqual([]);
+  });
+});
+
+test('a particle without options can get some', () => {
+  const change = {
+    at: type('FlashParticle'),
+    update: (particle: DataObject) => {
+      particle.color ??= [1, 1, 1, 1];
+    },
+  };
+  const { command } = migrateCommand(change, 'particle flash ~ ~ ~', ['1.21.8', '1.21.9']);
+  expect(command).toBe('particle flash{color:[1,1,1,1]} ~ ~ ~');
+});

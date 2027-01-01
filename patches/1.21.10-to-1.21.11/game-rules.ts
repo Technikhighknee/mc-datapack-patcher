@@ -111,7 +111,7 @@ function convertRule(rule: string, value: RuleValue, report: Reporter): Converte
   if (typeof value === 'boolean') {
     return { name, value: INVERTED_RULES.includes(rule) ? !value : value };
   }
-  const { min = value, max = value } = LIMITS[name] ?? {};
+  const { min = -Infinity, max = Infinity } = LIMITS[name] ?? {};
   const limited = Math.min(Math.max(value, min), max);
   if (limited !== value) {
     report.warning(

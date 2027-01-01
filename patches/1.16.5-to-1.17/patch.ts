@@ -14,12 +14,7 @@ import {
   convertBlockCondition,
   convertBlockState,
 } from './blocks.ts';
-import {
-  convertReplaceItem,
-  reportLargeBorder,
-  reportLargeGive,
-  reportLimits,
-} from './commands.ts';
+import { convertReplaceItem, limitBorder, reportLargeGive, reportLimits } from './commands.ts';
 import { updateEmbeddedData } from './embedded-data.ts';
 import {
   ADVANCEMENTS,
@@ -163,9 +158,9 @@ export default definePatch({
       update: reportLargeGive,
     }),
     updateCommands({
-      title: 'Report world borders that are too large',
+      title: 'Limit the size of the world border',
       commands: 'worldborder',
-      update: reportLargeBorder,
+      update: limitBorder,
     }),
     updateCommandData({
       title: 'Report entity data above the new limits',

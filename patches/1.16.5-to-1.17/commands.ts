@@ -18,11 +18,14 @@ export function reportLargeGive({ args }: Command, { report }: Location): void {
   );
 }
 
-export function reportLargeBorder({ args }: Command, { report }: Location): void {
-  if (args[0] !== 'set' && args[0] !== 'add') return;
-  if (!(Math.abs(Number(args[1])) > 59_999_968)) return;
-  report.unsupported(
-    'The size of the world border is limited to 59999968 now, so this command fails. Use a smaller number.',
+const LARGEST_BORDER = 59_999_968;
+
+export function limitBorder({ args }: Command, { report }: Location): void {
+  const size = Number(args[1]);
+  if ((args[0] !== 'set' && args[0] !== 'add') || !(Math.abs(size) > LARGEST_BORDER)) return;
+  args[1] = String(Math.sign(size) * LARGEST_BORDER);
+  report.warning(
+    `The size of the world border is limited to ${LARGEST_BORDER} now, so this command uses it instead of ${size}.`,
   );
 }
 

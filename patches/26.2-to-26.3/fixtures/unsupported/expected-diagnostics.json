@@ -37,5 +37,17 @@
     "file": "data/old/function/main.mcfunction",
     "line": 3,
     "message": "AssignProfessionWhenSpawned"
+  },
+  {
+    "severity": "warning",
+    "file": "data/old/function/main.mcfunction",
+    "line": 1,
+    "message": "Minecraft 26.3 rejects this command: `schedule clear #old:loop`. It is a comment now, because the game would not load the rest of the function."
+  },
+  {
+    "severity": "warning",
+    "file": "data/old/function/main.mcfunction",
+    "line": 4,
+    "message": "Minecraft 26.3 rejects this command: `publish true creative`. It is a comment now, because the game would not load the rest of the function."
   }
 ]

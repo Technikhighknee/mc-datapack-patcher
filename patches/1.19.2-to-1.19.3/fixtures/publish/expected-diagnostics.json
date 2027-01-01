@@ -4,5 +4,11 @@
     "file": "data/publish/functions/main.mcfunction",
     "line": 1,
     "message": "The command `/publish <port>` changed. Use `/publish <allowCommands> <gamemode> <port>`."
+  },
+  {
+    "severity": "warning",
+    "file": "data/publish/functions/main.mcfunction",
+    "line": 1,
+    "message": "Minecraft 1.19.3 rejects this command: `publish 25565`. It is a comment now, because the game would not load the rest of the function."
   }
 ]

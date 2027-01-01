@@ -26,9 +26,9 @@ import {
   reportNewProblems,
 } from './report-data-problems.ts';
 import {
+  disableCommandsThatBecameInvalid,
   findInvalidCommands,
   type InvalidCommands,
-  reportCommandsThatBecameInvalid,
   reportInvalidSourceCommands,
 } from './verify-commands.ts';
 import { type DataProblem, findDataProblems } from './verify-data.ts';
@@ -183,7 +183,7 @@ function applyPatch(
     }
     for (const operation of patch.operations) operation.apply(workspace);
     updateMetadata(workspace, patch);
-    reportCommandsThatBecameInvalid(workspace, diagnostics, {
+    disableCommandsThatBecameInvalid(workspace, diagnostics, {
       version: patch.to,
       grammar: target,
       invalidBefore,

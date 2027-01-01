@@ -11,10 +11,10 @@
     "message": "limited to 100 stacks"
   },
   {
-    "severity": "unsupported",
+    "severity": "warning",
     "file": "data/limits/functions/main.mcfunction",
     "line": 3,
-    "message": "limited to 59999968"
+    "message": "The size of the world border is limited to 59999968 now, so this command uses it instead of 60000000."
   },
   {
     "severity": "unsupported",
@@ -39,5 +39,11 @@
     "file": "data/limits/functions/main.mcfunction",
     "line": 9,
     "message": "`debug report` was removed"
+  },
+  {
+    "severity": "warning",
+    "file": "data/limits/functions/main.mcfunction",
+    "line": 9,
+    "message": "Minecraft 1.17 rejects this command: `debug report`. It is a comment now, because the game would not load the rest of the function."
   }
 ]

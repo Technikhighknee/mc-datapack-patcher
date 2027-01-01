@@ -1,4 +1,4 @@
-import { asNumber, type DataObject, type DataValue, isObject, type Reporter } from '#patch-api';
+import { asNumber, type DataObject, type DataValue, isObject, type Usage } from '#patch-api';
 
 /** The density above which the game used to assume the surface. */
 const SURFACE_DENSITY = 0.390625;
@@ -7,10 +7,7 @@ const SURFACE_DENSITY = 0.390625;
  * The game used to search the surface from the top to the bottom of the world. This is now the
  * task of the density function, so `find_top_surface` repeats the same search.
  */
-export function convertInitialDensity(
-  settings: DataObject,
-  { report }: { report: Reporter },
-): void {
+export function convertInitialDensity(settings: DataObject, { report }: Usage): void {
   const { noise, noise_router: router } = settings;
   if (!isObject(router) || router.initial_density_without_jaggedness === undefined) return;
   const density = router.initial_density_without_jaggedness;

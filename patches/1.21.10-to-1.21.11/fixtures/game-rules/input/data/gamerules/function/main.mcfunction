@@ -14,3 +14,4 @@ say gamerule keepInventory true
 scoreboard players set keepInventory settings 1
 tag @s add doFireTick
 execute store result score #raids settings run gamerule disableRaids
+gamerule randomTickSpeed -1

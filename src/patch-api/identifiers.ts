@@ -1,3 +1,5 @@
+import { registriesOf } from '../minecraft/official-registries.ts';
+
 /** Adds the implicit `minecraft` namespace: `stick` becomes `minecraft:stick`. */
 export function withNamespace(id: string): string {
   return id.includes(':') ? id : `minecraft:${id}`;
@@ -20,4 +22,9 @@ export function createIdMapper(ids: Record<string, string>): (id: string) => str
     const renamed = byFullId.get(withNamespace(id));
     return id.includes(':') ? renamed : renamed && withoutDefaultNamespace(renamed);
   };
+}
+
+/** Whether a registry of the game has an entry in a version. Also true if nobody knows. */
+export function isKnownId(registry: string, id: string, version: string): boolean {
+  return registriesOf(version)?.has(registry, id) ?? true;
 }

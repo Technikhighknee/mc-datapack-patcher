@@ -1,4 +1,20 @@
 [
-  { "severity": "warning", "file": "data/gamerules/function/main.mcfunction", "line": 9, "message": "no longer accepts 20" },
-  { "severity": "warning", "file": "data/gamerules/function/main.mcfunction", "line": 16, "message": "Invert the use of its result" }
+  {
+    "severity": "warning",
+    "file": "data/gamerules/function/main.mcfunction",
+    "line": 9,
+    "message": "no longer accepts 20"
+  },
+  {
+    "severity": "warning",
+    "file": "data/gamerules/function/main.mcfunction",
+    "line": 16,
+    "message": "Invert the use of its result"
+  },
+  {
+    "severity": "warning",
+    "file": "data/gamerules/function/main.mcfunction",
+    "line": 17,
+    "message": "The game rule `random_tick_speed` no longer accepts -1. The nearest allowed value 0 is used instead."
+  }
 ]

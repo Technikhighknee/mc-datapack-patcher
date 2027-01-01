@@ -1,8 +1,50 @@
 [
-  { "severity": "warning", "file": "data/gamerules_unsupported/function/main.mcfunction", "line": 1, "message": "uses both" },
-  { "severity": "warning", "file": "data/gamerules_unsupported/function/main.mcfunction", "line": 2, "message": "uses both" },
-  { "severity": "warning", "file": "data/gamerules_unsupported/function/main.mcfunction", "line": 3, "message": "uses both" },
-  { "severity": "unsupported", "file": "data/gamerules_unsupported/function/main.mcfunction", "line": 3, "message": "was replaced with the number" },
-  { "severity": "unsupported", "file": "data/gamerules_unsupported/function/main.mcfunction", "line": 4, "message": "Pass the new names" },
-  { "severity": "unsupported", "file": "data/gamerules_unsupported/function/main.mcfunction", "line": 5, "message": "invert the value of the macro" }
+  {
+    "severity": "warning",
+    "file": "data/gamerules_unsupported/function/main.mcfunction",
+    "line": 1,
+    "message": "uses both"
+  },
+  {
+    "severity": "warning",
+    "file": "data/gamerules_unsupported/function/main.mcfunction",
+    "line": 2,
+    "message": "uses both"
+  },
+  {
+    "severity": "warning",
+    "file": "data/gamerules_unsupported/function/main.mcfunction",
+    "line": 3,
+    "message": "uses both"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/gamerules_unsupported/function/main.mcfunction",
+    "line": 3,
+    "message": "was replaced with the number"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/gamerules_unsupported/function/main.mcfunction",
+    "line": 4,
+    "message": "Pass the new names"
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/gamerules_unsupported/function/main.mcfunction",
+    "line": 5,
+    "message": "invert the value of the macro"
+  },
+  {
+    "severity": "warning",
+    "file": "data/gamerules_unsupported/function/main.mcfunction",
+    "line": 3,
+    "message": "Minecraft 1.21.11 rejects this command: `…te store result score #fire settings run gamerule doFireTick`. It is a comment now, because the game would not load the rest of the function."
+  },
+  {
+    "severity": "warning",
+    "file": "data/gamerules_unsupported/function/main.mcfunction",
+    "line": 5,
+    "message": "Minecraft 1.21.11 rejects this command: `gamerule disableRaids…`. It is a comment now, because the game would not load the rest of the function."
+  }
 ]
