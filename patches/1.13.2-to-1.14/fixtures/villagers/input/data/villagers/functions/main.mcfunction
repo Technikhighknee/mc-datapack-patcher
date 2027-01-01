@@ -11,3 +11,10 @@ kill @e[type=villager,nbt=!{Profession:2}]
 kill @e[type=zombie_villager,nbt={Profession:3}]
 scoreboard objectives add Profession dummy
 scoreboard players set Career Profession 1
+execute as @e[type=villager,nbt={Profession:3}] run say hi
+execute as @e[type=villager,nbt={Profession:3,NoAI:1b}] run say hi
+execute as @e[type=villager,nbt=!{Profession:3}] run say hi
+execute store result score #x Career run data get entity @s Career
+execute as @e[type=villager] store result score @s Profession run data get entity @s Profession 1
+execute store result entity @e[type=villager,limit=1] CareerLevel int 1 run scoreboard players get x Career
+data get entity @e[type=villager,limit=1] Profession

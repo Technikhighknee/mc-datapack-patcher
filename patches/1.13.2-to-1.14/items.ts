@@ -1,19 +1,23 @@
-import { type DataObject, isObject } from '#patch-api';
+import { type Change, type DataValue, isObject, type } from '#patch-api';
 
-/** Item lore was plain text and is now a text component in every line. */
-export function convertLore(compound: DataObject): void {
-  const display = compound.display;
-  if (!isObject(display) || !Array.isArray(display.Lore)) return;
-  display.Lore = display.Lore.map((line) =>
-    typeof line === 'string' && !isTextComponent(line) ? JSON.stringify({ text: line }) : line,
-  );
+export const itemChanges: Change[] = [
+  {
+    title: 'Every line of item lore is a text component',
+    at: type('Display'),
+    values: {
+      Lore: { convert: (lore) => (Array.isArray(lore) ? lore.map(toTextComponent) : lore) },
+    },
+  },
+];
+
+function toTextComponent(line: DataValue): DataValue {
+  return typeof line === 'string' && !isTextComponent(line) ? JSON.stringify({ text: line }) : line;
 }
 
 /** Versions 1.13 to 1.14.4 share a pack format, so a datapack may already use text components. */
 function isTextComponent(line: string): boolean {
   try {
-    const value: unknown = JSON.parse(line);
-    return typeof value === 'object' && value !== null;
+    return isObject(JSON.parse(line));
   } catch {
     return false;
   }

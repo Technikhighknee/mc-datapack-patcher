@@ -8,6 +8,13 @@ summon villager ~ ~ ~ {CustomName:"\"Profession\""}
 data merge entity @e[type=villager,limit=1] {VillagerData:{profession:"minecraft:cleric"}}
 execute as @e[type=villager,nbt={VillagerData:{profession:"minecraft:toolsmith"}}] run say Profession
 kill @e[type=villager,nbt=!{VillagerData:{profession:"minecraft:cleric"}}]
-kill @e[type=zombie_villager,nbt={VillagerData:{profession:"minecraft:armorer"}}]
+kill @e[type=zombie_villager,nbt=!{VillagerData:{profession:"minecraft:none"}},nbt=!{VillagerData:{profession:"minecraft:farmer"}},nbt=!{VillagerData:{profession:"minecraft:fisherman"}},nbt=!{VillagerData:{profession:"minecraft:shepherd"}},nbt=!{VillagerData:{profession:"minecraft:fletcher"}},nbt=!{VillagerData:{profession:"minecraft:librarian"}},nbt=!{VillagerData:{profession:"minecraft:cartographer"}},nbt=!{VillagerData:{profession:"minecraft:cleric"}},nbt=!{VillagerData:{profession:"minecraft:butcher"}},nbt=!{VillagerData:{profession:"minecraft:leatherworker"}},nbt=!{VillagerData:{profession:"minecraft:nitwit"}}]
 scoreboard objectives add Profession dummy
 scoreboard players set Career Profession 1
+execute as @e[type=villager,nbt=!{VillagerData:{profession:"minecraft:none"}},nbt=!{VillagerData:{profession:"minecraft:farmer"}},nbt=!{VillagerData:{profession:"minecraft:fisherman"}},nbt=!{VillagerData:{profession:"minecraft:shepherd"}},nbt=!{VillagerData:{profession:"minecraft:fletcher"}},nbt=!{VillagerData:{profession:"minecraft:librarian"}},nbt=!{VillagerData:{profession:"minecraft:cartographer"}},nbt=!{VillagerData:{profession:"minecraft:cleric"}},nbt=!{VillagerData:{profession:"minecraft:butcher"}},nbt=!{VillagerData:{profession:"minecraft:leatherworker"}},nbt=!{VillagerData:{profession:"minecraft:nitwit"}}] run say hi
+execute as @e[type=villager,nbt={NoAI:1b},nbt=!{VillagerData:{profession:"minecraft:none"}},nbt=!{VillagerData:{profession:"minecraft:farmer"}},nbt=!{VillagerData:{profession:"minecraft:fisherman"}},nbt=!{VillagerData:{profession:"minecraft:shepherd"}},nbt=!{VillagerData:{profession:"minecraft:fletcher"}},nbt=!{VillagerData:{profession:"minecraft:librarian"}},nbt=!{VillagerData:{profession:"minecraft:cartographer"}},nbt=!{VillagerData:{profession:"minecraft:cleric"}},nbt=!{VillagerData:{profession:"minecraft:butcher"}},nbt=!{VillagerData:{profession:"minecraft:leatherworker"}},nbt=!{VillagerData:{profession:"minecraft:nitwit"}}] run say hi
+execute as @e[type=villager,nbt=!{VillagerData:{profession:"minecraft:armorer"}},nbt=!{VillagerData:{profession:"minecraft:weaponsmith"}},nbt=!{VillagerData:{profession:"minecraft:toolsmith"}}] run say hi
+function datapack_patcher:villagers/main_1
+execute as @e[type=villager] run function datapack_patcher:villagers/main_2
+execute store result entity @e[type=villager,limit=1] VillagerData.level int 1 run scoreboard players get x Career
+data get entity @e[type=villager,limit=1] VillagerData.profession

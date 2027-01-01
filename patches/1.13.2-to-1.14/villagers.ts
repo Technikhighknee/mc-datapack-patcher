@@ -1,15 +1,18 @@
 import {
   asNumber,
+  type Change,
   type Command,
+  type CommandLocation,
+  cloneData,
   type DataObject,
-  isSameId,
+  isObject,
   mapEmbeddedData,
   parseStructuredArgument,
-  type Reporter,
   renderStructuredArgument,
   replaceProperties,
-  visitObjects,
-  withoutDefaultNamespace,
+  splitAtStore,
+  type,
+  type Usage,
 } from '#patch-api';
 
 /** Careers by profession. The game itself uses the first one if the career is unknown. */
@@ -22,94 +25,162 @@ const CAREERS = [
   ['nitwit'],
 ];
 
+const PROFESSIONS = ['none', ...CAREERS.flat()];
+
 const LEGACY_FIELDS = ['Profession', 'Career', 'CareerLevel'];
 
-export function convertVillagers(command: Command, { report }: { report: Reporter }): void {
-  const name = withoutDefaultNamespace(command.name);
-  command.args = command.args.map((argument, index) => {
-    if (index >= command.freeTextStart) return argument;
-    if (argument.startsWith('@')) return convertSelector(argument, report);
-    return mapEmbeddedData(argument, (value) =>
-      visitObjects(value, (compound) => {
-        if (name === 'data') return convertFields(compound);
-        const id = compound === value && name === 'summon' ? command.args[0] : compound.id;
-        convertEntity(compound, isSameId(id, 'zombie_villager'));
-      }),
-    );
-  });
-}
+const IDENTIFIER_NOW =
+  'The profession of a villager is the identifier `VillagerData.profession` now, e.g. `minecraft:farmer`, and includes the former `Career`. Update this command.';
 
-/** Changes the profession like the game does when it upgrades a world. */
-function convertFields(compound: DataObject): void {
-  const profession = professionId(compound);
-  if (!profession) return;
-  const level = asNumber(compound.CareerLevel);
-  replaceVillagerData(compound, {
-    profession,
-    ...(level === undefined ? {} : { level: clampLevel(level) }),
-  });
-}
+export const villagerChanges: Change[] = [
+  {
+    title: '`VillagerData` replaces `Profession`, `Career` and `CareerLevel` of villagers',
+    at: [type('Villager'), type('ZombieVillager')],
+    update: convertVillager,
+    paths: {
+      Profession: { advice: IDENTIFIER_NOW },
+      Career: { advice: IDENTIFIER_NOW },
+      CareerLevel: { path: 'VillagerData.level' },
+      Riches: { advice: 'Villagers no longer store `Riches`. Remove this command.' },
+      Willing: {
+        advice:
+          'Villagers no longer store whether they are `Willing` to breed. They need enough food in `Inventory` or `FoodLevel` instead.',
+      },
+    },
+    mentions: [...LEGACY_FIELDS, 'Riches', 'Willing'],
+  },
+];
 
-function convertEntity(compound: DataObject, isZombie: boolean): void {
-  const profession = professionId(compound);
-  if (!profession) return;
-  const level = clampLevel(asNumber(compound.CareerLevel) ?? 1);
-  replaceVillagerData(compound, { profession, level, type: 'minecraft:plains' });
-  // Without experience, a villager without a workstation forgets its profession and its trades.
-  const mayForget = level === 1 && profession !== 'minecraft:nitwit' && !isZombie;
-  if (mayForget && compound.Xp === undefined) compound.Xp = 1;
-}
-
-/** A selector must not match other careers, so an unknown career cannot be replaced. */
-export function convertMatchedVillager(
-  compound: DataObject,
-  isZombie: boolean,
-  report: Reporter,
-): void {
-  const careers = CAREERS[asNumber(compound.Profession) ?? -1];
-  if (compound.Career === undefined && !isZombie && careers && careers.length > 1) {
-    report.unsupported(
-      `\`Profession\` was replaced by \`VillagerData\`. This condition matched several professions, so choose one or check each of them: ${careers.map((career) => `\`VillagerData:{profession:"minecraft:${career}"}\``).join(', ')}.`,
-    );
-    return;
-  }
-  convertFields(compound);
-}
-
-function convertSelector(argument: string, report: Reporter): string {
-  const selector = parseStructuredArgument(argument);
-  const isZombie = (selector.brackets ?? []).some(
-    ({ key, value }) => key.trim() === 'type' && isSameId(value.trim(), 'zombie_villager'),
-  );
-  for (const entry of selector.brackets ?? []) {
-    if (entry.key.trim() !== 'nbt') continue;
-    const [, negation, data] = /^(!?)([\s\S]*)$/.exec(entry.value)!;
-    entry.value =
-      negation +
-      mapEmbeddedData(data!, (value) =>
-        visitObjects(value, (compound) => convertMatchedVillager(compound, isZombie, report)),
+function convertVillager(villager: DataObject, usage: Usage): void {
+  const { isPartial, isPattern, report } = usage;
+  const profession = professionId(villager);
+  const level = asNumber(villager.CareerLevel);
+  if (isPattern) {
+    const careers = CAREERS[asNumber(villager.Profession) ?? -1];
+    if (villager.Career === undefined && careers && careers.length > 1) {
+      report.unsupported(
+        `\`Profession\` was replaced by \`VillagerData\`. This condition matched several professions, so choose one or check each of them: ${careers.map((career) => `\`VillagerData:{profession:"minecraft:${career}"}\``).join(', ')}.`,
       );
+      return;
+    }
   }
-  return renderStructuredArgument(selector);
+  if (profession === undefined && level === undefined) return;
+  const isWhole = !isPartial && !isPattern;
+  const data: DataObject = {
+    ...(profession !== undefined && { profession }),
+    ...(level !== undefined || isWhole ? { level: clampLevel(level ?? 1) } : {}),
+    ...(isWhole && { type: 'minecraft:plains' }),
+  };
+  replaceVillagerData(villager, data);
+  // Without experience, a villager without a workstation forgets its profession and its trades.
+  const mayForget = data.level === 1 && profession !== 'minecraft:nitwit';
+  if (isWhole && mayForget && !usage.isA?.('ZombieVillager')) villager.Xp ??= 1;
 }
 
-function professionId(compound: DataObject): string | undefined {
-  const profession = asNumber(compound.Profession);
+function professionId({ Profession, Career }: DataObject): string | undefined {
+  const profession = asNumber(Profession);
   if (profession === undefined) return undefined;
-  const careers = CAREERS[profession] ?? CAREERS[0]!;
-  return `minecraft:${careers[(asNumber(compound.Career) ?? 1) - 1] ?? careers[0]}`;
+  const careers = CAREERS[profession] ?? ['none'];
+  return `minecraft:${careers[(asNumber(Career) ?? 1) - 1] ?? careers[0]}`;
 }
 
 function clampLevel(level: number): number {
   return Math.min(Math.max(level, 1), 5);
 }
 
-function replaceVillagerData(compound: DataObject, data: DataObject): void {
+function replaceVillagerData(villager: DataObject, data: DataObject): void {
+  const first = Object.keys(villager).find((key) => LEGACY_FIELDS.includes(key));
   replaceProperties(
-    compound,
-    Object.entries(compound).flatMap(([key, value]) => {
-      if (key === 'Profession') return [['VillagerData', data] as const];
+    villager,
+    Object.entries(villager).flatMap(([key, value]) => {
+      if (key === first) return [['VillagerData', data] as const];
       return LEGACY_FIELDS.includes(key) ? [] : [[key, value] as const];
     }),
   );
+}
+
+/**
+ * `@e[nbt={Profession:3}]` matched several careers. A selector can only exclude more than one, so
+ * it excludes all others. Runs before other changes, while the data has its old form.
+ */
+export function splitProfessions(command: Command): void {
+  command.args = command.args.map((argument, index) => {
+    if (index >= command.freeTextStart || !/^@[a-z]\[.*Profession/.test(argument)) return argument;
+    const selector = parseStructuredArgument(argument);
+    selector.brackets = selector.brackets?.flatMap((entry) => {
+      const [, negation, data] = /^\s*(!?)\s*([\s\S]*)$/.exec(entry.value)!;
+      if (entry.key.trim() !== 'nbt') return [entry];
+      let careers: string[] | undefined;
+      let isOnly = false;
+      const rest = mapEmbeddedData(data!, (value) => {
+        if (!isObject(value) || value.Career !== undefined) return value;
+        careers = CAREERS[asNumber(value.Profession) ?? -1];
+        const { Profession, ...others } = cloneData(value) as DataObject;
+        isOnly = Object.keys(others).length === 0;
+        return others;
+      });
+      const isNegated = negation === '!';
+      if (!careers || careers.length === 1 || (isNegated && !isOnly)) return [entry];
+      const matched = careers;
+      const excluded = isNegated
+        ? matched
+        : PROFESSIONS.filter((profession) => !matched.includes(profession));
+      const conditions = excluded.map((profession) => `!${checkProfession(profession)}`);
+      if (!isNegated && !isOnly) conditions.unshift(rest);
+      return conditions.map((value, position) => ({
+        ...entry,
+        separator: position === 0 ? entry.separator : ',',
+        value,
+      }));
+    });
+    return renderStructuredArgument(selector);
+  });
+}
+
+function checkProfession(profession: string): string {
+  return `{VillagerData:{profession:"minecraft:${profession}"}}`;
+}
+
+const VALUE = '#value datapack_patcher';
+
+/** Without `store`, `data get` only shows the value, which can be an identifier. */
+export function showProfession({ args }: Command): void {
+  const [action, kind, , path] = args;
+  if (action !== 'get' || kind !== 'entity') return;
+  if (path === 'Profession' || path === 'Career') args.splice(3, 2, 'VillagerData.profession');
+}
+
+/**
+ * `execute store ... run data get entity @s Profession` stored a number. Now a function finds it,
+ * because the profession is text. Runs before other changes.
+ */
+export function convertProfessionReads(
+  command: Command,
+  { createFunction }: CommandLocation,
+  next?: Command,
+): void {
+  const parts = splitAtStore(command.args);
+  if (!parts || next?.name !== 'data') return;
+  const [action, kind, target, path, scale = '1'] = next.args;
+  const isRead = action === 'get' && kind === 'entity' && target !== undefined;
+  if (!isRead || (path !== 'Profession' && path !== 'Career')) return;
+  const numbers = CAREERS.flatMap((careers, number) =>
+    careers.map((career, index) => [career, path === 'Career' ? index + 1 : number] as const),
+  );
+  // Villagers without a profession are new, so they must not be mistaken for farmers (`0`).
+  numbers.push(['none', path === 'Career' ? 0 : -1]);
+  const call = createFunction([
+    'scoreboard objectives add datapack_patcher dummy',
+    ...numbers.map(([profession, number]) => {
+      const test = `as ${target} if entity @s[nbt=${checkProfession(profession)}]`;
+      const value = Math.floor(number * Number(scale));
+      return `execute ${parts.storing.join(' ')} ${test} run scoreboard players set ${VALUE} ${value}`;
+    }),
+  ]);
+  if (parts.before.length === 0) {
+    command.name = 'function';
+    command.args = [call];
+  } else command.args = [...parts.before, 'run', 'function', call];
+  next.name = '';
+  next.args = [];
 }

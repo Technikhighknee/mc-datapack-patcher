@@ -9,6 +9,7 @@ import {
   mapEmbeddedData,
   parseStructuredArgument,
   renderStructuredArgument,
+  splitAtStore,
   type,
   type Usage,
 } from '#patch-api';
@@ -86,15 +87,6 @@ function checkLocation(predicate: DataObject): void {
 
 const VALUE = 'storage datapack_patcher:dimension value';
 
-/** The number of arguments after `store result`, including the kind of the target. */
-const STORE_LENGTH: Record<string, number> = {
-  score: 3,
-  bossbar: 3,
-  entity: 5,
-  block: 7,
-  storage: 5,
-};
-
 /**
  * Commands that read the number of a dimension, such as
  * `execute store result score @s dimension run data get entity @s Dimension`, find it with
@@ -115,21 +107,19 @@ export function convertDimensionReads(
     command.args = [location.createFunction([...findDimension([], target, location), copy])];
     return;
   }
-  const store = command.args.indexOf('store');
-  if (next?.name !== 'data' || next.args[0] !== 'get' || store === -1) return;
+  const parts = splitAtStore(command.args);
+  if (next?.name !== 'data' || next.args[0] !== 'get' || !parts) return;
   const [, kind, target, path, scale] = next.args;
   if (kind !== 'entity' || target === undefined || path !== 'Dimension') return;
-  const before = command.args.slice(0, store);
-  const inner = command.args.slice(store, -1);
   const get = `data get ${VALUE}${scale === undefined ? '' : ` ${scale}`}`;
   const call = location.createFunction([
-    ...findDimension(withoutStores(inner), target, location),
-    `execute ${inner.join(' ')} run ${get}`,
+    ...findDimension(parts.context, target, location),
+    `execute ${parts.storing.join(' ')} run ${get}`,
   ]);
-  if (before.length === 0) {
+  if (parts.before.length === 0) {
     command.name = 'function';
     command.args = [call];
-  } else command.args = [...before, 'run', 'function', call];
+  } else command.args = [...parts.before, 'run', 'function', call];
   next.name = '';
   next.args = [];
 }
@@ -158,14 +148,6 @@ function findDimension(
       return `execute ${context} run ${set(number)}`;
     }),
   ];
-}
-
-function withoutStores(subcommands: readonly string[]): string[] {
-  const rest = [...subcommands];
-  for (let index = rest.indexOf('store'); index !== -1; index = rest.indexOf('store')) {
-    rest.splice(index, 2 + (STORE_LENGTH[rest[index + 2] ?? ''] ?? 0));
-  }
-  return rest;
 }
 
 /** `if data entity @s {Dimension:-1}` means the same as `if entity @s[nbt={Dimension:-1}]`. */

@@ -50,6 +50,8 @@ const STATES: SchemaType = {
 const RENAMED_ARMOR =
   'The fixture `entity_data` of 1.20.4-to-1.20.5: horses stored their armor in `ArmorItem` and llamas their carpet in `DecorItem` until `body_armor_item` replaced both.';
 
+const BEFORE_1_14 = 'The official server of 1.14 converts these properties of older worlds';
+
 const CORRECTIONS: Correction[] = [
   {
     type: '::java::world::item::ItemBase',
@@ -218,6 +220,40 @@ const CORRECTIONS: Correction[] = [
       'The name of this property has a typing error in the official server of 1.15.2 (`JigsawBlockEntity`).',
     correct: (type) => {
       (fieldOf(type, 'attachment_type') as { key: string }).key = 'attachement_type';
+    },
+  },
+  {
+    type: '::java::world::entity::mob::breedable::villager::Villager',
+    evidence: `${BEFORE_1_14} (\`VillagerDataFix\`).`,
+    correct: (type) => {
+      for (const key of ['Profession', 'Career', 'CareerLevel', 'Riches', 'Willing']) {
+        addField(type, { key, until: '1.14', type: { kind: 'number', size: 'int' } });
+      }
+    },
+  },
+  {
+    type: '::java::world::entity::mob::zombie::ZombieVillager',
+    evidence: `${BEFORE_1_14} (\`VillagerDataFix\`).`,
+    correct: (type) =>
+      addField(type, { key: 'Profession', until: '1.14', type: { kind: 'number', size: 'int' } }),
+  },
+  {
+    type: '::java::world::entity::mob::breedable::ocelot::Ocelot',
+    evidence: `${BEFORE_1_14} (\`EntityCatSplitFix\`).`,
+    correct: (type) => {
+      addField(type, { key: 'CatType', until: '1.14', type: { kind: 'number', size: 'int' } });
+      addField(type, { key: 'OwnerUUID', until: '1.14', type: { kind: 'string' } });
+      addField(type, { key: 'Sitting', until: '1.14', type: { kind: 'boolean' } });
+    },
+  },
+  {
+    type: '::java::world::item::Display',
+    evidence: 'The patch notes of 1.14: "Item lore tag now uses chat component syntax".',
+    correct: (type) => {
+      const lore = fieldOf(type, 'Lore');
+      const text: SchemaType = { kind: 'list', item: { kind: 'string' } };
+      addField(type, { key: 'Lore', until: '1.14', type: text });
+      (lore as { since?: string }).since = '1.14';
     },
   },
 ];

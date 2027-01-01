@@ -53,6 +53,7 @@ export {
   parseStructuredArgument,
   renderStructuredArgument,
 } from './command-argument.ts';
+export { type StoringCommand, splitAtStore } from './execute-store.ts';
 export type { CreateFunction, CreatePredicate } from './generated-files.ts';
 export type { CreateTag } from './generated-tags.ts';
 export {

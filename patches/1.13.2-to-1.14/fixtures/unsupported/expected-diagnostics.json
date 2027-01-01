@@ -9,13 +9,25 @@
     "severity": "unsupported",
     "file": "data/unsupported/functions/villagers.mcfunction",
     "line": 2,
-    "message": "The villager field `Career` was removed"
+    "message": "The profession of a villager is the identifier `VillagerData.profession` now, e.g. `minecraft:farmer`, and includes the former `Career`. Update this command."
   },
   {
     "severity": "unsupported",
     "file": "data/unsupported/functions/villagers.mcfunction",
     "line": 3,
-    "message": "The villager field `Riches` was removed"
+    "message": "Villagers no longer store `Riches`. Remove this command."
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/villagers.mcfunction",
+    "line": 4,
+    "message": "Villagers no longer store whether they are `Willing` to breed. They need enough food in `Inventory` or `FoodLevel` instead."
+  },
+  {
+    "severity": "warning",
+    "file": "data/unsupported/functions/villagers.mcfunction",
+    "line": 5,
+    "message": "This command still changes the look of cats, but it can no longer turn ocelots into cats or back. Replace the animal with a summoned one if the command does that."
   },
   {
     "severity": "unsupported",
@@ -23,8 +35,13 @@
     "message": "unknown properties modded"
   },
   {
+    "severity": "warning",
+    "file": "data/minecraft/recipes/banner_add_pattern.json",
+    "message": "This special recipe type was removed, because players add patterns to banners with a loom now. The recipe was deleted."
+  },
+  {
     "severity": "unsupported",
     "file": "data/minecraft/recipes/repair_item.json",
-    "message": "This special recipe type was removed"
+    "message": "Minecraft 1.14 to 1.14.2 do not have this special recipe type. Players repair items with a grindstone there. The recipe works again since 1.14.3."
   }
 ]

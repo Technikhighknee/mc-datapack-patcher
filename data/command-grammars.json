@@ -51,7 +51,7 @@
 ["a","minecraft:entity",{"amount":"single","type":"entities"},1,0,[["path",46]]],
 ["l",0,0,0,0,[["target",49]]],
 ["l",0,0,0,0,[["block",48],["entity",50]]],
-["a","minecraft:nbt",0,1,0,[]],
+["a","minecraft:nbt_compound_tag",0,1,0,[]],
 ["a","minecraft:block_pos",0,0,0,[["nbt",52]]],
 ["l",0,0,0,0,[["pos",53]]],
 ["a","minecraft:entity",{"amount":"single","type":"entities"},0,0,[["nbt",52]]],

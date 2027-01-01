@@ -12,6 +12,12 @@ interface ReportNode {
   children?: Record<string, ReportNode>;
 }
 
+/** Parsers that only have another name in old versions. */
+const RENAMED_PARSERS: Record<string, string> = {
+  // Until 1.13.2. It always reads a compound, as in `summon` and `data merge`.
+  'minecraft:nbt': 'minecraft:nbt_compound_tag',
+};
+
 /**
  * Adds the command trees of further versions. Nodes that occur more than once, in any version,
  * are stored once.
@@ -27,9 +33,10 @@ export function addGrammars(
     const children = Object.entries(node.children ?? {}).map(
       ([name, child]) => [name, add(child)] as const,
     );
+    const parser = node.parser ?? node.argument?.type;
     const combined: GrammarNode = [
       node.type[0] as 'r' | 'l' | 'a',
-      node.parser ?? node.argument?.type ?? 0,
+      parser === undefined ? 0 : (RENAMED_PARSERS[parser] ?? parser),
       node.properties ?? node.argument?.properties ?? 0,
       node.executable ? 1 : 0,
       node.redirect?.[0] ?? 0,

@@ -2,6 +2,6 @@
   {
     "severity": "warning",
     "file": "data/minecraft/recipes/cactus_green.json",
-    "message": "The datapack contains both"
+    "message": "Minecraft renamed `minecraft:cactus_green` to `minecraft:green_dye`. The datapack contains both, so this file was kept but no longer replaces a file of the game. Delete it if it is not needed."
   }
 ]

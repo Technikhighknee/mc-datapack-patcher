@@ -1,5 +1,5 @@
 {
   "type": "crafting_shapeless",
-  "ingredients": [{ "item": "minecraft:cactus" }],
+  "ingredients": [{ "item": "minecraft:kelp" }],
   "result": { "item": "minecraft:stick" }
 }

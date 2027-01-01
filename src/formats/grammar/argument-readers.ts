@@ -199,7 +199,6 @@ const READERS: Record<string, Reader> = {
   'minecraft:loot_table': resourceOrData,
   'minecraft:message': greedy,
   'minecraft:mob_effect': identifier,
-  'minecraft:nbt': data,
   'minecraft:nbt_compound_tag': word((value) => value.startsWith('{') && isClosed(value)),
   'minecraft:nbt_tag': data,
   'minecraft:operation': word((value) => /^(?:[-+*/%]?=|<|>|><)$/.test(value)),

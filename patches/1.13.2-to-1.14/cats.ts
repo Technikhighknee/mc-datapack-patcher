@@ -1,58 +1,42 @@
-import {
-  asNumber,
-  type Command,
-  type DataObject,
-  isObject,
-  isSameId,
-  mapEmbeddedData,
-  parseStructuredArgument,
-  type Reporter,
-} from '#patch-api';
+import { asNumber, type Change, type DataObject, reference, type, type Usage } from '#patch-api';
 
-const REVIEW_OCELOTS =
-  'Cats are now the separate entity type `cat`. The type `ocelot` only matches wild ocelots, which cannot be tamed anymore. Use `cat` if this refers to tamed cats.';
+export const catChanges: Change[] = [
+  {
+    title: 'Cats are an entity type of their own, and ocelots cannot be tamed',
+    at: reference('entity_type'),
+    becomes: { ocelot: { ids: ['minecraft:ocelot', 'minecraft:cat'] } },
+  },
+  {
+    title: 'The `CatType` tells whether an ocelot is a cat now',
+    at: type('Ocelot'),
+    update: convertOcelot,
+    mentions: ['ocelot', 'CatType'],
+  },
+];
 
-/** `summon ocelot ~ ~ ~ {CatType:1}` creates a cat now. */
-export function convertSummonedCats(command: Command): void {
-  mapEmbeddedData(command.args[4] ?? '', (value) => {
-    if (isObject(value) && isSameId(command.args[0], 'ocelot') && isCat(value)) {
-      command.args[0] = catId(command.args[0]!);
+/** The game itself upgrades ocelots in existing worlds by the same rule. */
+function convertOcelot(ocelot: DataObject, { isPattern, isPartial, report }: Usage): void {
+  const catType = asNumber(ocelot.CatType);
+  if (isPartial) {
+    if (catType !== undefined) {
+      report.warning(
+        'This command still changes the look of cats, but it can no longer turn ocelots into cats or back. Replace the animal with a summoned one if the command does that.',
+      );
     }
-    return value;
-  });
-}
-
-/** Entities inside other data, such as passengers and spawners. */
-export function convertNestedCats(compound: DataObject): void {
-  if (isSameId(compound.id, 'ocelot') && isCat(compound)) compound.id = catId(compound.id);
-}
-
-/** Minecraft upgrades existing ocelots by the same rule. */
-function isCat(entity: DataObject): boolean {
-  return (asNumber(entity.CatType) ?? 0) !== 0;
-}
-
-function catId(ocelotId: unknown): string {
-  return String(ocelotId).replace('ocelot', 'cat');
-}
-
-export function reviewOcelotSelectors(command: Command, { report }: { report: Reporter }): void {
-  const selectsOcelots = command.args
-    .slice(0, command.freeTextStart)
-    .filter((argument) => argument.startsWith('@'))
-    .flatMap((argument) => parseStructuredArgument(argument).brackets ?? [])
-    .some(({ key, value }) => key.trim() === 'type' && isSameId(value.trim(), 'ocelot'));
-  if (selectsOcelots) report.warning(REVIEW_OCELOTS);
-}
-
-/** Only cats can be tamed, but both types can be bred, killed or hurt. */
-export function convertCatCriterion(criterion: DataObject, report: Reporter): void {
-  const conditions = criterion.conditions;
-  if (!isObject(conditions)) return;
-  if (isSameId(criterion.trigger, 'tame_animal')) {
-    const { entity } = conditions;
-    if (isObject(entity) && isSameId(entity.type, 'ocelot')) entity.type = catId(entity.type);
-  } else if (/"type":"(?:minecraft:)?ocelot"/.test(JSON.stringify(conditions))) {
-    report.warning(REVIEW_OCELOTS);
+    return;
+  }
+  if (catType === undefined && isPattern) return;
+  const { id } = ocelot;
+  if (catType) {
+    if (typeof id === 'string') ocelot.id = id.replace('ocelot', 'cat');
+    return;
+  }
+  delete ocelot.CatType;
+  if (isPattern) {
+    // Writing the type differently tells that only ocelots are meant, and not both types.
+    if (typeof id === 'string') ocelot.id = id === 'ocelot' ? 'minecraft:ocelot' : 'ocelot';
+  } else if (ocelot.OwnerUUID) {
+    delete ocelot.OwnerUUID;
+    ocelot.Trusting = true;
   }
 }

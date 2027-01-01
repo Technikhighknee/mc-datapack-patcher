@@ -946,6 +946,11 @@ export class TypedEditor {
         );
         return undefined;
       }
+      if (known?.advice !== undefined && result.value.text === original) {
+        // The conversion does not know this path, but its author does.
+        usage.report.unsupported(known.advice);
+        return undefined;
+      }
       for (const warning of result.warnings) usage.report.warning(warning);
       located = result.value;
     }
