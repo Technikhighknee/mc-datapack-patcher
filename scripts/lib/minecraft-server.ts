@@ -48,6 +48,9 @@ export async function runServer({ version, datapacks }: ServerRun): Promise<Serv
   };
 }
 
+/** Entities get random ones. */
+const UUID = /\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/g;
+
 const LISTS = {
   objectives: ['scoreboard objectives list', /There are \d+ objectives?(?:\(s\))?: (.*)/],
   'score holders': [
@@ -74,7 +77,7 @@ export async function observeWorld(
 export function readLists(log: string): Record<string, string[]> {
   return Object.fromEntries(
     Object.entries(LISTS).map(([name, [, pattern]]) => {
-      const answer = pattern.exec(log)?.[1]?.trim() ?? '';
+      const answer = (pattern.exec(log)?.[1]?.trim() ?? '').replace(UUID, '<UUID>');
       // Names in brackets can contain commas, others cannot.
       const names = answer.startsWith('[') ? answer.split(/(?<=\]), (?=\[)/) : answer.split(', ');
       return [name, names.filter(Boolean).sort()];

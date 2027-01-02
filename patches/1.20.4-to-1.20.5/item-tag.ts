@@ -19,6 +19,7 @@ import {
   entityOf,
   FIREWORK_SHAPES,
   fullId,
+  hasSingleLevel,
   isKnownEnchantment,
   MAP_DECORATIONS,
 } from './identifiers.ts';
@@ -252,6 +253,16 @@ class TagConverter {
     enchantments: DataObject[],
   ): void {
     if (entries.length === 0) return;
+    const isOnlyLevel = ({ id, lvl }: DataObject) =>
+      lvl === undefined && typeof id === 'string' && hasSingleLevel(id);
+    if (enchantments.some(isOnlyLevel)) {
+      this.usage.report.warning(
+        'This test accepted any level of an enchantment, and data can only be compared with exact levels now. It tests for level 1, the only one that exists without commands.',
+      );
+      enchantments = enchantments.map((entry) =>
+        isOnlyLevel(entry) ? { ...entry, lvl: 1 } : entry,
+      );
+    }
     if (enchantments.some(({ id, lvl }) => typeof id !== 'string' || lvl === undefined)) {
       this.usage.report.unsupported(
         'Enchantments are now stored as a map of levels, so data checks need the level. Use `execute if items` with an `enchantments` predicate, or a predicate file, to accept any level.',

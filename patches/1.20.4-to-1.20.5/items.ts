@@ -13,6 +13,7 @@ import {
   withoutDefaultNamespace,
 } from '#patch-api';
 import { testItemWithPredicate } from './enchantment-tests.ts';
+import { pathsToLevels } from './identifiers.ts';
 import { convertTagTests, type ItemTests, isItemTests } from './item-predicates.ts';
 import { convertItemTag, HIDE_FLAGS, ITEM_SPECIFIC_KEYS } from './item-tag.ts';
 import { convertSetData } from './loot-tables.ts';
@@ -21,6 +22,9 @@ import { isMacro, parseData, stringifySnbt, toInteger, toJson } from './snbt.ts'
 
 const ENCHANTMENTS_ADVICE =
   'Enchantments are now a map without an order. Access a level with `components."minecraft:enchantments".levels."minecraft:sharpness"`.';
+
+const FIRST_ENCHANTMENT =
+  'Enchantments no longer have an order. This works as before for items with a single enchantment. If there are several, it can be the level of another one than before.';
 
 const DECORATIONS =
   'The decorations of a map are no longer a list. This now reads the one named `+`, which explorer maps have. If you gave the decoration another `id`, use that name.';
@@ -54,6 +58,16 @@ export const ITEM_CHANGES: Change[] = [
         path: '"minecraft:stored_enchantments".levels',
         advice: ENCHANTMENTS_ADVICE,
         isMap: true,
+      },
+      'Enchantments[0].lvl': {
+        candidates: () => pathsToLevels('enchantments'),
+        difference: FIRST_ENCHANTMENT,
+        advice: ENCHANTMENTS_ADVICE,
+      },
+      'StoredEnchantments[0].lvl': {
+        candidates: () => pathsToLevels('stored_enchantments'),
+        difference: FIRST_ENCHANTMENT,
+        advice: ENCHANTMENTS_ADVICE,
       },
       Unbreakable: { path: '"minecraft:unbreakable"' },
       LodestonePos: { path: '"minecraft:lodestone_tracker".target.pos' },

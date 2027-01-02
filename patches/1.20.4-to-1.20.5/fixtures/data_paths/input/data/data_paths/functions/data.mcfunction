@@ -30,3 +30,8 @@ function data_paths:macro with entity @s SelectedItem.tag
 function data_paths:macro {item:{id:"minecraft:stick",Count:1b,tag:{a:1b}}}
 # The chest of a mule starts at slot 0.
 execute if data entity @e[type=mule,limit=1] Items[{Slot:5b}] run data remove entity @e[type=mule,limit=1] Items[{Slot:2b}]
+# Enchantments lost their order, so the commands look for the one that exists.
+execute store result score @s data_paths run data get entity @s SelectedItem.tag.StoredEnchantments[0].lvl
+data modify block 0 0 0 Items[0].tag.Enchantments[0].lvl set value 1s
+execute store success score @s data_paths if data entity @s SelectedItem.tag.Enchantments[0].lvl
+data remove block 0 0 0 Items[{tag:{Enchantments:[{id:"minecraft:vanishing_curse"}]}}]

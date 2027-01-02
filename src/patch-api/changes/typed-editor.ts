@@ -2176,6 +2176,22 @@ class ChainEditor {
         });
       return true;
     }
+    const writesExisting = action === 'modify' && index === 4 && !areParts;
+    // Commands never created entries of lists, so only the path that exists has to change.
+    if (
+      writesExisting &&
+      /\[\d+\]/.test(this.textOf(command[index])) &&
+      !this.body.includes('$(')
+    ) {
+      this.instead = (target) => [
+        ...paths.map(
+          (path) =>
+            `execute if data ${kind} ${target} ${path} run return run ${renderWith(path, target)}`,
+        ),
+        'return fail',
+      ];
+      return true;
+    }
     if (!this.canBecomeSeveral(command)) return false;
     const isSource = action === 'modify' && command[index - 3]?.name === 'from';
     if (action === 'remove' || (isSource && !areParts)) {
@@ -2227,6 +2243,18 @@ class ChainEditor {
     const isTest = index >= 4 && /^(?:if|unless)$/.test(condition!) && data === 'data';
     if (!isTest || this.body.includes('$(')) return false;
     const target = this.arguments[index - 1];
+    if (command === this.commands.at(-1) && index === command.length - 1) {
+      // `if function` needs a command that follows. Here, the test itself is the result.
+      const isNegated = condition === 'unless';
+      const lines = paths.map((path) => {
+        const test = `execute if data ${kind} ${target} ${path} run return`;
+        return `${test} ${isNegated ? 'fail' : `run execute if data ${kind} ${target} ${path}`}`;
+      });
+      const id = createFunction([...lines, `return ${isNegated ? '1' : 'fail'}`]);
+      [this.arguments[index - 4], this.arguments[index - 3]] = ['run', 'function'];
+      [this.arguments[index - 2], this.arguments[index - 1]] = [undefined, id];
+      return true;
+    }
     const id = createFunction([
       ...paths.map((path) => `execute if data ${kind} ${target} ${path} run return 1`),
       'return 0',

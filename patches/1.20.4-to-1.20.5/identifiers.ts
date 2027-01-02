@@ -26,6 +26,26 @@ const ENCHANTMENTS = new Set(
   ).split(' '),
 );
 
+/** Enchantments whose highest level is 1. */
+const SINGLE_LEVEL = new Set([
+  'aqua_affinity',
+  'binding_curse',
+  'channeling',
+  'flame',
+  'infinity',
+  'mending',
+  'multishot',
+  'silk_touch',
+  'vanishing_curse',
+]);
+
+export const hasSingleLevel = (id: string): boolean =>
+  SINGLE_LEVEL.has(withoutDefaultNamespace(id));
+
+/** The paths to the level of each enchantment in `levels`. */
+export const pathsToLevels = (component: string): string[] =>
+  [...ENCHANTMENTS].map((name) => `"minecraft:${component}".levels."minecraft:${name}"`);
+
 /** Identifiers with macro placeholders are only known when the function runs. */
 export function isKnownEnchantment(id: string): boolean {
   return id.includes('$(') || ENCHANTMENTS.has(withoutDefaultNamespace(id));

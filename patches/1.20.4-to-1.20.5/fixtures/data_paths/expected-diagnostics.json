@@ -1,0 +1,26 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/data_paths/functions/data.mcfunction",
+    "line": 34,
+    "message": "Enchantments no longer have an order. This works as before for items with a single enchantment. If there are several, it can be the level of another one than before."
+  },
+  {
+    "severity": "warning",
+    "file": "data/data_paths/functions/data.mcfunction",
+    "line": 35,
+    "message": "Enchantments no longer have an order. This works as before for items with a single enchantment. If there are several, it can be the level of another one than before."
+  },
+  {
+    "severity": "warning",
+    "file": "data/data_paths/functions/data.mcfunction",
+    "line": 36,
+    "message": "Enchantments no longer have an order. This works as before for items with a single enchantment. If there are several, it can be the level of another one than before."
+  },
+  {
+    "severity": "warning",
+    "file": "data/data_paths/functions/data.mcfunction",
+    "line": 37,
+    "message": "This test accepted any level of an enchantment, and data can only be compared with exact levels now. It tests for level 1, the only one that exists without commands."
+  }
+]

@@ -30,3 +30,8 @@ function data_paths:macro with entity @s SelectedItem.components."minecraft:cust
 function data_paths:macro {item:{id:"minecraft:stick",count:1,components:{"minecraft:custom_data":{a:1b}}}}
 # The chest of a mule starts at slot 0.
 execute if data entity @e[type=mule,limit=1] Items[{Slot:3b}] run data remove entity @e[type=mule,limit=1] Items[{Slot:0b}]
+# Enchantments lost their order, so the commands look for the one that exists.
+execute store result score @s data_paths run function datapack_patcher:data_paths/data_1
+function datapack_patcher:data_paths/data_2
+execute store success score @s data_paths run function datapack_patcher:data_paths/data_3
+data remove block 0 0 0 Items[{components:{"minecraft:enchantments":{levels:{"minecraft:vanishing_curse":1}}}}]

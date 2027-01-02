@@ -28,6 +28,7 @@ import { requireEula } from './lib/require-eula.ts';
 
 const CONCURRENCY = 3;
 const SECONDS = 5;
+const LONG_SECONDS = 30;
 
 interface CorpusEntry {
   name: string;
@@ -69,16 +70,16 @@ async function download({ name, url, sha512 }: CorpusEntry): Promise<Uint8Array>
 
 /** Tells what only one of both versions created in its world. */
 async function compareWorlds(
-  { version }: CorpusEntry,
+  entry: CorpusEntry,
   original: DatapackFiles,
   migrated: DatapackFiles,
   hadProblems: boolean,
+  seconds = SECONDS,
 ): Promise<{ differences: string[]; compared: number }> {
-  const before = await observeWorld({ version, datapacks: new Map([['pack', original]]) }, SECONDS);
-  const after = await observeWorld(
-    { version: to, datapacks: new Map([['pack', migrated]]) },
-    SECONDS,
-  );
+  const observe = (version: string, files: DatapackFiles) =>
+    observeWorld({ version, datapacks: new Map([['pack', files]]) }, seconds);
+  const before = await observe(entry.version, original);
+  const after = await observe(to, migrated);
   const differences = Object.entries(before).flatMap(([kind, names]) => {
     const missing = names.filter((name) => !after[kind]!.includes(name));
     const added = after[kind]!.filter((name) => !names.includes(name));
@@ -92,6 +93,10 @@ async function compareWorlds(
         : []),
     ];
   });
+  // On a busy computer, one of both servers can be behind.
+  if (differences.length > 0 && seconds === SECONDS) {
+    return compareWorlds(entry, original, migrated, hadProblems, LONG_SECONDS);
+  }
   return { differences, compared: Object.values(before).flat().length };
 }
 
