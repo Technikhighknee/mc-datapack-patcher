@@ -1,0 +1,12 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/trim_materials/trim_material/echo.json",
+    "message": "Trim materials no longer name their item. Instead, the item has the component `provides_trim_material`, which every `minecraft:echo_shard` now gets as soon as a player holds it. It does not stack with the same item from a chest before players take it out."
+  },
+  {
+    "severity": "warning",
+    "file": "data/trim_materials/trim_material/other.json",
+    "message": "The item `minecraft:diamond` already belongs to the trim material `minecraft:diamond`. An item can only have one, so players cannot use this material at a smithing table."
+  }
+]

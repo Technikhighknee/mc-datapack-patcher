@@ -155,34 +155,6 @@ export function moveTrimPatternsToRecipes(): Operation {
   );
 }
 
-const VANILLA_TRIM_MATERIALS: Record<string, string> = {
-  'minecraft:amethyst': 'amethyst_shard',
-  'minecraft:copper': 'copper_ingot',
-  'minecraft:diamond': 'diamond',
-  'minecraft:emerald': 'emerald',
-  'minecraft:gold': 'gold_ingot',
-  'minecraft:iron': 'iron_ingot',
-  'minecraft:lapis': 'lapis_lazuli',
-  'minecraft:netherite': 'netherite_ingot',
-  'minecraft:quartz': 'quartz',
-  'minecraft:redstone': 'redstone',
-  'minecraft:resin': 'resin_brick',
-};
-
-/** Items now name their trim material with a component, which datapacks cannot add to an item type. */
-export function convertTrimMaterial(
-  material: DataValue,
-  { file, report }: { file: { id: string }; report: Reporter },
-): void {
-  if (!isObject(material) || material.ingredient === undefined) return;
-  const { ingredient } = material;
-  delete material.ingredient;
-  if (isSameId(ingredient, VANILLA_TRIM_MATERIALS[file.id] ?? '')) return;
-  report.unsupported(
-    `Trim materials no longer name their item. Give the item "${ingredient}" the component \`provides_trim_material="${file.id}"\` wherever players obtain it.`,
-  );
-}
-
 export function reportIncompleteSmithing(
   recipe: DataValue,
   { report }: { report: Reporter },

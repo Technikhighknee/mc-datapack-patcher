@@ -1,10 +1,16 @@
-import { applyChanges, argument, definePatch, updateCommands, updateJson } from '#patch-api';
+import {
+  applyChanges,
+  argument,
+  customOperation,
+  definePatch,
+  updateCommands,
+  updateJson,
+} from '#patch-api';
 import { clearPlacedContainers } from './containers.ts';
 import { ENTITY_CHANGES, keepDefaultsOfSummonedClouds } from './entities.ts';
 import { EQUIPMENT_CHANGES } from './equipment.ts';
 import { PREDICATE_CHANGES } from './predicates.ts';
 import {
-  convertTrimMaterial,
   convertWolfVariant,
   moveTrimPatternsToRecipes,
   RESOURCE_CHANGES,
@@ -15,6 +21,7 @@ import {
 import { quoteNumberLikeStrings, removeEscapedSlashes } from './snbt-syntax.ts';
 import { TEXT_CHANGES } from './text.ts';
 import { TOOLTIP_CHANGES } from './tooltips.ts';
+import { moveIngredientsToItems } from './trim-materials.ts';
 
 export default definePatch({
   summary:
@@ -81,11 +88,10 @@ export default definePatch({
       update: convertWolfVariant,
     }),
     moveTrimPatternsToRecipes(),
-    updateJson({
-      title: 'Remove `ingredient` from trim materials',
-      in: 'trim_material',
-      update: convertTrimMaterial,
-    }),
+    customOperation(
+      'Items name their trim material instead of the reverse',
+      moveIngredientsToItems,
+    ),
     updateJson({
       title: 'Report smithing recipes without required ingredients',
       in: 'recipe',

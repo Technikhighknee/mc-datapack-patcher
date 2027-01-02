@@ -94,11 +94,6 @@
   },
   {
     "severity": "unsupported",
-    "file": "data/unsupported/trim_material/echo.json",
-    "message": "`provides_trim_material=\"unsupported:echo\"`"
-  },
-  {
-    "severity": "unsupported",
     "file": "data/unsupported/recipe/no_base.json",
     "message": "has no `base`"
   },
