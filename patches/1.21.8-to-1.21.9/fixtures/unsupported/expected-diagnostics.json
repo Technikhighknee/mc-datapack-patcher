@@ -17,16 +17,22 @@
     "message": "\"oak_sign\" is not a type of block entity, so the game ignored this `block_entity_data`. Now it rejects the whole item. The component was removed. If the data should have an effect, add it with the correct type, for example `minecraft:shulker_box` for all colors."
   },
   {
-    "severity": "unsupported",
+    "severity": "info",
     "file": "data/removed/function/main.mcfunction",
     "line": 1,
-    "message": "was removed together with the spawn chunks"
+    "message": "The game rule `spawnChunkRadius` was removed together with the spawn chunks. The game now behaves as if it was 0, so this command returns 0 and does nothing else."
+  },
+  {
+    "severity": "info",
+    "file": "data/removed/function/main.mcfunction",
+    "line": 2,
+    "message": "The game rule `spawnChunkRadius` was removed together with the spawn chunks. The game now behaves as if it was 0, so this command returns 0 and does nothing else."
   },
   {
     "severity": "unsupported",
     "file": "data/removed/function/main.mcfunction",
-    "line": 2,
-    "message": "was removed together with the spawn chunks"
+    "line": 7,
+    "message": "The game rule `spawnChunkRadius` was removed together with the spawn chunks. Remove this reference and use `/forceload` for chunks that must stay loaded."
   },
   {
     "severity": "unsupported",
@@ -36,13 +42,7 @@
   {
     "severity": "warning",
     "file": "data/removed/function/main.mcfunction",
-    "line": 1,
+    "line": 7,
     "message": "Minecraft 1.21.9 rejects this command: `gamerule spawnChunkRadius…`. It is a comment now, because the game would not load the rest of the function."
-  },
-  {
-    "severity": "warning",
-    "file": "data/removed/function/main.mcfunction",
-    "line": 2,
-    "message": "Minecraft 1.21.9 rejects this command: `…e result score radius settings run gamerule spawnChunkRadius`. It is a comment now, because the game would not load the rest of the function."
   }
 ]

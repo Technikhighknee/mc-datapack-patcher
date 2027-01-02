@@ -5,3 +5,6 @@ execute as @a[predicate=!datapack_patcher:all_e99fc2ec] run say c
 execute as @e[nbt={HandItems:[{},{}]},predicate=datapack_patcher:entity_46b7eb11] run say d
 execute as @e[nbt={ArmorItems:[{}]},predicate=datapack_patcher:entity_5d68d4a6] run say e
 execute as @a[nbt={Inventory:[{Slot:3b}]},predicate=datapack_patcher:entity_fbc7a4cc] run say f
+# No predicate knows the slots of trades and thrown items.
+execute as @e[type=villager,nbt={Offers:{Recipes:[{sell:{}}]}},predicate=datapack_patcher:entity_6ace3e76] run say mending
+execute as @e[type=ender_pearl,nbt={Item:{components:{"minecraft:custom_data":{special:1b}}}},predicate=datapack_patcher:entity_0e951498] run say pearl

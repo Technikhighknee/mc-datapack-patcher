@@ -831,13 +831,30 @@ export class TypedEditor {
             }));
         if (isDerived) {
           const start = this.schema.anyOf(places)!;
+          const use = { isTest, readsNothing, canSplit, writesValue };
+          const attempt = collectReports({ ...usage, parents });
           const derived = this.derivePath(
             steps.slice(position),
             next.owners,
             start,
-            { ...usage, parents },
-            { isTest, readsNothing, canSplit, writesValue },
+            attempt.usage,
+            use,
           );
+          if (!derived && !isLast && storage === undefined) {
+            const inside = this.editInside(
+              steps.slice(position),
+              places,
+              next,
+              usage,
+              parents,
+              use,
+            );
+            if (inside) {
+              const [before, rest] = renderStart(path, steps.slice(0, position), updated);
+              return prefixPaths(inside, before + rest.slice(0, rest.indexOf(step.text)));
+            }
+          }
+          attempt.report();
           const end = this.placesAfter(places, steps.slice(position), { storage, plainPath });
           if (!derived) return { path, places: end, isUnsupported: true };
           const [before, rest] = renderStart(path, steps.slice(0, position), updated);
@@ -879,20 +896,7 @@ export class TypedEditor {
           });
           const [start, old] = renderStart(path, steps.slice(0, position), updated);
           const separator = old.slice(0, old.indexOf(step.text));
-          const convert = rest.convertValue;
-          const prefix = start + separator;
-          const { entries, several } = rest;
-          return {
-            ...rest,
-            path: prefix + rest.path,
-            ...(entries && { entries: entries.map((entry) => prefix + entry) }),
-            ...(several && {
-              several: { ...several, paths: several.paths.map((entry) => prefix + entry) },
-            }),
-            ...(convert && {
-              convertValue: (value, isListItem) => movePath(convert(value, isListItem), prefix),
-            }),
-          };
+          return prefixPaths(rest, start + separator);
         }
         if (next.owners.length === 0) {
           const message = storage !== undefined && this.edits.unknownKey(step.key);
@@ -929,6 +933,33 @@ export class TypedEditor {
       parents,
       ...(valueChange && { valueChange }),
     };
+  }
+
+  /** Edits what follows a key, if the key itself stays the same. */
+  private editInside(
+    [step, ...rest]: readonly PathStep[],
+    places: readonly DataPlace[],
+    next: { places: readonly DataPlace[]; owners: Alternatives },
+    usage: Usage,
+    parents: readonly Parent[],
+    use: PathUse,
+  ): EditedPath | undefined {
+    if (step?.kind !== 'key' || rest[0]?.kind !== 'key') return undefined;
+    const located = this.examples.locate([step], this.schema.anyOf(places)!, { ...usage, parents });
+    if ('problem' in located || located.value.text !== step.text) return undefined;
+    const attempt = collectReports(usage);
+    const inner = { value: {}, types: next.owners.flat() };
+    const edited = this.editPath(
+      renderSteps(rest),
+      next.places,
+      { ...attempt.usage, parents: [...parents, inner] },
+      use,
+    );
+    // Without a change inside, it is the value of the key that has another structure.
+    const isChanged = edited.path !== renderSteps(rest) || edited.entries || edited.several;
+    if (!isChanged || edited.isUnsupported || attempt.hasProblem()) return undefined;
+    attempt.report();
+    return prefixPaths(edited, `${step.text}.`);
   }
 
   private editFilter(text: string, place: DataPlace | undefined, usage: Usage): string {
@@ -982,6 +1013,9 @@ export class TypedEditor {
     if (known?.entries) {
       const positioned = withPosition(steps, known.entries.length);
       if (!positioned) {
+        const everywhere =
+          canSplit && this.deriveEntries(steps, known.entries, owners, start, usage);
+        if (everywhere) return { path: original, several: everywhere };
         if (steps.length === 1 && canSplit) {
           return { path: original, entries: known.entries, emptyEntry: known.emptyEntry };
         }
@@ -1064,6 +1098,28 @@ export class TypedEditor {
   }
 
   /** Edits data that is written into a storage. Only copied data has a known meaning. */
+  /** Finds the new paths of all entries for `HandItems[].id` and `HandItems[{id:"a"}]`. */
+  private deriveEntries(
+    [list, entry, ...rest]: readonly PathStep[],
+    entries: readonly string[],
+    owners: Alternatives,
+    start: DataPlace,
+    usage: Usage,
+  ): SeveralPaths | undefined {
+    if (!list || entry?.kind !== 'index' || (entry.text !== '' && !entry.filter)) return undefined;
+    // The list also contained empty entries, which the properties do not.
+    if (entry.text === '' && rest.length === 0) return undefined;
+    const filter: PathStep[] = entry.filter ? [{ kind: 'filter', filter: entry.filter }] : [];
+    const attempt = collectReports(usage);
+    const paths = entries.flatMap((_, position) => {
+      const index: PathStep = { kind: 'index', text: String(position) };
+      const steps = [list, index, ...filter, ...rest];
+      return this.derivePath(steps, owners, start, attempt.usage)?.path ?? [];
+    });
+    if (paths.length < entries.length || attempt.hasProblem()) return undefined;
+    return { paths, areParts: false, advice: undefined };
+  }
+
   editStorageData(value: DataValue, storage: string, path: PlainPath, usage: Usage): DataValue {
     const place = this.schema.anyOf(this.storages.placesAt(storage, path));
     if (place) return this.editData(value, place, usage);
@@ -2351,6 +2407,20 @@ interface EditedPath {
   parents?: readonly Parent[];
   /** Whether the path has no new form. This was reported. */
   isUnsupported?: boolean;
+}
+
+/** Adds the beginning of a path to everything that was found out about the rest of it. */
+function prefixPaths(edited: EditedPath, prefix: string): EditedPath {
+  const { entries, several, convertValue } = edited;
+  return {
+    ...edited,
+    path: prefix + edited.path,
+    ...(entries && { entries: entries.map((entry) => prefix + entry) }),
+    ...(several && { several: { ...several, paths: several.paths.map((path) => prefix + path) } }),
+    ...(convertValue && {
+      convertValue: (value, isListItem) => movePath(convertValue(value, isListItem), prefix),
+    }),
+  };
 }
 
 /** A converted value can belong to another path, which begins like the original one. */

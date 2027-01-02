@@ -29,10 +29,10 @@
     "message": "The game no longer stores `damage` with its default value, so this check cannot match"
   },
   {
-    "severity": "unsupported",
+    "severity": "warning",
     "file": "data/unsupported/functions/commands.mcfunction",
     "line": 10,
-    "message": "Enchantments are now stored as a map of levels, so data checks need the level"
+    "message": "This test accepted any level of an enchantment. Data can only be compared with exact levels now, so it accepts the levels 1 to 10. Higher ones only exist if commands create them."
   },
   {
     "severity": "unsupported",

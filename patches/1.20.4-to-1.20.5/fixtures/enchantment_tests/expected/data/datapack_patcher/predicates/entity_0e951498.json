@@ -1,0 +1,75 @@
+{
+  "condition": "minecraft:any_of",
+  "terms": [
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Item:{components:{\"minecraft:enchantments\":{levels:{\"minecraft:unbreaking\":1}}}}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Item:{components:{\"minecraft:enchantments\":{levels:{\"minecraft:unbreaking\":2}}}}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Item:{components:{\"minecraft:enchantments\":{levels:{\"minecraft:unbreaking\":3}}}}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Item:{components:{\"minecraft:enchantments\":{levels:{\"minecraft:unbreaking\":4}}}}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Item:{components:{\"minecraft:enchantments\":{levels:{\"minecraft:unbreaking\":5}}}}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Item:{components:{\"minecraft:enchantments\":{levels:{\"minecraft:unbreaking\":6}}}}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Item:{components:{\"minecraft:enchantments\":{levels:{\"minecraft:unbreaking\":7}}}}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Item:{components:{\"minecraft:enchantments\":{levels:{\"minecraft:unbreaking\":8}}}}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Item:{components:{\"minecraft:enchantments\":{levels:{\"minecraft:unbreaking\":9}}}}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Item:{components:{\"minecraft:enchantments\":{levels:{\"minecraft:unbreaking\":10}}}}}"
+      }
+    }
+  ]
+}

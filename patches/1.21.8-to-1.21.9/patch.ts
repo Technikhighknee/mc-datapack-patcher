@@ -94,10 +94,25 @@ export default definePatch({
       update: addPitch,
     }),
     updateCommands({
-      title: 'Report the removed game rule `spawnChunkRadius`',
+      title: 'Replace the removed game rule `spawnChunkRadius`',
       commands: 'gamerule',
-      update: (command, { report }) => {
-        if (command.args[0] === REMOVED_GAME_RULE) report.unsupported(REMOVED_GAME_RULE_MESSAGE);
+      update: (command, { report, createFunction }) => {
+        const [rule, radius = '0'] = command.args;
+        if (rule !== REMOVED_GAME_RULE) return;
+        if (radius !== '0') {
+          report.unsupported(REMOVED_GAME_RULE_MESSAGE);
+          return;
+        }
+        command.name = 'function';
+        command.args = [
+          createFunction([
+            '# The spawn chunks no longer exist, so their radius is always 0.',
+            'return 0',
+          ]),
+        ];
+        report.info(
+          `The game rule \`${REMOVED_GAME_RULE}\` was removed together with the spawn chunks. The game now behaves as if it was 0, so this command returns 0 and does nothing else.`,
+        );
       },
     }),
     reportObjects({

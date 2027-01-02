@@ -7,7 +7,7 @@ import {
   withNamespace,
 } from '#patch-api';
 import { fullId } from './identifiers.ts';
-import { toInteger } from './snbt.ts';
+import { stringifySnbt, toInteger } from './snbt.ts';
 
 const TESTS = {
   Enchantments: 'minecraft:enchantments',
@@ -29,7 +29,11 @@ const EQUIPMENT_SLOTS: Record<number, string> = {
 export function testEnchantmentsWithPredicate(tag: DataObject, usage: Usage): void {
   const holder = usage.parents.at(-1)?.value;
   const slot = holder && findSlot(holder, usage);
-  if (!slot || !usage.isPattern || !usage.checkInstead) return;
+  if (!usage.isPattern || !usage.checkInstead) return;
+  if (!slot) {
+    testUsualLevels(tag, usage);
+    return;
+  }
   const predicates: DataObject = {};
   for (const [property, predicate] of Object.entries(TESTS)) {
     const entries = tag[property];
@@ -53,6 +57,62 @@ export function testEnchantmentsWithPredicate(tag: DataObject, usage: Usage): vo
 }
 
 const lacksLevel = (entry: DataValue) => isObject(entry) && entry.lvl === undefined;
+
+/** Nobody reaches higher levels without commands. Predicates can only compare data exactly. */
+const USUAL_LEVELS = Array.from({ length: 10 }, (_, index) => index + 1);
+
+/** Predicates do not know slots of items such as those of trades, but can compare each level. */
+function testUsualLevels(tag: DataObject, { parents, checkInstead, report }: Usage): void {
+  const [entity, item] = [parents[0]?.value, parents.at(-1)?.value];
+  const path = entity && item && findPathTo(entity, item);
+  if (!path || !checkInstead) return;
+  for (const [property, component] of Object.entries(TESTS)) {
+    const entries = tag[property];
+    if (!Array.isArray(entries)) continue;
+    const isOpen = (entry: DataValue): entry is DataObject =>
+      isObject(entry) && lacksLevel(entry) && typeof entry.id === 'string';
+    const open = entries.filter(isOpen);
+    if (open.length === 0) continue;
+    for (const { id } of open) {
+      checkInstead({
+        condition: 'minecraft:any_of',
+        terms: USUAL_LEVELS.map((level) => {
+          const components = { [component]: { levels: { [fullId(id as string)]: level } } };
+          const nbt = path.reduceRight<DataValue>(
+            (inner, key) => (key === 0 ? [inner] : { [key]: inner }),
+            { components },
+          );
+          return {
+            condition: 'minecraft:entity_properties',
+            entity: 'this',
+            predicate: { nbt: stringifySnbt(nbt) },
+          };
+        }),
+      });
+    }
+    const rest = entries.filter((entry) => !isOpen(entry));
+    if (rest.length > 0) tag[property] = rest;
+    else delete tag[property];
+    report.warning(
+      'This test accepted any level of an enchantment. Data can only be compared with exact levels now, so it accepts the levels 1 to 10. Higher ones only exist if commands create them.',
+    );
+  }
+}
+
+/** The properties that lead to an object. Positions in lists do not matter for tests. */
+function findPathTo(value: DataValue, target: DataObject): (string | 0)[] | undefined {
+  if (value === target) return [];
+  const children: [string | 0, DataValue | undefined][] = Array.isArray(value)
+    ? value.map((entry) => [0, entry])
+    : isObject(value)
+      ? Object.entries(value)
+      : [];
+  for (const [key, child] of children) {
+    const path = child === undefined ? undefined : findPathTo(child, target);
+    if (path) return [key, ...path];
+  }
+  return undefined;
+}
 
 /** Where the entity that the selector looks for has the item. */
 function findSlot(

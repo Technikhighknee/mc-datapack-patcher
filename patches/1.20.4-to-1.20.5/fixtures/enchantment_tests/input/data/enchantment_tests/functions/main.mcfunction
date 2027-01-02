@@ -5,3 +5,6 @@ execute as @a[nbt=!{SelectedItem:{tag:{example:1b,Enchantments:[{id:"minecraft:s
 execute as @e[nbt={HandItems:[{},{tag:{Enchantments:[{id:"minecraft:silk_touch"}]}}]}] run say d
 execute as @e[nbt={ArmorItems:[{tag:{Enchantments:[{id:"minecraft:silk_touch"},{id:"protection",lvl:2s}]}}]}] run say e
 execute as @a[nbt={Inventory:[{Slot:3b,tag:{StoredEnchantments:[{id:"minecraft:mending"}]}}]}] run say f
+# No predicate knows the slots of trades and thrown items.
+execute as @e[type=villager,nbt={Offers:{Recipes:[{sell:{tag:{StoredEnchantments:[{id:"minecraft:mending"}]}}}]}}] run say mending
+execute as @e[type=ender_pearl,nbt={Item:{tag:{special:1b,Enchantments:[{id:"minecraft:unbreaking"}]}}}] run say pearl

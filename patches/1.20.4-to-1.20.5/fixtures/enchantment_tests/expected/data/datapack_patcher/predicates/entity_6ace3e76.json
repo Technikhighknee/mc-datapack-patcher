@@ -1,0 +1,75 @@
+{
+  "condition": "minecraft:any_of",
+  "terms": [
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Offers:{Recipes:[{sell:{components:{\"minecraft:stored_enchantments\":{levels:{\"minecraft:mending\":1}}}}}]}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Offers:{Recipes:[{sell:{components:{\"minecraft:stored_enchantments\":{levels:{\"minecraft:mending\":2}}}}}]}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Offers:{Recipes:[{sell:{components:{\"minecraft:stored_enchantments\":{levels:{\"minecraft:mending\":3}}}}}]}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Offers:{Recipes:[{sell:{components:{\"minecraft:stored_enchantments\":{levels:{\"minecraft:mending\":4}}}}}]}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Offers:{Recipes:[{sell:{components:{\"minecraft:stored_enchantments\":{levels:{\"minecraft:mending\":5}}}}}]}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Offers:{Recipes:[{sell:{components:{\"minecraft:stored_enchantments\":{levels:{\"minecraft:mending\":6}}}}}]}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Offers:{Recipes:[{sell:{components:{\"minecraft:stored_enchantments\":{levels:{\"minecraft:mending\":7}}}}}]}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Offers:{Recipes:[{sell:{components:{\"minecraft:stored_enchantments\":{levels:{\"minecraft:mending\":8}}}}}]}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Offers:{Recipes:[{sell:{components:{\"minecraft:stored_enchantments\":{levels:{\"minecraft:mending\":9}}}}}]}}"
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{Offers:{Recipes:[{sell:{components:{\"minecraft:stored_enchantments\":{levels:{\"minecraft:mending\":10}}}}}]}}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/enchantment_tests/functions/main.mcfunction",
+    "line": 9,
+    "message": "This test accepted any level of an enchantment. Data can only be compared with exact levels now, so it accepts the levels 1 to 10. Higher ones only exist if commands create them."
+  },
+  {
+    "severity": "warning",
+    "file": "data/enchantment_tests/functions/main.mcfunction",
+    "line": 10,
+    "message": "This test accepted any level of an enchantment. Data can only be compared with exact levels now, so it accepts the levels 1 to 10. Higher ones only exist if commands create them."
+  }
+]

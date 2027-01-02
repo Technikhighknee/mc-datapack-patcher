@@ -21,3 +21,7 @@ scoreboard players set FallDistance fall 1
 # The slot is unknown, and nothing tells that a saddle is missing.
 execute as @e[type=armor_stand,predicate=!datapack_patcher:entity_c4cb7728] run say other level
 execute as @e[type=pig,predicate=datapack_patcher:entity_47d5d3d5] run say no saddle
+# Any entry of the old lists can match, also inside of items.
+execute if function datapack_patcher:entities/data_2 run say armor
+execute unless function datapack_patcher:entities/data_3 run say no bow
+data get entity @s Item.components."minecraft:entity_data".equipment.head.components."minecraft:custom_data".channel
