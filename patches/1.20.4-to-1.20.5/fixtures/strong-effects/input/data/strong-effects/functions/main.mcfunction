@@ -14,6 +14,11 @@ effect give @a resistance 10 255 true
 effect give @a blindness 10 255 true
 effect give @a jump_boost 10 127
 effect clear @a speed
+# These held players in the air, let them sink and slowed down how they dig.
+effect give @a levitation infinite 255 true
+effect give @a minecraft:levitation 5 250
+effect give @a haste 10 253
+effect clear @s levitation
 # The game read negative levels in data as 0.
 summon cow ~ ~ ~ {active_effects:[{id:"minecraft:resistance",amplifier:-1b,duration:100}]}
 give @a potion{custom_potion_effects:[{id:"minecraft:speed",amplifier:3b,duration:100},{id:"minecraft:slowness",amplifier:-56b,duration:100}]}

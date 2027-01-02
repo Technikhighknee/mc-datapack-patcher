@@ -18,107 +18,202 @@ import {
  * is why all other effects and all other entities behave as before. Measured with 18 effects on
  * the servers of 1.20.4 and 1.20.5.
  */
-const ADVICE: Record<string, string> = {
-  levitation:
-    'Levels of `levitation` above 127 held players in the air or pulled them down, and now throw them up. Change the attribute `generic.gravity` of the players instead.',
-  haste:
-    'Levels of `haste` above 127 prevented players from digging, and now make them dig very fast. Change the attribute `player.block_break_speed` of the players instead.',
+interface StrongEffect {
+  /** The attributes that do the same as the clients did. The identifiers must stay the same. */
+  modifiers: { attribute: string; id: string; change(level: number): number; operation: string }[];
+  /** What the level did to players. */
+  before(level: number): string;
+  now: string;
+  difference?: string;
+}
+
+/** Levels as clients understood them, so that 255 is 0. */
+const understood = (level: number) => level - 255;
+
+/** The velocity of a jump, and how much every level of `jump_boost` adds to it. */
+const JUMP_VELOCITY = 0.42;
+const jumpVelocity = (level: number) => Math.max(0, JUMP_VELOCITY + 0.1 * understood(level));
+
+/** How fast levitating players finally move per tick, given the drag of the air. */
+const levitationSpeed = (level: number) =>
+  (0.98 * 0.2 * 0.05 * understood(level)) / (1 - 0.98 * 0.8);
+/**
+ * The gravity with which players finally fall at a speed, compared with the usual one of 0.08. The
+ * game ignores speeds below 0.003, so players would not start to fall with less than the minimum.
+ */
+const MINIMAL_GRAVITY = 0.04;
+const gravityFor = (speed: number) =>
+  speed === 0 ? 0 : Math.max((-speed * (1 - 0.98)) / 0.98 / 0.08, MINIMAL_GRAVITY);
+
+const EFFECTS: Record<string, StrongEffect> = {
+  jump_boost: {
+    modifiers: [
+      {
+        attribute: 'generic.jump_strength',
+        id: '9f6a1c52-6b0e-4a43-8d53-0c2f6c1b7a01',
+        change: (level) => jumpVelocity(level) / JUMP_VELOCITY - 1,
+        operation: 'add_multiplied_total',
+      },
+      {
+        attribute: 'generic.safe_fall_distance',
+        id: '9f6a1c52-6b0e-4a43-8d53-0c2f6c1b7a02',
+        change: (level) => level + 1,
+        operation: 'add_value',
+      },
+    ],
+    before: (level) =>
+      jumpVelocity(level) < 0.05
+        ? 'prevented players from jumping'
+        : 'prevented damage from falling and hardly changed how players jump',
+    now: 'players would jump very high with it',
+  },
+  levitation: {
+    modifiers: [
+      {
+        attribute: 'generic.gravity',
+        id: '9f6a1c52-6b0e-4a43-8d53-0c2f6c1b7a03',
+        change: (level) => gravityFor(levitationSpeed(level)) - 1,
+        operation: 'add_multiplied_total',
+      },
+      {
+        attribute: 'generic.safe_fall_distance',
+        id: '9f6a1c52-6b0e-4a43-8d53-0c2f6c1b7a04',
+        change: () => 1024,
+        operation: 'add_value',
+      },
+    ],
+    before: (level) =>
+      level === 255
+        ? 'held players in the air'
+        : `${level > 240 ? 'let players sink' : 'pulled players down'} without damage`,
+    now: 'it would throw players up',
+    difference:
+      'The speed is the same in the end, or a bit faster for the levels 252 to 254, but players who already move up or down reach it later than before.',
+  },
+  haste: {
+    modifiers: [
+      {
+        attribute: 'player.block_break_speed',
+        id: '9f6a1c52-6b0e-4a43-8d53-0c2f6c1b7a05',
+        change: (level) => Math.max(0, 1 + 0.2 * understood(level)) - 1,
+        operation: 'add_multiplied_total',
+      },
+      {
+        // Servers calculate this part of the effect, so the level always increased it.
+        attribute: 'generic.attack_speed',
+        id: '9f6a1c52-6b0e-4a43-8d53-0c2f6c1b7a06',
+        change: (level) => 0.1 * (level + 1),
+        operation: 'add_multiplied_total',
+      },
+    ],
+    before: (level) =>
+      level > 250 ? 'slowed down how players dig' : 'prevented players from digging',
+    now: 'players would dig very fast with it',
+  },
 };
 
 /** Nobody notices this effect, which only changes some loot. It tells how long the others last. */
 const TIMER = 'minecraft:unluck';
-const TAG = 'datapack_patcher.jump_boost';
-const RESTORE = 'datapack_patcher:restore_jumping';
-
-const JUMP_STRENGTH = 'minecraft:generic.jump_strength';
-const SAFE_FALL_DISTANCE = 'minecraft:generic.safe_fall_distance';
-const JUMP_ID = '9f6a1c52-6b0e-4a43-8d53-0c2f6c1b7a01';
-const FALL_ID = '9f6a1c52-6b0e-4a43-8d53-0c2f6c1b7a02';
-
-/** The velocity of a jump, and how much every level of `jump_boost` adds to it. */
-const JUMP_VELOCITY = 0.42;
-const VELOCITY_PER_LEVEL = 0.1;
-
-const REMOVE_MODIFIERS = [
-  `attribute @s ${JUMP_STRENGTH} modifier remove ${JUMP_ID}`,
-  `attribute @s ${SAFE_FALL_DISTANCE} modifier remove ${FALL_ID}`,
-];
+const tagOf = (effect: string) => `datapack_patcher.${effect}`;
+const restoringFunction = (effect: string) => `restore_${effect}`;
 
 export function convertStrongEffects(context: PatchContext): void {
-  let changesJumps = false;
+  const converted = new Set<string>();
   updateCommands({
     title: '',
     commands: 'effect',
     update: (command, location) => {
-      if (convertEffectCommand(command, location)) changesJumps = true;
+      const effect = convertEffectCommand(command, location);
+      if (effect) converted.add(effect);
     },
   }).apply(context);
-  if (!changesJumps) return;
+  if (converted.size === 0) return;
 
-  updateCommands({ title: '', commands: 'effect', update: clearJumping }).apply(context);
-  context.writeText(
-    'data/datapack_patcher/functions/restore_jumping.mcfunction',
-    `${[...REMOVE_MODIFIERS, `tag @s remove ${TAG}`].join('\n')}\n`,
-  );
-  context.writeText(
-    'data/datapack_patcher/functions/check_jumping.mcfunction',
-    `execute as @a[tag=${TAG},predicate=!datapack_patcher:cannot_jump] run function ${RESTORE}\n`,
+  updateCommands({
+    title: '',
+    commands: 'effect',
+    update: (command, location) => clearEffect(command, location, converted),
+  }).apply(context);
+  const effects = Object.keys(EFFECTS).filter((effect) => converted.has(effect));
+  const writeFunction = (name: string, lines: string[]) =>
+    context.writeText(
+      `data/datapack_patcher/functions/${name}.mcfunction`,
+      `${lines.join('\n')}\n`,
+    );
+  for (const effect of effects) {
+    writeFunction(restoringFunction(effect), [
+      ...removeModifiers(effect),
+      `tag @s remove ${tagOf(effect)}`,
+    ]);
+  }
+  writeFunction(
+    'check_effects',
+    effects.map(
+      (effect) =>
+        `execute as @a[tag=${tagOf(effect)},predicate=!datapack_patcher:has_changed_effect] run function datapack_patcher:${restoringFunction(effect)}`,
+    ),
   );
   const hasTimer: DataObject = {
     condition: 'minecraft:entity_properties',
     entity: 'this',
     predicate: { effects: { [TIMER]: {} } },
   };
-  context.writeJson('data/datapack_patcher/predicates/cannot_jump.json', hasTimer);
-  defineTag(context, 'function', 'minecraft:tick', ['datapack_patcher:check_jumping']);
+  context.writeJson('data/datapack_patcher/predicates/has_changed_effect.json', hasTimer);
+  defineTag(context, 'function', 'minecraft:tick', ['datapack_patcher:check_effects']);
 }
 
-/** Returns whether the command changes how players jump. */
-function convertEffectCommand(command: Command, location: CommandLocation): boolean {
+const removeModifiers = (effect: string) =>
+  EFFECTS[effect]!.modifiers.map(
+    ({ attribute, id }) => `attribute @s minecraft:${attribute} modifier remove ${id}`,
+  );
+
+/** Returns the name of the effect if the command gives players another one now. */
+function convertEffectCommand(command: Command, location: CommandLocation): string | undefined {
   const [action, targets = '', effect = '', duration = '', level = '', hide = ''] = command.args;
   const amplifier = asNumber(new Literal(level)) ?? 0;
-  if (action !== 'give' || amplifier <= 127 || !canSelectPlayers(targets)) return false;
   const name = effect.replace(/^minecraft:/, '');
-  const advice = ADVICE[name];
-  if (advice) location.report.unsupported(advice);
-  if (name !== 'jump_boost') return false;
-
-  // What clients calculated with. Levels of -5 and less prevented jumps.
-  const signed = amplifier - 256;
-  const velocity = Math.max(0, JUMP_VELOCITY + VELOCITY_PER_LEVEL * (signed + 1));
-  const change = Number((velocity / JUMP_VELOCITY - 1).toFixed(4));
-  const timer = ['effect give @s', TIMER, duration, 0, hide].join(' ').trim();
+  const strong = Object.hasOwn(EFFECTS, name) ? EFFECTS[name] : undefined;
+  if (!strong || action !== 'give' || amplifier <= 127 || !canSelectPlayers(targets)) {
+    return undefined;
+  }
+  const original = `effect ${['give @s', effect, duration, level, hide].join(' ').trim()}`;
+  const changes = strong.modifiers.map(({ attribute, id, change, operation }) => ({
+    value: Number(change(amplifier).toFixed(4)),
+    command: `attribute @s minecraft:${attribute} modifier add ${id} "${tagOf(name)}"`,
+    operation,
+  }));
   const id = location.createFunction([
-    '# Until 1.20.4, this level of jump_boost weakened the jumps of players. Other entities jumped higher.',
-    `execute unless entity @s[type=minecraft:player] run return run effect ${['give @s', effect, duration, level, hide].join(' ').trim()}`,
-    timer,
-    `tag @s add ${TAG}`,
-    ...REMOVE_MODIFIERS,
-    ...(change < 0
-      ? [
-          `attribute @s ${JUMP_STRENGTH} modifier add ${JUMP_ID} "${TAG}" ${change} add_multiplied_total`,
-        ]
-      : []),
-    `attribute @s ${SAFE_FALL_DISTANCE} modifier add ${FALL_ID} "${TAG}" ${amplifier + 1} add_value`,
+    `# Until 1.20.4, this level of ${name} ${strong.before(amplifier)}. Other entities still get the effect.`,
+    `execute unless entity @s[type=minecraft:player] run return run ${original}`,
+    ['effect give @s', TIMER, duration, 0, hide].join(' ').trim(),
+    `tag @s add ${tagOf(name)}`,
+    ...removeModifiers(name),
+    ...changes.flatMap(({ value, command, operation }) =>
+      value === 0 ? [] : [`${command} ${value} ${operation}`],
+    ),
   ]);
   runFor(targets, id, command);
-  const before =
-    velocity < 0.05
-      ? 'prevented players from jumping'
-      : 'prevented damage from falling and hardly changed how players jump';
   location.report.warning(
-    `Until 1.20.4, level ${amplifier} of \`jump_boost\` ${before}. Now players would jump very high with it, so attributes replace it for the same time. Meanwhile, players have the effect \`unluck\` instead of \`jump_boost\`.`,
+    `Until 1.20.4, level ${amplifier} of \`${name}\` ${strong.before(amplifier)}. Now ${strong.now}, so attributes replace it for the same time. Meanwhile, players have the effect \`unluck\` instead of \`${name}\`.${strong.difference ? ` ${strong.difference}` : ''}`,
   );
-  return true;
+  return name;
 }
 
-function clearJumping(command: Command, { createFunction }: CommandLocation): void {
-  const [action, targets = '@s', effect] = command.args;
-  if (action !== 'clear' || !isSameId(effect, 'jump_boost') || !canSelectPlayers(targets)) return;
+function clearEffect(
+  command: Command,
+  { createFunction }: CommandLocation,
+  converted: ReadonlySet<string>,
+): void {
+  const [action, targets = '@s', effect = ''] = command.args;
+  const name = effect.replace(/^minecraft:/, '');
+  if (action !== 'clear' || !converted.has(name) || !canSelectPlayers(targets)) return;
+  const others = [...converted].filter((other) => other !== name);
   const id = createFunction([
-    `execute if entity @s[tag=${TAG}] run effect clear @s ${TIMER}`,
-    `execute if entity @s[tag=${TAG}] run return run function ${RESTORE}`,
-    'return run effect clear @s minecraft:jump_boost',
+    `execute unless entity @s[tag=${tagOf(name)}] run return run effect clear @s minecraft:${name}`,
+    `function datapack_patcher:${restoringFunction(name)}`,
+    // The remaining effects still need it.
+    ...others.map((other) => `execute if entity @s[tag=${tagOf(other)}] run return 1`),
+    `effect clear @s ${TIMER}`,
   ]);
   runFor(targets, id, command);
 }

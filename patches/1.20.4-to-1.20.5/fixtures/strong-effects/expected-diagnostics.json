@@ -2,19 +2,19 @@
   {
     "severity": "info",
     "file": "data/strong-effects/functions/main.mcfunction",
-    "line": 18,
+    "line": 23,
     "message": "Minecraft 1.20.4 read the effect level -1 in data as 0, and now it would be very strong. It is 0 now, so nothing changes."
   },
   {
     "severity": "info",
     "file": "data/strong-effects/functions/main.mcfunction",
-    "line": 19,
+    "line": 24,
     "message": "Minecraft 1.20.4 read the effect level -56 in data as 0, and now it would be very strong. It is 0 now, so nothing changes."
   },
   {
     "severity": "info",
     "file": "data/strong-effects/functions/main.mcfunction",
-    "line": 20,
+    "line": 25,
     "message": "Minecraft 1.20.4 read the effect level -56 in data as 0, and now it would be very strong. It is 0 now, so nothing changes."
   },
   {
@@ -34,5 +34,23 @@
     "file": "data/strong-effects/functions/main.mcfunction",
     "line": 5,
     "message": "Until 1.20.4, level 255 of `jump_boost` prevented damage from falling and hardly changed how players jump. Now players would jump very high with it, so attributes replace it for the same time. Meanwhile, players have the effect `unluck` instead of `jump_boost`."
+  },
+  {
+    "severity": "warning",
+    "file": "data/strong-effects/functions/main.mcfunction",
+    "line": 18,
+    "message": "Until 1.20.4, level 255 of `levitation` held players in the air. Now it would throw players up, so attributes replace it for the same time. Meanwhile, players have the effect `unluck` instead of `levitation`. The speed is the same in the end, or a bit faster for the levels 252 to 254, but players who already move up or down reach it later than before."
+  },
+  {
+    "severity": "warning",
+    "file": "data/strong-effects/functions/main.mcfunction",
+    "line": 19,
+    "message": "Until 1.20.4, level 250 of `levitation` let players sink without damage. Now it would throw players up, so attributes replace it for the same time. Meanwhile, players have the effect `unluck` instead of `levitation`. The speed is the same in the end, or a bit faster for the levels 252 to 254, but players who already move up or down reach it later than before."
+  },
+  {
+    "severity": "warning",
+    "file": "data/strong-effects/functions/main.mcfunction",
+    "line": 20,
+    "message": "Until 1.20.4, level 253 of `haste` slowed down how players dig. Now players would dig very fast with it, so attributes replace it for the same time. Meanwhile, players have the effect `unluck` instead of `haste`."
   }
 ]

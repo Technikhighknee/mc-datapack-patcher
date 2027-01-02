@@ -1,4 +1,4 @@
-# Until 1.20.4, this level of jump_boost weakened the jumps of players. Other entities jumped higher.
+# Until 1.20.4, this level of jump_boost prevented damage from falling and hardly changed how players jump. Other entities still get the effect.
 execute unless entity @s[type=minecraft:player] run return run effect give @s jump_boost 1 255 true
 effect give @s minecraft:unluck 1 0 true
 tag @s add datapack_patcher.jump_boost
