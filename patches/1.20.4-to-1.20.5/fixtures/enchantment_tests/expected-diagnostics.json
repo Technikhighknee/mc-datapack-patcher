@@ -16,5 +16,11 @@
     "file": "data/enchantment_tests/functions/main.mcfunction",
     "line": 13,
     "message": "The game no longer stores `damage` with its default value 0, so data cannot be compared with it. This test does not look at it anymore and also accepts damaged items."
+  },
+  {
+    "severity": "warning",
+    "file": "data/enchantment_tests/functions/main.mcfunction",
+    "line": 14,
+    "message": "The game never stores `minecraft:air` with a number above 0, so this test never finds anything. This was the same before."
   }
 ]

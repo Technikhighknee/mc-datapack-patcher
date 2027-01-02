@@ -11,3 +11,4 @@ execute as @e[type=ender_pearl,nbt={Item:{components:{"minecraft:custom_data":{s
 # The game no longer stores that an item is not damaged.
 execute as @a[nbt={SelectedItem:{}},predicate=datapack_patcher:entity_12a5ed9c] run say new tool
 execute if data storage enchantment_tests:main Items[{id:"minecraft:wooden_pickaxe"}] run say pickaxe
+execute if entity @e[type=item,nbt={Item:{id:"minecraft:air",count:1}}] run say never

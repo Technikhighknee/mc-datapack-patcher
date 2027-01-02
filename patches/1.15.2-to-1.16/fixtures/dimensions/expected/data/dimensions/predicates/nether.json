@@ -2,6 +2,8 @@
   "condition": "minecraft:entity_properties",
   "entity": "this",
   "predicate": {
-    "nbt": "{Dimension:\"minecraft:the_nether\"}"
+    "location": {
+      "dimension": "minecraft:the_nether"
+    }
   }
 }

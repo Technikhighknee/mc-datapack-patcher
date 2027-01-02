@@ -45,7 +45,7 @@ export default definePatch({
     'Tools without damage and items without a repair cost no longer store these values, so `if data` finds them only after a change.',
     'Paths with the inventory slots of donkeys, mules and llamas are not renumbered. The first chest slot was 2 and is now 0. Checks with `nbt=` are renumbered if the command tells the type of the entity, and reported otherwise.',
     'The loot function `copy_nbt` could write any item data, but its replacement only writes custom data. Commands copy the rest if they use the item modifier, or a loot table with a single item. Otherwise, it is left out and reported.',
-    'Checks that test whether an item has at least a certain enchantment, regardless of the level, cannot be expressed with `nbt=` and are reported.',
+    'Tests for an enchantment of any level use a predicate if they tell the slot of the item. Otherwise, selectors and predicates accept the levels 1 to 10, and `if data` is reported.',
     'Several `set_nbt` functions in a row used to merge nested data. Components such as `written_book_content` are now replaced as a whole by the last function.',
     'Structure files are not changed because the game upgrades them when it loads them.',
   ],

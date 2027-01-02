@@ -1,0 +1,43 @@
+[
+  {
+    "condition": "minecraft:entity_properties",
+    "entity": "this",
+    "predicate": {
+      "nbt": "{SelectedItem:{id:\"minecraft:stick\"}}",
+      "type": "minecraft:player",
+      "slots": {
+        "weapon.mainhand": {
+          "predicates": {
+            "minecraft:enchantments": [
+              {
+                "enchantment": "minecraft:sharpness"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "condition": "minecraft:inverted",
+    "term": {
+      "condition": "minecraft:entity_properties",
+      "entity": "killer",
+      "predicate": {
+        "nbt": "{Inventory:[{Slot:-106b}]}",
+        "type": "minecraft:player",
+        "slots": {
+          "weapon.offhand": {
+            "predicates": {
+              "minecraft:enchantments": [
+                {
+                  "enchantment": "minecraft:power"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+]

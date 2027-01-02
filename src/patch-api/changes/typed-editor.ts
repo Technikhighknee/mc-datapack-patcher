@@ -6,6 +6,7 @@ import {
   isTrue,
   Literal,
   renameKey,
+  visitObjects,
 } from '../../formats/data.ts';
 import { mapFunctionCommands } from '../../formats/function-file.ts';
 import type { ParsedArgument, ParsedCommand } from '../../formats/grammar/command-grammar.ts';
@@ -376,6 +377,8 @@ export class TypedEditor {
   private readonly executors: ExecutorFlow;
   /** Whether data of the author is text. */
   private readonly valueKinds: ValueKinds;
+  /** What conditions have to test in addition to the data that they contain. */
+  private readonly checks = new WeakMap<DataObject, DataObject[]>();
   private readonly examples: Examples;
   /** The identifiers of the files in the datapack, by registry. */
   private readonly files: Record<string, Set<string>> = {};
@@ -541,9 +544,53 @@ export class TypedEditor {
   }
 
   private editTyped(typed: TypedValue, usage: Usage): DataValue | Several | undefined {
+    const checks = this.collectChecks(typed.value, usage);
     const updated = this.editContent(typed, usage);
     if (typed.isOpaque || updated instanceof Several) return updated;
-    return this.edits.value(updated, typed.alternatives ?? [typed.types], usage);
+    const result = this.edits.value(updated, typed.alternatives ?? [typed.types], usage);
+    return checks?.length && isObject(result) ? this.withChecks(result, checks) : result;
+  }
+
+  /** Conditions in files can get further conditions, like selectors: see `checkInstead`. */
+  private collectChecks(value: DataValue, { isFile }: Usage): DataObject[] | undefined {
+    const isCondition =
+      isFile &&
+      isObject(value) &&
+      isSameId(value.condition, 'entity_properties') &&
+      typeof value.entity === 'string' &&
+      isObject(value.predicate) &&
+      typeof value.predicate.nbt === 'string';
+    if (!isCondition) return undefined;
+    const checks: DataObject[] = [];
+    this.checks.set(value, checks);
+    return checks;
+  }
+
+  private withChecks(condition: DataObject, checks: readonly DataObject[]): DataObject {
+    const { entity, predicate } = condition;
+    if (isObject(predicate) && predicate.nbt === '{}') delete predicate.nbt;
+    const others: DataObject[] = [];
+    for (const check of checks) {
+      const test = visitObjects(check, (object) => {
+        if (object.entity === 'this') object.entity = entity!;
+      }) as DataObject;
+      const isSimple = isSameId(test.condition, 'entity_properties') && isObject(test.predicate);
+      const merged =
+        isSimple && isObject(condition.predicate)
+          ? mergeTests(condition.predicate, test.predicate as DataObject)
+          : undefined;
+      if (merged) condition.predicate = merged;
+      else others.push(test);
+    }
+    const isEmpty = isObject(condition.predicate) && Object.keys(condition.predicate).length === 0;
+    const all = [...(isEmpty && others.length > 0 ? [] : [condition]), ...others];
+    if (all.length === 1) return all[0]!;
+    if (compareVersions(this.context.versions.to, '1.20') >= 0) {
+      return { condition: 'minecraft:all_of', terms: all };
+    }
+    // Older versions only know "or", so nothing may be false.
+    const not = (term: DataObject) => ({ condition: 'minecraft:inverted', term });
+    return not({ condition: 'minecraft:alternative', terms: all.map(not) });
   }
 
   private editContent(typed: TypedValue, usage: Usage): DataValue | Several {
@@ -704,9 +751,7 @@ export class TypedEditor {
       case 'command':
         return this.editCommandLine(text, usage);
       case 'snbt':
-        return place
-          ? this.editEmbedded(text, place, { ...usage, isPattern: isInPredicate(usage) })
-          : text;
+        return place ? this.editEmbedded(text, place, this.usageInNbt(usage)) : text;
       case 'data-path':
         this.observeInterpretedText(text, place, usage);
         return place
@@ -719,6 +764,14 @@ export class TypedEditor {
       case 'block-predicate':
         return this.editBlockPredicate(text, usage);
     }
+  }
+
+  private usageInNbt(usage: Usage): Usage {
+    const condition = usage.parents.at(-2)?.value;
+    const checks = condition && this.checks.get(condition);
+    if (!checks) return { ...usage, isPattern: isInPredicate(usage) };
+    const checkInstead = (check: DataObject) => checks.push(check);
+    return { ...usage, isPattern: true, parents: [], checkInstead };
   }
 
   /** Loot functions such as `copy_custom_data` say next to their paths where they read data. */
@@ -2570,6 +2623,21 @@ function collectReports(usage: Usage) {
 }
 
 /** Predicates compare their data. Everywhere else, the game stores it. */
+/** Combines two tests of the same entity, unless both contain different values for something. */
+function mergeTests(first: DataObject, second: DataObject): DataObject | undefined {
+  const merged = { ...first };
+  for (const [key, value] of Object.entries(second)) {
+    const other = merged[key];
+    if (other === undefined || other === value) merged[key] = value;
+    else {
+      const both = isObject(other) && isObject(value) ? mergeTests(other, value) : undefined;
+      if (!both) return undefined;
+      merged[key] = both;
+    }
+  }
+  return merged;
+}
+
 function isInPredicate({ parents }: Usage): boolean {
   return parents.at(-1)?.types.some((name) => /Predicate$/.test(name)) ?? false;
 }

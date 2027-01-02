@@ -153,10 +153,17 @@ function convertStack(stack: DataObject, usage: Usage): DataObject[] {
   const { id, Count, tag } = stack;
   const isComplete = !usage.isPartial && !usage.isArgument;
   if (isComplete && (isSameId(id, 'air') || asNumber(Count) === 0)) {
-    if (usage.isPattern) {
+    // The game only stored `air` with the number 0, in item displays and suspicious blocks.
+    if (usage.isPattern && (asNumber(Count) ?? 0) > 0) {
+      usage.report.warning(
+        'The game never stores `minecraft:air` with a number above 0, so this test never finds anything. This was the same before.',
+      );
+    } else if (usage.isPattern) {
       reportOmittedDefault('an empty item stack', usage);
       return [stack];
     }
+  }
+  if (isComplete && !usage.isPattern && (isSameId(id, 'air') || asNumber(Count) === 0)) {
     const isSlot = 'Slot' in stack;
     replaceProperties(stack, []);
     return isSlot ? [] : [stack];

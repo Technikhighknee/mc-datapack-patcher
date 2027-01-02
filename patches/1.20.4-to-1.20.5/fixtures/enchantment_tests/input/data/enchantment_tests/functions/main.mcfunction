@@ -11,3 +11,4 @@ execute as @e[type=ender_pearl,nbt={Item:{tag:{special:1b,Enchantments:[{id:"min
 # The game no longer stores that an item is not damaged.
 execute as @a[nbt={SelectedItem:{tag:{Damage:0}}}] run say new tool
 execute if data storage enchantment_tests:main Items[{id:"minecraft:wooden_pickaxe",tag:{Damage:0}}] run say pickaxe
+execute if entity @e[type=item,nbt={Item:{id:"minecraft:air",Count:1b}}] run say never
