@@ -1,0 +1,16 @@
+{
+  "condition": "minecraft:all_of",
+  "terms": [
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "nbt": "{SelectedItem:{components:{\"minecraft:custom_data\":{example:1b}}}}"
+      }
+    },
+    {
+      "condition": "minecraft:reference",
+      "name": "datapack_patcher:entity_95d49cd3"
+    }
+  ]
+}

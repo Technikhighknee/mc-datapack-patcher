@@ -30,6 +30,8 @@ export interface DataProblem {
    * files, because it only looks for them when it needs them.
    */
   isFatal: boolean;
+  /** Whether the game only compares the name, so a place that does not exist is never found. */
+  isOnlyCompared?: boolean;
 }
 
 /** What the game only looks for when it needs it. */
@@ -44,6 +46,8 @@ const LATE_REFERENCES = new Set([
 /** Conditions compared the names of these places until 1.20.4. Later, they look them up. */
 const PLACES = new Set(['worldgen/biome', 'worldgen/structure']);
 const FIRST_VERSION_THAT_LOOKS_UP_PLACES = '1.20.5';
+/** Surface rules did so for longer. Measured on the official servers. */
+export const FIRST_VERSION_THAT_LOOKS_UP_SURFACE_BIOMES = '26.2';
 /** Until 1.19.2, sounds could be any sound of a resource pack. Later, those are objects. */
 const FIRST_VERSION_THAT_LOOKS_UP_SOUNDS = '1.19.3';
 /** Data of entities and blocks. The game does not check it before it uses it. */
@@ -60,12 +64,18 @@ export function findDataProblems(workspace: PatchContext, version: string): Data
   const schema = schemaOf(version);
   const looksUpSounds = compareVersions(version, FIRST_VERSION_THAT_LOOKS_UP_SOUNDS) >= 0;
   const looksUpPlaces = compareVersions(version, FIRST_VERSION_THAT_LOOKS_UP_PLACES) >= 0;
+  const looksUpSurfaceBiomes =
+    compareVersions(version, FIRST_VERSION_THAT_LOOKS_UP_SURFACE_BIOMES) >= 0;
   return files.flatMap((file) =>
     checkFile(file, workspace.readText(file.path), schema, references).flatMap((problem) => {
       const target = problem.target?.split(' ')[0] ?? '';
       if (target === 'sound_event' && !looksUpSounds) return [];
-      const isLate = !looksUpPlaces && PLACES.has(target) && !file.registry.startsWith('worldgen/');
-      return [{ file, ...problem, isFatal: problem.isFatal && !isLate }];
+      const isOnlyCompared =
+        PLACES.has(target) &&
+        (file.registry.startsWith('worldgen/')
+          ? !looksUpSurfaceBiomes && /\bbiome_is(?:\[\d+\])?$/.test(problem.path)
+          : !looksUpPlaces);
+      return [{ file, ...problem, isOnlyCompared, isFatal: problem.isFatal && !isOnlyCompared }];
     }),
   );
 }

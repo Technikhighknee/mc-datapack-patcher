@@ -1,0 +1,7 @@
+{
+  "condition": "minecraft:match_tool",
+  "predicate": {
+    "items": ["minecraft:bundle"],
+    "nbt": "{Items:[{id:\"minecraft:stone\",Count:3b,tag:{display:{Name:'\"a\"'},example:1b}}]}"
+  }
+}

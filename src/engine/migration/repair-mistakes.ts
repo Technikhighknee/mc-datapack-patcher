@@ -10,6 +10,7 @@ import { checksum, createOptionalTag } from '../../patch-api/generated-tags.ts';
 import { withNamespace } from '../../patch-api/identifiers.ts';
 import type { PatchContext } from '../../patch-api/patch-context.ts';
 import { References } from './references.ts';
+import { FIRST_VERSION_THAT_LOOKS_UP_SURFACE_BIOMES } from './verify-data.ts';
 
 /**
  * Until 1.20.4, the game ignored optional properties that it could not read, and used a default for
@@ -38,9 +39,6 @@ interface Step {
 const crosses = ({ from, to }: Step, version: string) =>
   compareVersions(from, version) < 0 && compareVersions(version, to) <= 0;
 const becomesStrict = (step: Step) => crosses(step, FIRST_STRICT_VERSION);
-
-/** Surface rules compared the names of biomes before. Measured on the official servers. */
-const FIRST_VERSION_THAT_LOOKS_UP_SURFACE_BIOMES = '26.2';
 
 /** Corrects identifiers that do not exist if it is obvious what was meant. */
 export function correctTypingErrors(context: PatchContext, version: string): void {

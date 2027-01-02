@@ -2,12 +2,12 @@
 give @s stick{broken
 function datapack_patcher:unsupported/commands_1
 effect give @s speed 10 127
-# particle gust_emitter ~ ~ ~
+particle minecraft:gust_emitter_large ~ ~ ~
 particle entity_effect{color:[1.0,1.0,1.0,1.0]} ~ ~ ~ 1 1 1 1 10
 data get entity @s SelectedItem.tag.HideFlags
 data get entity @s SelectedItem.tag.Enchantments[0].id
 execute as @a[nbt={SelectedItem:{tag:{Damage:0}}}] run say a
-execute as @a[nbt={SelectedItem:{tag:{Enchantments:[{id:"minecraft:mending"}]}}}] run say a
+execute as @a[nbt={Inventory:[{tag:{Enchantments:[{id:"minecraft:mending"}]}}]}] run say a
 data modify entity @e[type=arrow,limit=1] item.components."minecraft:potion_contents".potion set value "minecraft:poison"
 data get block ~ ~ ~ patterns[0].pattern
 data modify storage unsupported:main copy set from entity @s SelectedItem.components

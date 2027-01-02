@@ -1,0 +1,8 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/item_contents/functions/main.mcfunction",
+    "line": 3,
+    "message": "Checks of items no longer know in which slot of a container an item is, so this one accepts any slot."
+  }
+]

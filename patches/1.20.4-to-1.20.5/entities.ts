@@ -153,6 +153,12 @@ export const ENTITY_CHANGES: Change[] = [
       TicksInHive: 'ticks_in_hive',
       MinOccupationTicks: 'min_ticks_in_hive',
     },
+    update: (bee, { isPattern }) => {
+      // These were 0 if they were missing, and now they are necessary.
+      if (isPattern) return;
+      bee.TicksInHive ??= 0;
+      bee.MinOccupationTicks ??= 0;
+    },
   },
 ];
 

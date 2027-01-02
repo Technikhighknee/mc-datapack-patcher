@@ -63,7 +63,9 @@ export function convertBlockEntityTag(
   for (const [field, component, blockEntities] of DEDICATED_COMPONENTS) {
     if (type === undefined || blockEntities.includes(type)) take(field, component);
   }
-  if (type === undefined || CONTAINERS.includes(type)) take('Items', 'container', toContainer);
+  if (type === undefined || CONTAINERS.includes(type)) {
+    take('Items', 'container', (items) => toContainer(items, usage));
+  }
   if (item === undefined || item === 'shield') {
     take('Base', 'base_color', (color) => DYE_COLORS[asNumber(color) ?? 0] ?? 'white');
   }
@@ -93,11 +95,14 @@ function takeLootTable(data: DataObject, components: DataObject): void {
   };
 }
 
-/** `[{Slot:0b,id:"stone",count:1}]` becomes `[{slot:0,item:{id:"stone",count:1}}]`. */
-function toContainer(items: DataValue): DataValue {
+/**
+ * `[{Slot:0b,id:"stone",count:1}]` becomes `[{slot:0,item:{id:"stone",count:1}}]`. Items without a
+ * slot were in the first one.
+ */
+function toContainer(items: DataValue, { isPattern }: Usage): DataValue {
   if (!Array.isArray(items)) return items;
   return items.filter(isObject).map(({ Slot, ...item }) => ({
-    ...(Slot === undefined ? {} : { slot: toInteger(Slot) }),
+    ...(Slot === undefined && isPattern ? {} : { slot: toInteger(Slot ?? 0) }),
     ...(Object.keys(item).length === 0 ? {} : { item }),
   }));
 }

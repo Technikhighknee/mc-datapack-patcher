@@ -1,0 +1,26 @@
+{
+  "condition": "minecraft:match_tool",
+  "predicate": {
+    "items": [
+      "minecraft:bundle"
+    ],
+    "predicates": {
+      "minecraft:bundle_contents": {
+        "items": {
+          "contains": [
+            {
+              "items": "minecraft:stone",
+              "count": 3,
+              "components": {
+                "minecraft:custom_name": "\"a\""
+              },
+              "predicates": {
+                "minecraft:custom_data": "{example:1b}"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

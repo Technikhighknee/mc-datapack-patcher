@@ -8,14 +8,14 @@ import {
 } from '#patch-api';
 import { fullId } from './identifiers.ts';
 import { convertItemTag } from './item-tag.ts';
-import { isMacro, parseData, toInteger } from './snbt.ts';
+import { isMacro, parseData, stringifySnbt, toInteger } from './snbt.ts';
 
-/** Tests that replace the partial comparison of an item's former `tag`. */
 /** Data that could not be converted has no tests. This was already reported. */
 export function isItemTests(data: DataObject): boolean {
   return isObject(data.exact) && Array.isArray(data.existing);
 }
 
+/** Tests that replace the partial comparison of an item's former `tag`. */
 export interface ItemTests {
   /** Components that must have exactly this value. */
   exact: DataObject;
@@ -108,12 +108,15 @@ function addEnchantments(
   }));
 }
 
-function addTest(tests: ItemTests, component: string, value: DataValue, { report }: Usage): void {
+function addTest(tests: ItemTests, component: string, value: DataValue, usage: Usage): void {
+  const { report } = usage;
   const id = `minecraft:${component}`;
+  const contents = convertContents(component, value, usage);
   if (component === 'custom_data') {
     const known = tests.partial[id];
     tests.partial[id] = isObject(known) && isObject(value) ? { ...known, ...value } : value;
-  } else if (component === 'unbreakable' || component === 'hide_additional_tooltip')
+  } else if (contents) tests.partial[id] = contents;
+  else if (component === 'unbreakable' || component === 'hide_additional_tooltip')
     tests.existing.push(id);
   else if (component === 'charged_projectiles' && isAnyItem(value)) tests.excluded[id] = [];
   else if (component === 'trim' && isObject(value)) {
@@ -134,6 +137,65 @@ function addTest(tests: ItemTests, component: string, value: DataValue, { report
     }
     tests.exact[id] = value;
   }
+}
+
+/** Predicates for components with items or explosions, of which an item only needs some. */
+function convertContents(
+  component: string,
+  value: DataValue,
+  usage: Usage,
+): DataObject | undefined {
+  if (component === 'bundle_contents' && Array.isArray(value)) {
+    return { items: { contains: value.map((item) => toItemPredicate(item, usage)) } };
+  }
+  if (component === 'container' && Array.isArray(value)) {
+    const slots = value.filter(isObject);
+    if (slots.some(({ slot }) => slot !== undefined)) {
+      usage.report.warning(
+        'Checks of items no longer know in which slot of a container an item is, so this one accepts any slot.',
+      );
+    }
+    return { items: { contains: slots.map(({ item = {} }) => toItemPredicate(item, usage)) } };
+  }
+  if (component === 'firework_explosion' && isObject(value)) return toExplosionPredicate(value);
+  if (component !== 'fireworks' || !isObject(value)) return undefined;
+  const { explosions, flight_duration } = value;
+  const contains = asList(explosions).map((explosion) =>
+    isObject(explosion) ? toExplosionPredicate(explosion) : undefined,
+  );
+  if (contains.includes(undefined)) return undefined;
+  return {
+    ...(contains.length === 0 ? {} : { explosions: { contains: contains as DataObject[] } }),
+    ...(flight_duration === undefined ? {} : { flight_duration: toInteger(flight_duration) }),
+  };
+}
+
+/** Predicates do not know colors. */
+function toExplosionPredicate(explosion: DataObject): DataObject | undefined {
+  const { colors, fade_colors } = explosion;
+  return colors === undefined && fade_colors === undefined ? explosion : undefined;
+}
+
+function toItemPredicate(item: DataValue, usage: Usage): DataObject {
+  if (!isObject(item)) return {};
+  const { id, count, components } = item;
+  const tests: ItemTests = { exact: {}, partial: {}, existing: [], excluded: {} };
+  for (const [key, value] of Object.entries(isObject(components) ? components : {})) {
+    if (value !== undefined) addTest(tests, withoutDefaultNamespace(key), value, usage);
+  }
+  const { 'minecraft:custom_data': customData, ...partial } = tests.partial;
+  // The string keeps the types of numbers in JSON files.
+  if (customData !== undefined) {
+    partial['minecraft:custom_data'] =
+      typeof customData === 'string' ? customData : stringifySnbt(customData);
+  }
+  for (const name of tests.existing) tests.exact[name] = {};
+  return {
+    ...(id === undefined ? {} : { items: id }),
+    ...(count === undefined ? {} : { count: toInteger(count) }),
+    ...(Object.keys(tests.exact).length === 0 ? {} : { components: tests.exact }),
+    ...(Object.keys(partial).length === 0 ? {} : { predicates: partial }),
+  };
 }
 
 /** Conversions of components to predicates that ignore additional data, as `tag` did. */

@@ -1,4 +1,5 @@
 import type { DiagnosticLog } from './diagnostics.ts';
+import type { References } from './references.ts';
 import { type DataProblem, describeProblems } from './verify-data.ts';
 import type { Workspace } from './workspace.ts';
 
@@ -56,14 +57,21 @@ export function reportNewProblems(
   workspace: Workspace,
   problems: readonly DataProblem[],
   known: KnownProblems,
-  options: { version: string; diagnostics: DiagnosticLog },
+  options: {
+    version: string;
+    diagnostics: DiagnosticLog;
+    formerReferences: References | undefined;
+  },
 ): void {
-  const { version, diagnostics } = options;
+  const { version, diagnostics, formerReferences } = options;
   const { origins } = workspace;
   const introduced = new Map<string, DataProblem[]>();
   for (const problem of problems) {
     const { path } = problem.file;
     const origin = origins.get(path) ?? path;
+    // A place that did not exist before either is repaired as soon as the game looks it up.
+    const [registry, id] = problem.target?.split(' ') ?? [];
+    if (problem.isOnlyCompared && formerReferences?.exists(registry!, id!) !== true) continue;
     if (known.explains(problem, origin) || diagnostics.hasUnsupportedIn([path, origin])) continue;
     introduced.set(path, [...(introduced.get(path) ?? []), problem]);
   }

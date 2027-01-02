@@ -53,6 +53,20 @@ function renameStatistic(criterion: string): string {
   );
 }
 
+/** Compared with the code of the official clients of 1.20.4 and 1.20.5. */
+const GUST_PARTICLES: Record<string, { id: string; difference: string }> = {
+  gust_emitter: {
+    id: 'minecraft:gust_emitter_large',
+    difference:
+      'The particle `gust_emitter` is called `gust_emitter_large` now and spreads the gusts up to 3 instead of 4 blocks.',
+  },
+  gust_dust: {
+    id: 'minecraft:small_gust',
+    difference:
+      'The particle `gust_dust` was removed. The most similar one is `small_gust`, which looks different. Check the result.',
+  },
+};
+
 function convertParticleArguments(args: string[], usage: Usage): void {
   const [particle, ...rest] = args;
   if (particle === undefined || isMacro(new Literal(particle))) return;
@@ -61,10 +75,10 @@ function convertParticleArguments(args: string[], usage: Usage): void {
     convertEffectParticle(args, id, usage);
     return;
   }
-  if (id === 'gust_emitter' || id === 'gust_dust') {
-    usage.report.unsupported(
-      `The particle \`${id}\` was removed. Use \`gust_emitter_large\`, \`gust_emitter_small\` or \`small_gust\`.`,
-    );
+  const gust = GUST_PARTICLES[id];
+  if (gust) {
+    args[0] = gust.id;
+    usage.report.warning(gust.difference);
     return;
   }
   const count = optionCount(particle);

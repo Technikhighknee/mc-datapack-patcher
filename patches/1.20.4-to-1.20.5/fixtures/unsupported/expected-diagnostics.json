@@ -79,21 +79,15 @@
     "message": "Until 1.20.4, level 200 of `jump_boost` prevented players from jumping. Now players would jump very high with it, so attributes replace it for the same time. Meanwhile, players have the effect `unluck` instead of `jump_boost`."
   },
   {
-    "severity": "unsupported",
+    "severity": "warning",
     "file": "data/unsupported/functions/commands.mcfunction",
     "line": 5,
-    "message": "The particle `gust_emitter` was removed"
+    "message": "The particle `gust_emitter` is called `gust_emitter_large` now and spreads the gusts up to 3 instead of 4 blocks."
   },
   {
     "severity": "warning",
     "file": "data/unsupported/functions/commands.mcfunction",
     "line": 6,
     "message": "These particles had random colors. Now one command can only create particles of a single color, so they are white. Repeat the command with other values of `color` for more colors."
-  },
-  {
-    "severity": "warning",
-    "file": "data/unsupported/functions/commands.mcfunction",
-    "line": 5,
-    "message": "Minecraft 1.20.5 rejects this command, because the particle `gust_emitter` does not exist: `particle gust_emitter…`. It is a comment now, because the game would not load the rest of the function."
   }
 ]

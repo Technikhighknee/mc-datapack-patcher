@@ -26,6 +26,7 @@ import { CommandVerifier } from './command-verifier.ts';
 import { type Diagnostic, DiagnosticLog } from './diagnostics.ts';
 import { activeRoots, disableInactiveContent } from './inactive-files.ts';
 import { prepareContent } from './prepare-content.ts';
+import { References } from './references.ts';
 import { defineRemovedTags } from './removed-tags.ts';
 import { correctTypingErrors, keepUnknownPlaces, repairWorldData } from './repair-mistakes.ts';
 import {
@@ -230,7 +231,11 @@ function applyPatch(
       invalidBefore,
     });
     const dataProblems = disableInvalidContent(workspace, result, known, step);
-    reportNewProblems(workspace, dataProblems, known, { version: patch.to, diagnostics });
+    reportNewProblems(workspace, dataProblems, known, {
+      version: patch.to,
+      diagnostics,
+      formerReferences: References.of(result, patch.from),
+    });
     state = {
       invalidCommands: findInvalidCommands(workspace, CommandVerifier.of(result, patch.to)),
       dataProblems,
