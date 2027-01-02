@@ -60,13 +60,7 @@ export function repairSourceMistakes(context: PatchContext, version: string): vo
         if (!isPattern) correctStyles(text, version, report);
       },
     },
-  ]).apply(withoutUnreadable(context));
-}
-
-/** Unreadable files are reported by the patches, once is enough. */
-function withoutUnreadable(context: PatchContext): PatchContext {
-  const files = context.resources().filter(({ path }) => isReadable(context, path));
-  return Object.assign(Object.create(context), { resources: () => files });
+  ]).apply(context);
 }
 
 function correctStyles(text: DataObject, version: string, report: Reporter): void {

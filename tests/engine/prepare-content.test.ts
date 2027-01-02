@@ -113,3 +113,17 @@ test('does not judge commands that are only compared', () => {
   const source = 'execute if block ~ ~ ~ command_block{Command:"DELETE"} run say a';
   expect(migrate('1.20.1', '1.20.2', FUNCTION, source)).toEqual({ text: source, messages: [] });
 });
+
+test('adds missing commas between lines of JSON', () => {
+  const source = '{\n  "condition": "minecraft:random_chance"\n  "chance": 0.5\n}\n';
+  const { text, messages } = migrate('1.20.1', '1.20.2', PREDICATE, source);
+  expect(JSON.parse(text)).toEqual({ condition: 'minecraft:random_chance', chance: 0.5 });
+  expect(messages).toEqual([expect.stringContaining('repaired: Minecraft 1.20.1 does not load')]);
+});
+
+test('reports invalid JSON once, no matter how many versions follow', () => {
+  const source = '{"condition": "minecraft:random_chance" "chance": 0.5}';
+  const { text, messages } = migrate('1.20.1', '1.20.6', PREDICATE, source);
+  expect(text).toBe(source);
+  expect(messages).toEqual([expect.stringContaining('because its JSON is invalid')]);
+});

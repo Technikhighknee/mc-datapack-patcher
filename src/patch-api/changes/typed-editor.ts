@@ -131,6 +131,23 @@ export interface KnownPath {
   emptyEntry?: DataValue;
   /** Entries that the list no longer contains, and where they are now. */
   movedEntries?: readonly MovedEntry[];
+  /**
+   * The possible new paths if they depend on something that commands do not tell, such as the item.
+   * Only one of them exists, so commands that read or remove the data try all of them. Gets the rest
+   * of the path, e.g. `[0]`. Tests use `execute if function`, which exists since 1.20.3.
+   */
+  candidates?: (rest: string) => readonly string[];
+  /** The new paths of all parts, if an object was split. Commands remove or write all of them. */
+  parts?: readonly string[];
+  /** What is different although there is a new path. */
+  difference?: string;
+  /** Whether the data has no replacement. Tests never find it, and there is nothing to remove. */
+  isGone?: boolean;
+}
+
+/** A known path for a certain use. */
+export interface FoundPath extends Omit<KnownPath, 'candidates'> {
+  candidates?: readonly string[];
 }
 
 /** An entry of a list that became a property of its own, such as the armor in `Inventory`. */
@@ -164,7 +181,7 @@ export interface Edits {
   /** Reports changes of a property that may apply, if the command does not tell. */
   reportDoubts(key: string, owners: Alternatives, usage: Usage): void;
   /** Returns the new path of a property that the conversion of an object cannot tell. */
-  knownPath(path: string, owners: Alternatives): KnownPath | undefined;
+  knownPath(path: string, owners: Alternatives): FoundPath | undefined;
   /** Returns the entries that a list possibly lost, by the name of its property. */
   movedEntries(key: string, owners: Alternatives): readonly MovedEntry[];
   /** Returns what to tell about a property in a storage whose content nobody knows. */
@@ -788,7 +805,7 @@ export class TypedEditor {
     path: string,
     start: readonly DataPlace[],
     usage: Usage,
-    { storage, isMacroSource, isTest, canSplit, writesValue }: PathUse = {},
+    { storage, isMacroSource, isTest, readsNothing, canSplit, writesValue }: PathUse = {},
   ): EditedPath {
     const steps = parseDataPath(path);
     if (!steps) return { path, places: [] };
@@ -819,7 +836,7 @@ export class TypedEditor {
             next.owners,
             start,
             { ...usage, parents },
-            { isTest, canSplit, writesValue },
+            { isTest, readsNothing, canSplit, writesValue },
           );
           const end = this.placesAfter(places, steps.slice(position), { storage, plainPath });
           if (!derived) return { path, places: end, isUnsupported: true };
@@ -830,6 +847,10 @@ export class TypedEditor {
           if (derived.entries) {
             const entries = derived.entries.map((entry) => prefix + entry);
             return { path, places: end, entries, emptyEntry: derived.emptyEntry };
+          }
+          if (derived.several) {
+            const paths = derived.several.paths.map((entry) => prefix + entry);
+            return { path, places: end, several: { ...derived.several, paths } };
           }
           return {
             path: prefix + derived.path,
@@ -850,14 +871,24 @@ export class TypedEditor {
           // Steps such as `.tag.Enchantments` tell what an unknown object is.
           places = [this.itemStack];
           plainPath.pop();
-          const rest = this.editPath(renderSteps(steps.slice(position)), places, usage, { isTest });
+          const rest = this.editPath(renderSteps(steps.slice(position)), places, usage, {
+            isTest,
+            readsNothing,
+            canSplit,
+            writesValue,
+          });
           const [start, old] = renderStart(path, steps.slice(0, position), updated);
           const separator = old.slice(0, old.indexOf(step.text));
           const convert = rest.convertValue;
           const prefix = start + separator;
+          const { entries, several } = rest;
           return {
             ...rest,
             path: prefix + rest.path,
+            ...(entries && { entries: entries.map((entry) => prefix + entry) }),
+            ...(several && {
+              several: { ...several, paths: several.paths.map((entry) => prefix + entry) },
+            }),
             ...(convert && {
               convertValue: (value, isListItem) => movePath(convert(value, isListItem), prefix),
             }),
@@ -938,8 +969,8 @@ export class TypedEditor {
     owners: Alternatives,
     start: DataPlace,
     usage: Usage,
-    { isTest = false, canSplit = false, writesValue = false }: PathUse = {},
-  ): Pick<EditedPath, 'path' | 'convertValue' | 'entries' | 'emptyEntry'> | undefined {
+    { isTest = false, readsNothing = false, canSplit = false, writesValue = false }: PathUse = {},
+  ): Pick<EditedPath, 'path' | 'convertValue' | 'entries' | 'emptyEntry' | 'several'> | undefined {
     const original = renderSteps(steps);
     let known = this.edits.knownPath(original, owners);
     let located: Located;
@@ -962,6 +993,10 @@ export class TypedEditor {
       }
       steps = positioned;
     }
+    if (known?.isGone && readsNothing) return { path: original };
+    const several = canSplit ? severalPaths(known) : undefined;
+    if (several && known?.parts) return { path: original, several };
+    if (known?.difference !== undefined) usage.report.warning(known.difference);
     if (known?.path !== undefined) {
       const parsed = parseDataPath(known.path)!;
       const keys = parsed.flatMap((step) => (step.kind === 'key' ? [step] : []));
@@ -973,6 +1008,7 @@ export class TypedEditor {
       if ('problem' in result) {
         const test = isTest ? this.examples.locateTest(steps, start, usage) : undefined;
         if (test !== undefined) return { path: test };
+        if (several) return { path: original, several };
         usage.report.unsupported(
           known?.advice ??
             result.problem ??
@@ -981,6 +1017,7 @@ export class TypedEditor {
         return undefined;
       }
       if (known?.advice !== undefined && result.value.text === original) {
+        if (several) return { path: original, several };
         // The conversion does not know this path, but its author does.
         usage.report.unsupported(known.advice);
         return undefined;
@@ -1573,6 +1610,8 @@ class ChainEditor {
   private sourceEntries: readonly string[] | undefined;
   /** The commands that replace the last one, given its target. */
   private instead: ((target: string) => string[]) | undefined;
+  /** Whether several commands replace the last one, and all of them change its target. */
+  private changesItself = false;
   /** The new type of the number that `execute store` writes. */
   private storedType: { index: number; name: string } | undefined;
   /** What has to happen before the `store` at this position of the edited command. */
@@ -1629,11 +1668,12 @@ class ChainEditor {
 
   private finishAlone(command: ParsedCommand, { createFunction }: Usage): string {
     const target = this.arguments[3]!;
-    if (this.first.length === 0) {
+    // The first commands could change which entity the selector finds, or whether it finds one.
+    const changesEntity = command[2]?.name === 'entity' && /[[,](?:nbt|predicate)=/.test(target);
+    if (this.first.length === 0 && !(this.changesItself && changesEntity)) {
       const commands = this.instead?.(target) ?? [this.render(command)];
       return commands.length === 1 ? commands[0]! : `function ${createFunction(commands)}`;
     }
-    // The first commands could change which entity the selector finds, or whether it finds one.
     const isOther =
       command[2]?.name === 'entity' && target !== '@s' && !this.render(command, '').includes('@s');
     const name = isOther ? '@s' : target;
@@ -1724,20 +1764,32 @@ class ChainEditor {
         const { storage } = this;
         this.replacement = undefined;
         const value = this.writtenValue(command, index);
-        const attempt = collectReports(usage);
-        const edited = editor.editPath(text, this.places, attempt.usage, {
-          storage: storage?.id,
-          isMacroSource: this.textOf(command[index - 3]) === 'with',
-          isTest: command.some(({ parser, name }) => !parser && /^(?:if|unless)$/.test(name)),
-          canSplit: true,
-          writesValue: value !== undefined,
-        });
+        const isTest = command.some(({ parser, name }) => !parser && /^(?:if|unless)$/.test(name));
+        const edit = (path: string) => {
+          const attempt = collectReports(usage);
+          const edited = editor.editPath(path, this.places, attempt.usage, {
+            storage: storage?.id,
+            isMacroSource: this.textOf(command[index - 3]) === 'with',
+            isTest,
+            readsNothing: isRemoved(command),
+            canSplit: true,
+            writesValue: value !== undefined,
+          });
+          return { attempt, edited };
+        };
+        let { attempt, edited } = edit(text);
+        const parentTest = isTest && attempt.hasProblem() && testParent(text);
+        if (parentTest) {
+          const other = edit(parentTest);
+          if (!other.attempt.hasProblem()) ({ attempt, edited } = other);
+        }
         const { path, places, valueChange } = edited;
         const isSplit =
           edited.entries && this.splitCopy(command, index, edited.entries, edited.emptyEntry);
         const isConverted =
           !edited.isUnsupported &&
           (!edited.entries || isSplit) &&
+          (!edited.several || this.useSeveral(command, index, edited.several, usage)) &&
           (!edited.convertValue || this.replaceValue(command, index, edited.convertValue));
         if (!isConverted && value !== undefined && this.mergeInstead(command, value, usage)) {
           return text;
@@ -1748,7 +1800,14 @@ class ChainEditor {
             `The list \`${text}\` was split into ${edited.entries.map((entry) => `\`${entry}\``).join(', ')}. Use them instead.`,
           );
         }
+        if (edited.several && !isConverted) {
+          const { advice } = edited.several;
+          usage.report.unsupported(
+            advice ?? `The data at \`${text}\` has another structure now. Adapt this path by hand.`,
+          );
+        }
         if (!isConverted) return text;
+        if (edited.several && this.textOf(command[index - 3]) === 'data') return undefined;
         if (this.editMoved(command, index, path, usage)) return undefined;
         this.places = places;
         this.parents = edited.parents ?? [];
@@ -1958,6 +2017,85 @@ class ChainEditor {
     return true;
   }
 
+  /**
+   * Replaces a command whose path became several ones. Commands do nothing where a path does not
+   * exist, so reading and removing can try all of them.
+   */
+  private useSeveral(
+    command: ParsedCommand,
+    index: number,
+    { paths, areParts }: SeveralPaths,
+    usage: Usage,
+  ): boolean {
+    const [data, action, kind] = command.map(({ name }) => name);
+    if (this.testSeveral(command, index, paths, usage)) return true;
+    if (data !== 'data' || command !== this.commands.at(-1)) return false;
+    const renderWith = (path: string, target: string) => {
+      this.arguments[index] = path;
+      return this.render(command, target);
+    };
+    if (action === 'get' && !areParts && !this.body.includes('$(')) {
+      // Returning the value also works for `execute store`.
+      this.instead = (target) =>
+        paths.map((path, position) => {
+          const get = renderWith(path, target);
+          const isLast = position === paths.length - 1;
+          return isLast
+            ? `return run ${get}`
+            : `execute if data ${kind} ${target} ${path} run return run ${get}`;
+        });
+      return true;
+    }
+    if (!this.canBecomeSeveral(command)) return false;
+    const isSource = action === 'modify' && command[index - 3]?.name === 'from';
+    if (action === 'remove' || (isSource && !areParts)) {
+      this.changesItself = action === 'remove';
+      this.instead = (target) => paths.map((path) => renderWith(path, target));
+      return true;
+    }
+    return areParts && index === 4 && this.writeParts(command, paths, usage);
+  }
+
+  /** `execute if data` can only ask for one path, but a function can ask for several ones. */
+  private testSeveral(
+    command: ParsedCommand,
+    index: number,
+    paths: readonly string[],
+    { createFunction }: Usage,
+  ): boolean {
+    const [condition, data, kind] = command.slice(Math.max(0, index - 4)).map(({ name }) => name);
+    const isTest = index >= 4 && /^(?:if|unless)$/.test(condition!) && data === 'data';
+    if (!isTest || this.body.includes('$(')) return false;
+    const target = this.arguments[index - 1];
+    const id = createFunction([
+      ...paths.map((path) => `execute if data ${kind} ${target} ${path} run return 1`),
+      'return 0',
+    ]);
+    [this.arguments[index - 3], this.arguments[index - 2]] = ['function', undefined];
+    this.arguments[index - 1] = id;
+    return true;
+  }
+
+  /** Writes an object that was split by merging it into the object around it. */
+  private writeParts(command: ParsedCommand, paths: readonly string[], usage: Usage): boolean {
+    const operation = command[5]?.name;
+    const [, parent, key] = /^(.+)\.([a-zA-Z]+)$/.exec(this.textOf(command[4])) ?? [];
+    const isWritten = /^(?:set|merge)$/.test(operation ?? '') && command[6]?.name === 'value';
+    if (!isWritten || parent === undefined) return false;
+    const [, , kind, target, , , , value] = command.map((part) => this.textOf(part));
+    const before = `data modify ${kind} ${target} ${parent} merge value {${key}:${value}}`;
+    const attempt = collectReports(usage);
+    const merged = this.editor.editCommandLine(before, attempt.usage, this.self);
+    if (attempt.hasProblem() || merged === before) return false;
+    attempt.report();
+    this.changesItself = operation === 'set';
+    this.instead = (name) => [
+      ...(operation === 'set' ? paths.map((path) => `data remove ${kind} ${name} ${path}`) : []),
+      merged.replace(`${kind} ${this.arguments[3]} `, () => `${kind} ${name} `),
+    ];
+    return true;
+  }
+
   /** Replaces `data modify ... set from` if the copied list was split into several properties. */
   private splitCopy(
     command: ParsedCommand,
@@ -2164,10 +2302,25 @@ interface PathUse {
   isMacroSource?: boolean;
   /** Whether it only matters that the path exists. */
   isTest?: boolean;
+  /** Whether the command only tests or removes the data. */
+  readsNothing?: boolean;
   /** Whether several commands can replace the one with the path. */
   canSplit?: boolean;
   /** Whether the command contains the new value at the path. */
   writesValue?: boolean;
+}
+
+interface SeveralPaths {
+  paths: readonly string[];
+  /** Whether all of them together replace the old path. Otherwise, only one of them exists. */
+  areParts: boolean;
+  advice: string | undefined;
+}
+
+function severalPaths(known: FoundPath | undefined): SeveralPaths | undefined {
+  const paths = known?.parts ?? known?.candidates;
+  if (!paths || paths.length === 0) return undefined;
+  return { paths, areParts: known?.parts !== undefined, advice: known?.advice };
 }
 
 interface EditedPath {
@@ -2192,6 +2345,8 @@ interface EditedPath {
     | undefined;
   /** The new paths of the entries of a list, if the path leads to one that was split. */
   entries?: readonly string[];
+  /** The paths to choose from, or to all parts of what was split. */
+  several?: SeveralPaths;
   /** What surrounds the data at the path. */
   parents?: readonly Parent[];
   /** Whether the path has no new form. This was reported. */
@@ -2206,11 +2361,28 @@ function movePath<Result extends { path?: string }>(
   return result?.path === undefined ? result : { ...result, path: prefix + result.path };
 }
 
+/**
+ * Returns a test of the surrounding object: `tag{display:{Name:"a"}}` for `tag.display{Name:"a"}`.
+ * Its conversion can split the property.
+ */
+function testParent(path: string): string | undefined {
+  const steps = parseDataPath(path);
+  const [parent, key, filter] = steps?.slice(-3) ?? [];
+  if (!parent || key?.kind !== 'key' || filter?.kind !== 'filter') return undefined;
+  const end = path.length - filter.filter.length - key.text.length;
+  return path.slice(-filter.filter.length) === filter.filter
+    ? `${path.slice(0, end).replace(/\.$/, '')}{${key.text}:${filter.filter}}`
+    : undefined;
+}
+
 /** Whether an unknown object can only be an item, because of the next steps of a path. */
 function isItemPath(steps: readonly PathStep[], position: number, isStorage: boolean): boolean {
   const [step, next] = [steps[position], steps[position + 1]];
   if (position === 0 || step?.kind !== 'key') return false;
   if (step.key === 'tag' && next?.kind === 'key') return !isStorage || isItemProperty(next.key);
+  if (step.key === 'tag' && next?.kind === 'filter') {
+    return Object.keys(readFilter(next) ?? {}).some(isItemProperty);
+  }
   const previous = steps[position - 1]!;
   return (
     !isStorage &&

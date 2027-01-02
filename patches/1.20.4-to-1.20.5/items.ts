@@ -22,6 +22,23 @@ import { isMacro, parseData, stringifySnbt, toInteger, toJson } from './snbt.ts'
 const ENCHANTMENTS_ADVICE =
   'Enchantments are now a map without an order. Access a level with `components."minecraft:enchantments".levels."minecraft:sharpness"`.';
 
+const DECORATIONS =
+  'The decorations of a map are no longer a list. This now reads the one named `+`, which explorer maps have. If you gave the decoration another `id`, use that name.';
+
+/** Where the value of a property can be if the item is unknown. */
+function candidatesFor(key: string, component: string, rest: string): string[] {
+  // Nested items have a new form as well, which only the author knows.
+  if (/\b(?:tag|Count)\b/.test(rest)) return [];
+  const customData = `"minecraft:custom_data".${key}${rest}`;
+  const isText = (key === 'pages' && /^\[-?\d*\]$/.test(rest)) || key === 'title';
+  const path = key === 'Items' || key === 'effects' || key === component ? '' : `.${key}`;
+  const components = key === 'pages' ? ['writable_book_content', component] : [component];
+  return [
+    ...components.map((name) => `"minecraft:${name}"${path}${rest}${isText ? '.raw' : ''}`),
+    customData,
+  ];
+}
+
 export const ITEM_CHANGES: Change[] = [
   {
     title: 'Items store `components` instead of a `tag`, and custom data in one of them',
@@ -44,12 +61,21 @@ export const ITEM_CHANGES: Change[] = [
       'LodestonePos.Y': { path: '"minecraft:lodestone_tracker".target.pos[1]' },
       'LodestonePos.Z': { path: '"minecraft:lodestone_tracker".target.pos[2]' },
       'BlockEntityTag.Items': { path: '"minecraft:container"' },
+      'Decorations[0].x': { path: '"minecraft:map_decorations"."+".x', difference: DECORATIONS },
+      'Decorations[0].z': { path: '"minecraft:map_decorations"."+".z', difference: DECORATIONS },
       HideFlags: {
         advice: `\`HideFlags\` was replaced by \`show_in_tooltip\` in the components \`${Object.keys(HIDE_FLAGS).join('`, `')}\`, and by \`hide_additional_tooltip\`.`,
+        parts: [
+          ...Object.keys(HIDE_FLAGS).map((name) => `"minecraft:${name}".show_in_tooltip`),
+          '"minecraft:hide_additional_tooltip"',
+        ],
       },
       display: {
         advice:
           '`display` was split into the components `custom_name`, `lore` and `dyed_color`. Access them separately.',
+        parts: ['custom_name', 'lore', 'dyed_color', 'map_color'].map(
+          (name) => `"minecraft:${name}"`,
+        ),
       },
       BlockEntityTag: {
         advice:
@@ -63,6 +89,7 @@ export const ITEM_CHANGES: Change[] = [
         Object.entries(ITEM_SPECIFIC_KEYS).map(([key, component]) => [
           key,
           {
+            candidates: (rest: string) => candidatesFor(key, component, rest),
             advice: `If \`${key}\` is the item property, use \`components."minecraft:${component}"\`. If it is custom data, use \`components."minecraft:custom_data".${key}\`.`,
           },
         ]),

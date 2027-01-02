@@ -74,6 +74,13 @@ export const itemAndBlockChanges: Change[] = [
         'The component `map_color` was removed without a replacement, because maps no longer have a tinted overlay.',
       );
     },
+    paths: {
+      '"minecraft:map_color"': {
+        isGone: true,
+        advice:
+          'The component `map_color` was removed, because maps no longer have a tinted overlay.',
+      },
+    },
     mentions: ['map_color'],
   },
   {

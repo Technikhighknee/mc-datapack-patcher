@@ -1,8 +1,8 @@
 [
   {
-    "severity": "warning",
+    "severity": "unsupported",
     "file": "data/unsupported/loot_tables/broken.json",
-    "message": "Minecraft 1.20.6 probably already has problems with this file: expected a value at line 2, column 1, found end of text."
+    "message": "Minecraft 1.20.6 does not load this file, because its JSON is invalid: expected a value at line 2, column 1, found end of text. It was not migrated. Correct it in the original datapack and migrate it again, or delete it if you do not need it."
   },
   {
     "severity": "warning",
@@ -27,11 +27,6 @@
     "file": "data/unsupported/function/main.mcfunction",
     "line": 4,
     "message": "`ShotFromCrossbow` was removed"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/loot_table/broken.json",
-    "message": "Invalid JSON was not migrated"
   },
   {
     "severity": "unsupported",

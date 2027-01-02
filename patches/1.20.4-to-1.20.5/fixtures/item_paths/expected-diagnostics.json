@@ -1,0 +1,8 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/item_paths/functions/main.mcfunction",
+    "line": 12,
+    "message": "The decorations of a map are no longer a list. This now reads the one named `+`, which explorer maps have. If you gave the decoration another `id`, use that name."
+  }
+]

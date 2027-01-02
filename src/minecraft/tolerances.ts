@@ -42,6 +42,7 @@ const TOLERANCES: Record<JsonDeviation, Tolerance> = {
   'escaped-apostrophes': UNTIL_STRICT,
   'trailing-content': { resources: { until: '1.21.2' }, tags: { until: '1.19' } },
   'trailing-commas': {},
+  'missing-commas': {},
 };
 
 /** Whether a version loads the files of a directory with a spelling that is not allowed in JSON. */

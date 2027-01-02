@@ -40,7 +40,8 @@ export function reportExistingProblems(
   for (const [path, problems] of known.files) {
     const report = diagnostics.reporterFor(path);
     const external = problems.filter((problem) => problem.isExternal);
-    const own = problems.filter((problem) => !problem.isExternal);
+    // Files that are not JSON are already reported.
+    const own = problems.filter(({ isExternal, kind }) => !isExternal && kind !== 'syntax');
     if (own.length > 0) {
       report.warning(
         `Minecraft ${version} probably already has problems with this file: ${describeProblems(own)}.`,

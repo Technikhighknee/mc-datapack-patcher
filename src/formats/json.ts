@@ -15,6 +15,7 @@ export type JsonDeviation =
   | 'unusual-quotes'
   | 'unusual-separators'
   | 'trailing-commas'
+  | 'missing-commas'
   | 'line-breaks'
   | 'escaped-apostrophes'
   | 'trailing-content';
@@ -104,6 +105,15 @@ export function parseJson(text: string, options: JsonParseOptions = {}): JsonDoc
     return true;
   };
 
+  /** Consumes the comma between two entries. A new line also tells that an entry starts. */
+  const consumeComma = (entry: RegExp): boolean => {
+    if (consumeSeparator(',', ';')) return true;
+    const startsLine = /\n\s*$/.test(scanner.text.slice(0, scanner.position));
+    if (!isTolerant || !startsLine || !entry.test(scanner.current)) return false;
+    deviations.add('missing-commas');
+    return true;
+  };
+
   /** Whether the list or object ends here, although a comma announced another entry. */
   const endsAfterComma = (end: string): boolean => {
     if (!isTolerant) return false;
@@ -134,7 +144,7 @@ export function parseJson(text: string, options: JsonParseOptions = {}): JsonDoc
       if (!consumeSeparator(':', '=')) scanner.fail('expected ":"');
       setProperty(object, key, parseValue());
       if (scanner.tryConsume('}')) return object;
-      if (!consumeSeparator(',', ';')) scanner.fail('expected ","');
+      if (!consumeComma(/"/)) scanner.fail('expected ","');
       if (endsAfterComma('}')) return object;
     }
   };
@@ -147,7 +157,7 @@ export function parseJson(text: string, options: JsonParseOptions = {}): JsonDoc
     for (;;) {
       items.push(parseValue());
       if (scanner.tryConsume(']')) return items;
-      if (!consumeSeparator(',', ';')) scanner.fail('expected ","');
+      if (!consumeComma(/["{[\d-]/)) scanner.fail('expected ","');
       if (endsAfterComma(']')) return items;
     }
   };

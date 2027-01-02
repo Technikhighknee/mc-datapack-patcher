@@ -31,6 +31,7 @@ const DEVIATIONS: Record<JsonDeviation, string> = {
   'unusual-quotes': 'missing or single quotes',
   'unusual-separators': '`=` or `;` as separators',
   'trailing-commas': 'a comma after the last entry',
+  'missing-commas': 'entries without a comma between them',
   'line-breaks': 'line breaks inside of quotes',
   'escaped-apostrophes': "`\\\\'` instead of `'`",
   'trailing-content': 'something after the end of the data',
@@ -49,6 +50,8 @@ export function prepareContent(files: DatapackFiles, options: PreparationOptions
     const isFunction = path.endsWith('.mcfunction');
     if (!isFunction && !path.endsWith('.json')) continue;
     const directory = findDirectory(path, roots);
+    // The game skips files with other characters in their names.
+    if (!/(?:^|\/)data\/[a-z0-9_./-]+$/.test(path)) continue;
     if (directory === undefined || registries?.readsDirectory(directory) === false) continue;
     const report = diagnostics.reporterFor(path);
     const text = decode(content, report);
@@ -85,8 +88,11 @@ function prepareJson(
   try {
     document = parseJson(text, { isTolerant: true });
   } catch (error) {
-    if (error instanceof DataSyntaxError) return text;
-    throw error;
+    if (!(error instanceof DataSyntaxError)) throw error;
+    report.unsupported(
+      `Minecraft ${from} does not load this file, because its JSON is invalid: ${error.message}. It was not migrated. Correct it in the original datapack and migrate it again, or delete it if you do not need it.`,
+    );
+    return text;
   }
   const deviations = [...document.deviations];
   const isLoadedBy = (version: string) =>

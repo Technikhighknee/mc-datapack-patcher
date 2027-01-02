@@ -236,11 +236,18 @@ export function applyChanges(changes: readonly Change[]): Operation {
           const known = findPath(change?.paths ?? {}, path);
           if (!known) return undefined;
           // Entries that moved do not change the path of the list.
-          const { movedEntries, ...entry } = known.entry;
-          if (Object.keys(entry).length === 0) return undefined;
-          if (known.isExact) return entry;
-          const { advice, entries } = entry;
-          return { ...(advice && { advice }), ...(entries && { entries }) };
+          const { movedEntries, candidates: candidatesFor, ...entry } = known.entry;
+          const candidates = candidatesFor?.(known.rest);
+          const found = { ...entry, ...(candidates && { candidates }) };
+          if (Object.keys(found).length === 0) return undefined;
+          if (known.isExact) return found;
+          const { advice, entries, isGone } = entry;
+          return {
+            ...(isGone && { isGone }),
+            ...(advice && { advice }),
+            ...(entries && { entries }),
+            ...(candidates && { candidates }),
+          };
         },
         movedEntries: (key, owners) =>
           objectChanges.flatMap((change) =>
@@ -393,13 +400,14 @@ function moveOverrides(context: PatchContext, registry: string, changes: readonl
 
 /** Finds what is known about a path or the closest part of it. */
 function findPath(paths: Record<string, KnownPath>, path: string) {
-  if (Object.hasOwn(paths, path)) return { entry: paths[path]!, isExact: true };
+  if (Object.hasOwn(paths, path)) return { entry: paths[path]!, isExact: true, rest: '' };
   const parent = Object.keys(paths)
     .filter(
       (candidate) => /^[.[{]/.test(path.slice(candidate.length)) && path.startsWith(candidate),
     )
     .sort((left, right) => right.length - left.length)[0];
-  return parent === undefined ? undefined : { entry: paths[parent]!, isExact: false };
+  if (parent === undefined) return undefined;
+  return { entry: paths[parent]!, isExact: false, rest: path.slice(parent.length) };
 }
 
 /** Whether a property is not described on its own, so converting an example tells its path. */

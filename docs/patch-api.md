@@ -98,6 +98,16 @@ paths: { HandItems: { entries: ['equipment.mainhand', 'equipment.offhand'] } },
 
 `HandItems[0].id` becomes `equipment.mainhand.id`. A command that copies the whole list becomes a generated function that copies every entry, so storages of the author keep their structure. `emptyEntry` tells what the list contained where there is no property now, `{}` by default.
 
+Other cases that `paths` describes:
+
+| Property | Meaning |
+| --- | --- |
+| `parts` | The object was split, and these are all its parts. Commands that remove, test or write it do so with every part |
+| `candidates` | The new path depends on something that commands do not tell, such as the item. Commands that read, remove or test the data try every path |
+| `isGone` | Nothing replaces the data. Only commands that read or write it are reported |
+| `difference` | What the author should know although there is a new path |
+| `advice` | What the author can do if there is no new path |
+
 If a list still exists but lost some entries, describe them with `movedEntries`:
 
 ```ts

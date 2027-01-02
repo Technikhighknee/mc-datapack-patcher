@@ -122,8 +122,8 @@ export class Workspace implements PatchContext {
     try {
       return cloneData(parseContent(this.get(path).content, text).value);
     } catch (error) {
+      // `prepareContent` already reported it.
       if (!(error instanceof DataSyntaxError)) throw error;
-      this.reportAt(path).unsupported(`Invalid JSON was not migrated: ${error.message}.`);
       return undefined;
     }
   }
