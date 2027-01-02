@@ -64,6 +64,12 @@ export const TOOLTIP_CHANGES: Change[] = [
     at: components(),
     updateComponents: moveTooltips,
     // One component contains all settings, which is enough to show everything again.
+    values: {
+      hide_additional_tooltip: {
+        convert: () => ({ hidden_components: ADDITIONAL_TOOLTIPS.map(withNamespace) }),
+      },
+    },
+    rename: { hide_additional_tooltip: 'tooltip_display' },
     paths: Object.fromEntries(
       WITH_TOOLTIP_FLAG.map((id) => [
         `"minecraft:${id}".show_in_tooltip`,
@@ -150,11 +156,11 @@ function moveTooltips(components: ItemComponents, usage: Usage): void {
     components.delete(`!${id}`);
   }
   if (hidesAdditional) {
-    const itemId = typeof holder?.value.id === 'string' ? holder.value.id : '';
+    const itemId = isItem && typeof holder?.value.id === 'string' ? holder.value.id : '';
     const byDefault = DEFAULT_TOOLTIPS[withoutDefaultNamespace(itemId)];
     for (const id of ADDITIONAL_TOOLTIPS) {
-      // Loot functions change items whose components are not known.
-      if (!isItem || components.has(id) || id === byDefault) hidden.add(id);
+      // Loot functions and commands that only change a part do not tell the item.
+      if (!itemId || components.has(id) || id === byDefault) hidden.add(id);
     }
   }
   if (isExactTest || (!hidesTooltip && hidden.size === 0)) return;

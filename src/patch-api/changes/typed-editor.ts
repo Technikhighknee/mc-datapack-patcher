@@ -114,6 +114,11 @@ export interface ValueChange {
   numberType?: 'float' | 'int';
   /** What to do with commands that read the value, if they have to change and there is no `path`. */
   advice?: string;
+  /**
+   * Whether the old value is text, so that a macro can convert it: commands that copy it from
+   * somewhere else insert it into what `convert` returns for a placeholder.
+   */
+  isText?: boolean;
   /** Whether paths into the value change as well, e.g. from `{X:1}` to `[I;1]`. */
   isStructure?: boolean;
 }
@@ -315,6 +320,9 @@ const TEXT = '::java::util::text::Text';
 const PARTICLE = '::java::util::particle::Particle';
 const COMPONENTS = '::java::world::component::DataComponentPatch';
 const ITEM_STACK = '::java::world::item::ItemStack';
+
+/** Where text is stored for a macro that converts it. */
+const COPIED_TEXT = 'datapack_patcher:copied';
 
 /** Something that became several ones. They replace it in its list. */
 class Several {
@@ -906,9 +914,9 @@ export class TypedEditor {
         }
         this.edits.reportDoubts(step.key, next.owners, usage);
         valueChange = this.edits.pathValue(step.key, next.owners);
-        const key = next.keyRegistry
-          ? this.editId(next.keyRegistry, step.key, usage)
-          : this.edits.pathKey(step.key, next.owners, usage);
+        const isName = !next.keyRegistry || next.keyRegistry === 'data_component_type';
+        const id = next.keyRegistry ? this.editId(next.keyRegistry, step.key, usage) : step.key;
+        const key = isName ? this.edits.pathKey(id, next.owners, usage) : id;
         updated.push(key === step.key ? step : { ...step, key, text: renderKey(key, step.text) });
         continue;
       }
@@ -1842,6 +1850,19 @@ class ChainEditor {
         const { path, places, valueChange } = edited;
         const isSplit =
           edited.entries && this.splitCopy(command, index, edited.entries, edited.emptyEntry);
+        const isSplitTest =
+          !isSplit &&
+          edited.entries !== undefined &&
+          this.testSeveral(command, index, edited.entries, usage);
+        if (isSplitTest) {
+          usage.report.warning(
+            `The list \`${text}\` always existed, even without items. Now this test only succeeds if at least one of these exists: ${edited.entries!.map((entry) => `\`${entry}\``).join(', ')}.`,
+          );
+          return undefined;
+        }
+        if (valueChange?.isText && this.copyText(command, index, path, valueChange, usage)) {
+          return path;
+        }
         const isConverted =
           !edited.isUnsupported &&
           (!edited.entries || isSplit) &&
@@ -2110,6 +2131,36 @@ class ChainEditor {
       return true;
     }
     return areParts && index === 4 && this.writeParts(command, paths, usage);
+  }
+
+  /** Converts copied text with a macro, because its content is only known in the game. */
+  private copyText(
+    command: ParsedCommand,
+    index: number,
+    path: string,
+    { convert }: ValueChange,
+    usage: Usage,
+  ): boolean {
+    const isCopy =
+      command[0]?.name === 'data' &&
+      index === 4 &&
+      command[5]?.name === 'set' &&
+      command[6]?.name === 'from' &&
+      toPlainPath(this.textOf(command[9]))?.at(-1) !== toPlainPath(this.textOf(command[4]))?.at(-1);
+    if (!isCopy || !this.canBecomeSeveral(command)) return false;
+    const value = convert('$(text)', usage);
+    if (value === undefined) return false;
+    this.instead = (target) => {
+      const source = this.arguments.slice(7).join(' ');
+      const write = `data modify ${this.arguments[2]} ${target} ${path} set value ${stringifySnbt(value)}`;
+      const [id] = usage.createFunction([write]).split(' ');
+      return [
+        `data remove storage ${COPIED_TEXT} text`,
+        `data modify storage ${COPIED_TEXT} text set from ${source}`,
+        `execute if data storage ${COPIED_TEXT} text run function ${id} with storage ${COPIED_TEXT}`,
+      ];
+    };
+    return true;
   }
 
   /** `execute if data` can only ask for one path, but a function can ask for several ones. */

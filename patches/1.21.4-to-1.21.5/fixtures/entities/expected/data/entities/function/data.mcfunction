@@ -25,3 +25,4 @@ execute as @e[type=pig,predicate=datapack_patcher:entity_47d5d3d5] run say no sa
 execute if function datapack_patcher:entities/data_2 run say armor
 execute unless function datapack_patcher:entities/data_3 run say no bow
 data get entity @s Item.components."minecraft:entity_data".equipment.head.components."minecraft:custom_data".channel
+execute if function datapack_patcher:entities/data_4 run function datapack_patcher:entities/data_5

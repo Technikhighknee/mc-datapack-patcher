@@ -9,7 +9,7 @@ import {
 import { stringifySnbt } from '../../formats/snbt.ts';
 import { directoryNames } from '../../minecraft/registries.ts';
 import { defineTag } from '../generated-tags.ts';
-import { withoutDefaultNamespace } from '../identifiers.ts';
+import { withNamespace, withoutDefaultNamespace } from '../identifiers.ts';
 import { ItemComponents } from '../item-components.ts';
 import { moveResources } from '../operations/resources.ts';
 import type { PatchContext, Reporter } from '../patch-context.ts';
@@ -392,9 +392,9 @@ function replacesTag(context: PatchContext, registry: string, name: string): boo
 function moveOverrides(context: PatchContext, registry: string, changes: readonly Change[]): void {
   const ids = changes.flatMap(({ rename }) => Object.entries(rename ?? {}));
   if (ids.length === 0) return;
-  const withNamespace = ids.map((pair) => pair.map((id) => `minecraft:${id}`));
+  const fullIds = ids.map((pair) => pair.map((id) => `minecraft:${id}`));
   for (const directory of directoryNames(registry)) {
-    moveResources(directory, Object.fromEntries(withNamespace)).apply(context);
+    moveResources(directory, Object.fromEntries(fullIds)).apply(context);
   }
 }
 
@@ -494,7 +494,9 @@ function modify(change: Change, value: DataObject, usage: Usage): DataObject[] |
 }
 
 function renamePathKey(change: Change, key: string, owners: Alternatives, usage: Usage): string {
-  const name = change.rename?.[key];
+  // The keys of components have a namespace.
+  const component = key.includes(':') && change.rename?.[withoutDefaultNamespace(key)];
+  const name = component ? withNamespace(component) : change.rename?.[key];
   const advice = change.replaced?.[key];
   if (name === undefined && advice === undefined) return key;
   const certainty = matches(change, owners);

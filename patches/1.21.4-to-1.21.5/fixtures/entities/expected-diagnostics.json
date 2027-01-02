@@ -1,0 +1,8 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/entities/function/data.mcfunction",
+    "line": 28,
+    "message": "The list `ArmorItems` always existed, even without items. Now this test only succeeds if at least one of these exists: `equipment.feet`, `equipment.legs`, `equipment.chest`, `equipment.head`."
+  }
+]

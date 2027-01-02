@@ -1,4 +1,10 @@
-import { cloneData, type DataObject, type DataValue, isObject } from '../../formats/data.ts';
+import {
+  cloneData,
+  type DataObject,
+  type DataValue,
+  isObject,
+  replaceProperties,
+} from '../../formats/data.ts';
 import { parseJson } from '../../formats/json.ts';
 import { currentDirectoryName } from '../../minecraft/registries.ts';
 import type { TypedValue } from '../../minecraft/schema/data-schema.ts';
@@ -47,6 +53,9 @@ const becomesStrict = (step: Step) => crosses(step, FIRST_STRICT_VERSION);
 const FIRST_VERSION_WITH_STRICT_TEXT = '1.20.3';
 const STYLES = ['bold', 'italic', 'underlined', 'strikethrough', 'obfuscated'];
 
+/** Icons and results of recipes named their item in `item` before. */
+const FIRST_VERSION_WITH_ITEM_ID = '1.20.5';
+
 /** Corrects mistakes in the original datapack if it is obvious what was meant. */
 export function repairSourceMistakes(context: PatchContext, version: string): void {
   correctTypingErrors(context, version);
@@ -58,6 +67,22 @@ export function repairSourceMistakes(context: PatchContext, version: string): vo
       mentions: STYLES,
       update: (text, { report, isPattern }) => {
         if (!isPattern) correctStyles(text, version, report);
+      },
+    },
+  ]).apply(context);
+  if (compareVersions(version, FIRST_VERSION_WITH_ITEM_ID) < 0) return;
+  applyChanges([
+    {
+      title: 'Item stacks name their item in `id`',
+      at: type('ItemStack'),
+      mentions: ['item'],
+      update: (stack, { report, isFile }) => {
+        if (!isFile || stack.id !== undefined || typeof stack.item !== 'string') return;
+        const { item, ...rest } = stack;
+        replaceProperties(stack, [['id', item], ...Object.entries(rest)]);
+        report.repaired(
+          `The item \`${item}\` was in \`item\`, as in versions before ${FIRST_VERSION_WITH_ITEM_ID}, so Minecraft ${version} did not load this file. It is in \`id\` now, so the file works.`,
+        );
       },
     },
   ]).apply(context);

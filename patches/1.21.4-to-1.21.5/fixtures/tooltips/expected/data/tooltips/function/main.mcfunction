@@ -19,3 +19,5 @@ give @s painting[painting/variant="minecraft:kebab"]
 setblock ~ ~ ~ note_block[instrument=harp,note=3]
 say hide_tooltip={} show_in_tooltip:false
 $give @s diamond_sword[enchantments={$(enchantment):$(level)}]
+data modify entity @s Item.components."minecraft:tooltip_display" set value {hidden_components:["minecraft:banner_patterns","minecraft:bees","minecraft:block_entity_data","minecraft:block_state","minecraft:bundle_contents","minecraft:charged_projectiles","minecraft:container","minecraft:container_loot","minecraft:firework_explosion","minecraft:fireworks","minecraft:instrument","minecraft:map_id","minecraft:painting/variant","minecraft:pot_decorations","minecraft:potion_contents","minecraft:tropical_fish/pattern","minecraft:written_book_content"]}
+data remove entity @s Item.components."minecraft:tooltip_display"

@@ -25,3 +25,4 @@ execute as @e[type=pig,nbt={Saddle:0b}] run say no saddle
 execute if data entity @s ArmorItems[].id run say armor
 execute unless data entity @s HandItems[{id:"minecraft:bow"}] run say no bow
 data get entity @s Item.components."minecraft:entity_data".ArmorItems[3].components."minecraft:custom_data".channel
+execute if data entity @s ArmorItems run data modify entity @e[type=zombie,limit=1] ArmorItems set from entity @s ArmorItems

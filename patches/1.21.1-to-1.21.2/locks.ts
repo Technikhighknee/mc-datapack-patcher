@@ -11,6 +11,8 @@ export const LOCK_CHANGES: Change[] = [
     values: {
       Lock: {
         convert: describeKey,
+        path: 'components."minecraft:custom_name"',
+        isText: true,
         advice: ADVICE,
       },
     },

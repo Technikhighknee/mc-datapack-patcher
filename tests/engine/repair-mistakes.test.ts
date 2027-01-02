@@ -60,6 +60,19 @@ test('predicates use the item if there is no tag with its name', () => {
   });
 });
 
+test('item stacks that still use `item` get an `id`', () => {
+  const path = 'data/a/advancements/x.json';
+  const advancement = {
+    display: { icon: { item: 'minecraft:stick' }, title: 'a', description: 'b' },
+    criteria: { a: { trigger: 'minecraft:tick' } },
+  };
+  const { json, messages } = migrateFiles('1.20.6', '1.21', { [path]: advancement });
+  expect(json('data/a/advancement/x.json')).toMatchObject({
+    display: { icon: { id: 'minecraft:stick' } },
+  });
+  expect(messages).toEqual([expect.stringContaining('repaired: The item `minecraft:stick`')]);
+});
+
 describe('text', () => {
   const migrate = (from: string, to: string, command: string) => {
     const path = 'data/a/functions/x.mcfunction';
