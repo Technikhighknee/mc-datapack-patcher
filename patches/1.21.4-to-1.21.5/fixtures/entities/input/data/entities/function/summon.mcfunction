@@ -20,3 +20,6 @@ give @s stick[custom_data={HandItems:[{id:"stick"}],FallDistance:1f}]
 summon marker ~ ~ ~ {data:{HandItems:[1,2]}}
 say HandItems:[{id:"stick"}] FallDistance
 $summon zombie ~ ~ ~ {HandItems:[{id:"$(item)",count:1},{}],HandDropChances:[$(chance)f,0f]}
+execute summon area_effect_cloud run tag @s add cloud
+execute store result score @s x positioned ~ 5 ~ summon minecraft:area_effect_cloud at @s if block ~ ~ ~ stone run data get entity @s Pos[1]
+summon area_effect_cloud ~ ~ ~ {Duration:100,Radius:3f}

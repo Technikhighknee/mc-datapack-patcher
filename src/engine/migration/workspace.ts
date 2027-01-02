@@ -90,8 +90,11 @@ export class Workspace implements PatchContext {
     return new Map(this.sortedPaths().map((path) => [path, this.get(path).origin]));
   }
 
-  resources(registry?: string): ResourceFile[] {
-    return this.sortedPaths().flatMap((path) => this.toResource(path, registry) ?? []);
+  resources(registry?: string, { includesUnused = false } = {}): ResourceFile[] {
+    return this.sortedPaths().flatMap((path) => {
+      const file = this.toResource(path, registry);
+      return file && (includesUnused || isReadByGame(file)) ? [file] : [];
+    });
   }
 
   exists(path: string): boolean {
@@ -185,6 +188,13 @@ export class Workspace implements PatchContext {
     }
     return undefined;
   }
+}
+
+/** The game skips files with an unknown extension and with characters that identifiers forbid. */
+function isReadByGame({ path, registry, id }: ResourceFile): boolean {
+  if (!/^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(id)) return false;
+  if (/^functions?$/.test(registry)) return path.endsWith('.mcfunction');
+  return path.endsWith(/^structures?$/.test(registry) ? '.nbt' : '.json');
 }
 
 /** `tags` and `worldgen` group other registries, so their name has more than one segment. */

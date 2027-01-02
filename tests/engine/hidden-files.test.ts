@@ -19,3 +19,11 @@ test('disables the files that a disabled file of an overlay replaced', () => {
   expect(text('new/data/a/recipe/x.json')).toBeUndefined();
   expect(text('data/a/recipe/x.json.disabled')).toBeDefined();
 });
+
+test('ignores files that the game does not read', () => {
+  const { messages } = migrateFiles('1.20.4', '1.21.1', {
+    'data/a/tags/blocks/!broken name.json': '{"values": ["a", ,]}',
+    'data/a/functions/notes.txt': 'effect give @a minecraft:jump_boost 1 200',
+  });
+  expect(messages).toEqual([]);
+});

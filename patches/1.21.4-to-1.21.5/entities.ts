@@ -1,6 +1,8 @@
 import {
   asNumber,
   type Change,
+  type Command,
+  type CommandLocation,
   type DataObject,
   type DataValue,
   entity,
@@ -353,18 +355,49 @@ function keepDefaultHealth(entity: DataObject, usage: Usage): void {
 
 /**
  * Clouds without these fields used to be invisible, start immediately, and disappear in the first
- * tick. The new defaults create a visible cloud that never disappears.
+ * tick. The new defaults create a visible cloud that never disappears. Clouds without a potion were
+ * white and are black now.
  */
 function keepCloudDefaults(cloud: DataObject, usage: Usage): void {
   if (!isNew(cloud, 'area_effect_cloud', usage)) return;
-  if (usage.command === 'execute' && usage.parents.length === 0) {
-    usage.report.unsupported(
-      'An `area_effect_cloud` without `Duration` used to disappear immediately, but now it never does. Summon a `marker` and remove it with `/kill`, or set `Duration:0`.',
-    );
-    return;
+  // `execute summon` creates it without data, see `keepDefaultsOfSummonedClouds`.
+  if (usage.command === 'execute' && usage.parents.length === 0) return;
+  const isVisible = (asNumber(cloud.Radius) ?? 0) > 0;
+  if (isVisible && cloud.Particle === undefined && cloud.potion_contents === undefined) {
+    cloud.potion_contents = { custom_color: 0xffffff };
   }
   cloud.Duration ??= 0;
   cloud.Radius ??= usage.isFile ? 0 : new Literal('0.0f');
   cloud.WaitTime ??= 0;
   if (cloud.potion_contents !== undefined) cloud.ReapplicationDelay ??= 0;
+}
+
+/** `execute summon` cannot set data, so a function does it before the original command. */
+export function keepDefaultsOfSummonedClouds(
+  { name, args }: Command,
+  { createFunction, report }: CommandLocation,
+  next?: Command,
+): void {
+  const index = args.findIndex(
+    (argument, position) =>
+      argument === 'summon' && isSameId(args[position + 1], 'area_effect_cloud'),
+  );
+  if (name !== 'execute' || index === -1 || !next) return;
+  // Only the next command is known here, but this one runs another one.
+  if (next.args.includes('run')) {
+    report.unsupported(
+      'An `area_effect_cloud` without `Duration` used to disappear immediately, but now it never does. Use a single `execute` in this command, or summon a `marker` and remove it with `/kill`.',
+    );
+    return;
+  }
+  const others = args.slice(index + 2);
+  const command = `${others.length > 1 ? `execute ${others.join(' ')} ` : ''}${next}`;
+  const call = createFunction([
+    '# Clouds without these fields used to be invisible and to disappear in the first tick.',
+    'data merge entity @s {Duration:0,Radius:0.0f,WaitTime:0,ReapplicationDelay:0}',
+    `return run ${command}`,
+  ]);
+  args.splice(index + 2, others.length, 'run');
+  next.name = 'function';
+  next.args = [call];
 }

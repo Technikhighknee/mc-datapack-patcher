@@ -8,7 +8,7 @@ data merge entity @s {HandItems:[{},{}]}
 data modify storage a:b name set string entity @s CustomName
 summon zombie ~ ~ ~ {TileX:1}
 execute as @e[nbt={CanDuplicate:0b}] run say allay
-execute summon area_effect_cloud run say cloud
+execute summon area_effect_cloud run execute at @s run say cloud
 summon zombie ~ ~ ~ {attributes:[{id:"minecraft:max_health",base:100.0}]}
 playsound minecraft:entity.wolf.howl master @a
 place feature oak_bees_0002

@@ -10,6 +10,12 @@
     "message": "`base` is missing"
   },
   {
+    "severity": "unsupported",
+    "file": "data/unsupported/function/main.mcfunction",
+    "line": 11,
+    "message": "used to disappear immediately"
+  },
+  {
     "severity": "warning",
     "file": "data/unsupported/function/main.mcfunction",
     "line": 1,
@@ -44,12 +50,6 @@
     "file": "data/unsupported/function/main.mcfunction",
     "line": 10,
     "message": "`CanDuplicate` was removed"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 11,
-    "message": "used to disappear immediately"
   },
   {
     "severity": "warning",

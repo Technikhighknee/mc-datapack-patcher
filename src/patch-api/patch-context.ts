@@ -45,8 +45,11 @@ export interface PatchContext {
   readonly sourceFormat: PackFormat;
   /** The command grammars of the source and the target version, if they are known. */
   readonly grammars: readonly CommandGrammar[];
-  /** Lists files below a registry directory. Without an argument, lists all data files. */
-  resources(registry?: string): ResourceFile[];
+  /**
+   * Lists files below a registry directory. Without an argument, lists all data files. Files that
+   * the game does not read, such as notes, are only included on request.
+   */
+  resources(registry?: string, options?: { includesUnused?: boolean }): ResourceFile[];
   exists(path: string): boolean;
   readText(path: string): string;
   writeText(path: string, text: string): void;

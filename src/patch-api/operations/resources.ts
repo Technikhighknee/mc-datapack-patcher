@@ -1,4 +1,4 @@
-import { type DataValue, isObject } from '../../formats/data.ts';
+import { isObject } from '../../formats/data.ts';
 import type { PatchContext, ResourceFile } from '../patch-context.ts';
 import type { Operation } from '../patch-definition.ts';
 
@@ -14,13 +14,11 @@ export function renameDirectories(directories: Record<string, string>): Operatio
       .join(', ')}`,
     apply(context) {
       for (const [from, to] of Object.entries(directories)) {
-        for (const file of context.resources(from)) {
+        for (const file of context.resources(from, { includesUnused: true })) {
           context.move(file.path, replaceRegistry(file, to));
         }
       }
-      reportFilters(context.readJson('pack.mcmeta'), Object.keys(directories), (message) =>
-        context.reportAt('pack.mcmeta').unsupported(message),
-      );
+      renameInFilters(context, directories);
     },
   };
 }
@@ -32,23 +30,35 @@ function replaceRegistry(file: ResourceFile, registry: string): string {
   return file.path.slice(0, start) + registry + file.path.slice(start + file.registry.length);
 }
 
-/** Pack filters contain regular expressions, which cannot be rewritten reliably. */
-function reportFilters(
-  metadata: DataValue | undefined,
-  directories: string[],
-  report: (message: string) => void,
-): void {
+/**
+ * Filters hide files of the game and of other datapacks with regular expressions, which search
+ * anywhere in the path. `recipes/.*` also hides `advancements/recipes/...`, which was not renamed,
+ * so the new expression accepts both names.
+ */
+function renameInFilters(context: PatchContext, directories: Record<string, string>): void {
+  const metadata = context.readJson('pack.mcmeta');
   const filter = isObject(metadata) ? metadata.filter : undefined;
   const block = isObject(filter) && Array.isArray(filter.block) ? filter.block : [];
+  let isChanged = false;
   for (const entry of block) {
-    const path = isObject(entry) ? entry.path : undefined;
-    if (typeof path !== 'string') continue;
-    if (directories.some((directory) => path.includes(directory))) {
-      report(
-        `The filter pattern "${path}" refers to a directory that was renamed. Update it manually.`,
+    if (!isObject(entry) || typeof entry.path !== 'string') continue;
+    const original = entry.path;
+    for (const [from, to] of Object.entries(directories)) {
+      const name = new RegExp(`(^\\^)?(?<![\\w/])${from}(?!\\w)`, 'g');
+      entry.path = entry.path.replace(name, (_, start?: string) =>
+        start ? `^${to}` : from === `${to}s` ? `${from}?` : `(?:${from}|${to})`,
       );
     }
+    if (entry.path !== original) isChanged = true;
+    else if (Object.keys(directories).some((directory) => original.includes(directory))) {
+      context
+        .reportAt('pack.mcmeta')
+        .unsupported(
+          `The filter pattern "${original}" refers to a directory that was renamed. Update it manually.`,
+        );
+    }
   }
+  if (isChanged) context.writeJson('pack.mcmeta', metadata!);
 }
 
 /**

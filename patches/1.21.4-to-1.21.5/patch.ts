@@ -1,6 +1,6 @@
 import { applyChanges, argument, definePatch, updateCommands, updateJson } from '#patch-api';
 import { clearPlacedContainers } from './containers.ts';
-import { ENTITY_CHANGES } from './entities.ts';
+import { ENTITY_CHANGES, keepDefaultsOfSummonedClouds } from './entities.ts';
 import { EQUIPMENT_CHANGES } from './equipment.ts';
 import { PREDICATE_CHANGES } from './predicates.ts';
 import {
@@ -50,6 +50,11 @@ export default definePatch({
     updateCommands({
       title: 'Remove the JSON escape `\\/`, which SNBT does not know',
       update: removeEscapedSlashes,
+    }),
+    updateCommands({
+      title: 'Clouds of `execute summon` still disappear immediately',
+      commands: 'execute',
+      update: keepDefaultsOfSummonedClouds,
     }),
 
     applyChanges([
