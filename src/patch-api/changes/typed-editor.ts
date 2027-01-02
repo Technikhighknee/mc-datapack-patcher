@@ -891,7 +891,7 @@ export class TypedEditor {
         const next = this.schema.follow(places, step.key);
         const isDerived =
           this.edits.isDerived(step.key, next.owners, isLast) &&
-          (this.edits.knownPath(renderSteps(steps.slice(position)), next.owners) !== undefined ||
+          (this.edits.knownPath(renderPlain(steps.slice(position)), next.owners) !== undefined ||
             !this.examples.isUnchanged(steps.slice(position), this.schema.anyOf(places)!, {
               ...usage,
               parents,
@@ -1074,7 +1074,7 @@ export class TypedEditor {
     { isTest = false, readsNothing = false, canSplit = false, writesValue = false }: PathUse = {},
   ): Pick<EditedPath, 'path' | 'convertValue' | 'entries' | 'emptyEntry' | 'several'> | undefined {
     const original = renderSteps(steps);
-    let known = this.edits.knownPath(original, owners);
+    let known = this.edits.knownPath(renderPlain(steps), owners);
     let located: Located;
     /** Where the value is in the list at the new path. */
     let position: number | undefined;
@@ -1100,7 +1100,8 @@ export class TypedEditor {
     }
     if (known?.isGone && readsNothing) return { path: original };
     const several = canSplit ? severalPaths(known) : undefined;
-    if (several && known?.parts) return { path: original, several };
+    const isFound = isTest && known?.path !== undefined;
+    if (several && known?.parts && !isFound) return { path: original, several };
     if (known?.difference !== undefined && !several) usage.report.warning(known.difference);
     if (known?.path !== undefined) {
       const parsed = parseDataPath(known.path)!;
@@ -1997,9 +1998,16 @@ class ChainEditor {
           const edited = editor.editSnbt(text, schema.anyOf(this.places), usage);
           return convertSnbt(edited, this.valueChange, usage);
         }
-        if (!this.storage) usage.parents = [...usage.parents, ...this.parents];
+        // The path and the value can tell what the data is, e.g. `x.components."minecraft:food"`.
+        if (this.storage && this.places.length === 0 && this.storage.path.at(-1) === 'components') {
+          const value = tryParseSnbt(text);
+          const areComponents = isObject(value) && Object.keys(value).some(isComponentKey);
+          if (areComponents) this.places = schema.follow([editor.itemStack], 'components').places;
+        }
+        const isStorage = this.storage !== undefined && this.places.length === 0;
+        if (!isStorage) usage.parents = [...usage.parents, ...this.parents];
         const isListItem = command.some((part) => !part.parser && LIST_OPERATION.test(part.name));
-        if (this.storage) {
+        if (isStorage && this.storage) {
           const path = isListItem ? [...this.storage.path, 0 as const] : this.storage.path;
           return this.editStorageText(text, { ...this.storage, path }, usage);
         }
@@ -2345,7 +2353,8 @@ class ChainEditor {
   /** Writes an object that was split by merging it into the object around it. */
   private writeParts(command: ParsedCommand, paths: readonly string[], usage: Usage): boolean {
     const operation = command[5]?.name;
-    const [, parent, key] = /^(.+)\.([a-zA-Z]+)$/.exec(this.textOf(command[4])) ?? [];
+    const [, parent, key] =
+      /^(.+)\.([a-zA-Z]+|"[^"]+"|'[^']+')$/.exec(this.textOf(command[4])) ?? [];
     const isWritten = /^(?:set|merge)$/.test(operation ?? '') && command[6]?.name === 'value';
     if (!isWritten || parent === undefined) return false;
     const [, , kind, target, , , , value] = command.map((part) => this.textOf(part));
@@ -2660,10 +2669,17 @@ function testParent(path: string): string | undefined {
     : undefined;
 }
 
+const isComponentKey = (key: string) => key.startsWith('minecraft:');
+
 /** Whether an unknown object can only be an item, because of the next steps of a path. */
 function isItemPath(steps: readonly PathStep[], position: number, isStorage: boolean): boolean {
   const [step, next] = [steps[position], steps[position + 1]];
   if (position === 0 || step?.kind !== 'key') return false;
+  // No other object has components with a namespace.
+  if (step.key === 'components' && next?.kind === 'key') return isComponentKey(next.key);
+  if (step.key === 'components' && next?.kind === 'filter') {
+    return Object.keys(readFilter(next) ?? {}).some(isComponentKey);
+  }
   if (step.key === 'tag' && next?.kind === 'key') return !isStorage || isItemProperty(next.key);
   if (step.key === 'tag' && next?.kind === 'filter') {
     return Object.keys(readFilter(next) ?? {}).some(isItemProperty);
@@ -2684,6 +2700,17 @@ function withPosition(steps: readonly PathStep[], length: number): PathStep[] | 
   const position = index < 0 ? index + length : index;
   if (position < 0 || position >= length) return undefined;
   return [list, { ...entry, position }, ...rest];
+}
+
+/** Components can be written with quotes and a namespace, which do not matter for known paths. */
+function renderPlain(steps: readonly PathStep[]): string {
+  return renderSteps(
+    steps.map((step) =>
+      step.kind === 'key' && isComponentKey(step.key)
+        ? { ...step, text: withoutDefaultNamespace(step.key) }
+        : step,
+    ),
+  );
 }
 
 function renderSteps(steps: readonly PathStep[]): string {

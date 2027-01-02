@@ -72,7 +72,7 @@ export const TOOLTIP_CHANGES: Change[] = [
     rename: { hide_additional_tooltip: 'tooltip_display' },
     paths: Object.fromEntries(
       WITH_TOOLTIP_FLAG.map((id) => [
-        `"minecraft:${id}".show_in_tooltip`,
+        `${id}.show_in_tooltip`,
         {
           candidates: () => ['"minecraft:tooltip_display"'],
           advice: `\`show_in_tooltip\` of the component \`${id}\` was removed. Hide the component with \`tooltip_display={hidden_components:["minecraft:${id}"]}\`.`,

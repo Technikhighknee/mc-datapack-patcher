@@ -2,7 +2,7 @@
   {
     "severity": "unsupported",
     "file": "data/unsupported/function/main.mcfunction",
-    "line": 7,
+    "line": 6,
     "message": "Entities can no longer ride `lightning_bolt` with `/ride`. Let them ride an invisible entity such as an `item_display` at the same position instead."
   },
   {
@@ -20,18 +20,12 @@
     "severity": "unsupported",
     "file": "data/unsupported/function/main.mcfunction",
     "line": 3,
-    "message": "The data at `\"minecraft:food\"` has another structure now. Adapt this path by hand."
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/unsupported/function/main.mcfunction",
-    "line": 4,
     "message": "The component `food` became several ones: `food`, `minecraft:consumable`. This test with alternatives cannot be converted. Split it into several commands."
   },
   {
     "severity": "unsupported",
     "file": "data/unsupported/function/main.mcfunction",
-    "line": 6,
+    "line": 5,
     "message": "The sound `item.goat_horn.play` was removed. Use one of `item.goat_horn.sound.0` to `item.goat_horn.sound.7`."
   }
 ]

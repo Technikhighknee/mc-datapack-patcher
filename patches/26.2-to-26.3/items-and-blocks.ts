@@ -44,7 +44,7 @@ export const itemAndBlockChanges: Change[] = [
       const sherds = items.get('pot_decorations');
       if (sherds !== undefined) items.set('pot_decorations', convertSherds(sherds));
     },
-    paths: { [POT_DECORATIONS]: pathsOfSides(POT_DECORATIONS) },
+    paths: { pot_decorations: pathsOfSides(POT_DECORATIONS) },
     mentions: ['pot_decorations'],
   },
   {
@@ -75,7 +75,7 @@ export const itemAndBlockChanges: Change[] = [
       );
     },
     paths: {
-      '"minecraft:map_color"': {
+      map_color: {
         isGone: true,
         advice:
           'The component `map_color` was removed, because maps no longer have a tinted overlay.',

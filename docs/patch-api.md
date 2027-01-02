@@ -96,11 +96,14 @@ paths: { HandItems: { entries: ['equipment.mainhand', 'equipment.offhand'] } },
 
 `HandItems[0].id` becomes `equipment.mainhand.id`. A command that copies the whole list becomes a generated function that copies every entry, so storages of the author keep their structure. `emptyEntry` tells what the list contained where there is no property now, `{}` by default.
 
+Write the names of components without quotes and namespace, such as `food`, no matter how datapacks write them.
+
 Other cases that `paths` describes:
 
 | Property | Meaning |
 | --- | --- |
 | `parts` | The object was split, and these are all its parts. Commands that remove, test or write it do so with every part |
+| `isKey` | The value became the last key of each of the `candidates`, as the `id` of enchantments in a list did. Commands that write it rename the property |
 | `candidates` | The new path depends on something that commands do not tell, such as the item. Commands that read, remove or test the data try every path |
 | `isGone` | Nothing replaces the data. Only commands that read or write it are reported |
 | `difference` | What the author should know although there is a new path |

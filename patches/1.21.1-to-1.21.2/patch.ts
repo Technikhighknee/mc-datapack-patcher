@@ -104,6 +104,12 @@ export default definePatch({
         at: components(),
         updateComponents: convertFood,
         mentions: ['food'],
+        paths: {
+          food: {
+            path: '"minecraft:food"',
+            parts: ['food', 'consumable', 'use_remainder'].map((name) => `"minecraft:${name}"`),
+          },
+        },
       },
       armorChange,
       {
