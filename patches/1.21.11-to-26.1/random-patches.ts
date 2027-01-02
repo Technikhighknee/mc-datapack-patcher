@@ -2,6 +2,7 @@ import {
   applyChanges,
   asNumber,
   type Change,
+  cloneData,
   customOperation,
   type DataObject,
   type DataValue,
@@ -17,8 +18,10 @@ import {
   withoutDefaultNamespace,
 } from '#patch-api';
 import { type Patch, VANILLA_PATCHES } from './vanilla-patches.ts';
+import { BAMBOO_VEGETATION, VANILLA_PLACEMENTS } from './vanilla-placements.ts';
 
 const FEATURES = 'worldgen/configured_feature';
+const PLACED_FEATURES = 'worldgen/placed_feature';
 const BONE_MEAL_TAG =
   'data/minecraft/tags/worldgen/configured_feature/can_spawn_from_bone_meal.json';
 
@@ -42,6 +45,7 @@ export const migrateRandomPatches: Operation[] = [
   customOperation(
     'Replace the features `random_patch`, `flower` and `no_bonemeal_flower` with a placement',
     (context) => {
+      keepVanillaPlacements(context);
       const patches = separateOwnPatches(context);
       const ownFeatures = new Set(context.resources(FEATURES).map((file) => file.id));
       for (const [name, patch] of Object.entries(VANILLA_PATCHES)) {
@@ -54,6 +58,36 @@ export const migrateRandomPatches: Operation[] = [
   ),
 ];
 
+/**
+ * The placed features of the game no longer use the patches of a datapack, or they repeat them
+ * with their own numbers. So a datapack with a patch also needs the placed features that used it.
+ */
+function keepVanillaPlacements(context: PatchContext): void {
+  const own = new Set(context.resources(PLACED_FEATURES).map((file) => file.id));
+  for (const file of context.resources(FEATURES)) {
+    const users = Object.entries(VANILLA_PLACEMENTS).filter(
+      ([name, { feature }]) => feature === file.id && !own.has(withNamespace(name)),
+    );
+    if (users.length === 0) continue;
+    const overlay = file.path.slice(0, file.path.indexOf('data/'));
+    for (const [name, placed] of users) {
+      context.writeJson(
+        `${overlay}data/minecraft/${PLACED_FEATURES}/${name}.json`,
+        cloneData(placed),
+      );
+    }
+    const bamboo = `data/minecraft/${FEATURES}/bamboo_vegetation.json`;
+    if (file.id === 'minecraft:patch_grass_jungle' && !context.exists(overlay + bamboo)) {
+      context.writeJson(overlay + bamboo, cloneData(BAMBOO_VEGETATION));
+    }
+    context
+      .reportAt(file.path)
+      .info(
+        `The game no longer repeats the plants of \`${file.id}\` like this datapack. The datapack now also contains the placed features that used it, so that they still do: ${users.map(([name]) => `\`${name}\``).join(', ')}.`,
+      );
+  }
+}
+
 /** Separates patches that the game, or bone meal, expects to place a single plant. */
 function separateOwnPatches(context: PatchContext): SeparatedPatches {
   const patches: SeparatedPatches = new Map();
@@ -62,11 +96,6 @@ function separateOwnPatches(context: PatchContext): SeparatedPatches {
     if (!isObject(feature)) continue;
     const report = context.reportAt(file.path);
     const replacement = VANILLA_PATCHES[withoutDefaultNamespace(file.id)]?.feature;
-    if (replacement !== undefined && replacement !== file.id) {
-      report.unsupported(
-        `The game no longer uses the configured feature \`${file.id}\`. It uses \`${replacement}\`, which places a single plant, and repeats it in placed features. Move your changes there.`,
-      );
-    }
     const isFlower = isSameId(feature.type, 'flower');
     const isPatch = isFlower || isSameId(feature.type, 'random_patch');
     if (!isPatch || (!isFlower && replacement !== file.id)) continue;
@@ -78,11 +107,6 @@ function separateOwnPatches(context: PatchContext): SeparatedPatches {
         'The feature types `flower` and `random_patch` were removed. Make this configured feature place a single plant, and add the modifiers `count` and `random_offset` to the placed features that use it.',
       );
       continue;
-    }
-    if (replacement === file.id) {
-      report.warning(
-        `The number and the distance of the plants of \`${file.id}\` are now set by the vanilla placed features that use it. Change these placed features if your values differ from the vanilla values.`,
-      );
     }
     patches.set(file.id, patch);
     context.writeJson(file.path, placed.feature);

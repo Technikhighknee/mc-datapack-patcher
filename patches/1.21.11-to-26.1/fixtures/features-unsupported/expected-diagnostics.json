@@ -1,7 +1,0 @@
-[
-  {
-    "severity": "unsupported",
-    "file": "data/minecraft/worldgen/configured_feature/patch_grass.json",
-    "message": "It uses `minecraft:grass`"
-  }
-]

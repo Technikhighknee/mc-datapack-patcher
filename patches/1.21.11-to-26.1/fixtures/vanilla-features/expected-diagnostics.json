@@ -1,0 +1,17 @@
+[
+  {
+    "severity": "info",
+    "file": "data/minecraft/worldgen/configured_feature/flower_plain.json",
+    "message": "The game no longer repeats the plants of `minecraft:flower_plain` like this datapack. The datapack now also contains the placed features that used it, so that they still do: `flower_plain`, `flower_plains`."
+  },
+  {
+    "severity": "info",
+    "file": "data/minecraft/worldgen/configured_feature/patch_grass.json",
+    "message": "The game no longer repeats the plants of `minecraft:patch_grass` like this datapack. The datapack now also contains the placed features that used it, so that they still do: `patch_grass_badlands`, `patch_grass_forest`, `patch_grass_normal`, `patch_grass_plain`, `patch_grass_savanna`."
+  },
+  {
+    "severity": "info",
+    "file": "data/minecraft/worldgen/configured_feature/patch_grass_jungle.json",
+    "message": "The game no longer repeats the plants of `minecraft:patch_grass_jungle` like this datapack. The datapack now also contains the placed features that used it, so that they still do: `patch_grass_jungle`."
+  }
+]
