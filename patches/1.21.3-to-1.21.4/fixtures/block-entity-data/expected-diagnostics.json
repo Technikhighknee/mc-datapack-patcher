@@ -1,0 +1,24 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/block_entity_data/loot_table/chest.json",
+    "message": "This file needs a mod or another datapack, so it could not be verified: `pools[0].entries[0].functions[0].components.minecraft:block_entity_data.LootTable`: the loot table `example:loot` does not exist."
+  },
+  {
+    "severity": "repaired",
+    "file": "data/block_entity_data/function/main.mcfunction",
+    "line": 1,
+    "message": "The data of this item was for `minecraft:barrel`, but the item places `minecraft:shulker_box`. The game ignores such data now, so its `id` was corrected."
+  },
+  {
+    "severity": "repaired",
+    "file": "data/block_entity_data/function/main.mcfunction",
+    "line": 4,
+    "message": "The data of this item was for `minecraft:barrel`, but the item places `minecraft:chest`. The game ignores such data now, so its `id` was corrected."
+  },
+  {
+    "severity": "repaired",
+    "file": "data/block_entity_data/loot_table/chest.json",
+    "message": "The data of this item was for `minecraft:trapped_chest`, but the item places `minecraft:chest`. The game ignores such data now, so its `id` was corrected."
+  }
+]

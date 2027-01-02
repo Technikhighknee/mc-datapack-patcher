@@ -33,6 +33,7 @@ export {
   moveLocationToPlayer,
   splitCriteria,
 } from './advancements.ts';
+export { blockEntityOf } from './block-entities.ts';
 export {
   applyChanges,
   argument,

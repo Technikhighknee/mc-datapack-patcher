@@ -1,0 +1,7 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/stepping_on/advancement/example.json",
+    "message": "`stepping_on` only accepts entities on the ground now. If this condition is also about entities that fly, swim or fall, test their `location` as well."
+  }
+]

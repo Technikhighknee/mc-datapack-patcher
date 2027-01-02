@@ -1,5 +1,11 @@
 [
   {
+    "severity": "unsupported",
+    "file": "data/unsupported/function/main.mcfunction",
+    "line": 7,
+    "message": "Entities can no longer ride `lightning_bolt` with `/ride`. Let them ride an invisible entity such as an `item_display` at the same position instead."
+  },
+  {
     "severity": "info",
     "file": "data/unsupported/recipe/shulker.json",
     "message": "This recipe of the type `minecraft:crafting_special_shulkerboxcoloring` was removed, because the game itself has ordinary recipes with the same result since 1.21.2."

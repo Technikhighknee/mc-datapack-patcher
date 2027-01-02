@@ -3,6 +3,8 @@ import {
   customOperation,
   type DataValue,
   definePatch,
+  isObject,
+  isSameId,
   reference,
   type,
   updateJson,
@@ -43,10 +45,8 @@ export default definePatch({
     'Tools without damage and items without a repair cost no longer store these values, so `if data` finds them only after a change.',
     'Paths with the inventory slots of donkeys, mules and llamas are not renumbered. The first chest slot was 2 and is now 0. Checks with `nbt=` are renumbered if the command tells the type of the entity, and reported otherwise.',
     'The loot function `copy_nbt` could write any item data, but its replacement only writes custom data. Commands copy the rest if they use the item modifier, or a loot table with a single item. Otherwise, it is left out and reported.',
-    'Llama spit now has the damage type `spit` instead of `mob_projectile`. Predicates and tags for damage types are not changed.',
     'Checks that test whether an item has at least a certain enchantment, regardless of the level, cannot be expressed with `nbt=` and are reported.',
     'Several `set_nbt` functions in a row used to merge nested data. Components such as `written_book_content` are now replaced as a whole by the last function.',
-    'Predicates for the durability of tools now also match unbreakable tools. This is not reported.',
     'Structure files are not changed because the game upgrades them when it loads them.',
   ],
   operations: [
@@ -100,6 +100,11 @@ export default definePatch({
     ),
     convertCommands,
     updateJson({
+      title: 'Damage type tags with `mob_projectile` also contain the new type `spit`',
+      in: 'tags/damage_type',
+      update: addSpit,
+    }),
+    updateJson({
       title: 'Convert recipe results to item stacks',
       in: 'recipes',
       update: convertRecipe,
@@ -116,3 +121,11 @@ export default definePatch({
     }),
   ],
 });
+
+/** The spit of llamas used to cause the damage `mob_projectile`. */
+function addSpit(tag: DataValue): void {
+  if (!isObject(tag) || !Array.isArray(tag.values)) return;
+  const ids = tag.values.map((entry) => (isObject(entry) ? entry.id : entry));
+  const contains = (id: string) => ids.some((entry) => isSameId(entry, id));
+  if (contains('mob_projectile') && !contains('spit')) tag.values.push('minecraft:spit');
+}

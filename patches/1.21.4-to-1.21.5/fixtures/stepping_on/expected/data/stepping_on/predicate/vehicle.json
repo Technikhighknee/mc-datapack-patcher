@@ -1,0 +1,33 @@
+{
+  "condition": "minecraft:any_of",
+  "terms": [
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "vehicle": {
+          "stepping_on": {
+            "dimension": "minecraft:overworld"
+          },
+          "flags": {
+            "is_on_ground": true
+          }
+        }
+      }
+    },
+    {
+      "condition": "minecraft:entity_properties",
+      "entity": "this",
+      "predicate": {
+        "vehicle": {
+          "location": {
+            "dimension": "minecraft:overworld"
+          },
+          "flags": {
+            "is_on_ground": false
+          }
+        }
+      }
+    }
+  ]
+}

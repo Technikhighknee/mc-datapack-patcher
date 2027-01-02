@@ -1,0 +1,70 @@
+{
+  "criteria": {
+    "anywhere": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": {}
+      }
+    },
+    "landing": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:any_of",
+            "terms": [
+              {
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "stepping_on": {
+                    "block": {
+                      "blocks": [
+                        "minecraft:water",
+                        "minecraft:hay_block"
+                      ]
+                    }
+                  },
+                  "flags": {
+                    "is_on_ground": true
+                  }
+                }
+              },
+              {
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "location": {
+                    "block": {
+                      "blocks": [
+                        "minecraft:water",
+                        "minecraft:hay_block"
+                      ]
+                    }
+                  },
+                  "flags": {
+                    "is_on_ground": false
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "hurt": {
+      "trigger": "minecraft:entity_hurt_player",
+      "conditions": {
+        "damage": {
+          "source_entity": {
+            "stepping_on": {
+              "fluid": {
+                "fluids": "minecraft:lava"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

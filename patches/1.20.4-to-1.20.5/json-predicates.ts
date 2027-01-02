@@ -89,7 +89,12 @@ function convertItemPredicate(predicate: DataObject, { report }: Usage): void {
   if (count !== undefined) converted.count = count;
 
   const predicates: DataObject = {};
-  if (durability !== undefined) predicates['minecraft:damage'] = { durability };
+  if (durability !== undefined) {
+    predicates['minecraft:damage'] = { durability };
+    report.info(
+      'Conditions for the `durability` of an item also match unbreakable tools now. They did not before.',
+    );
+  }
   const old = { enchantments, stored_enchantments, potion };
   for (const [property, name] of SUB_PREDICATES) {
     const value = old[property as keyof typeof old];

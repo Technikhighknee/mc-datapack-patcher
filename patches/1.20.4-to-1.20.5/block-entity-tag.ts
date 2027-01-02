@@ -1,12 +1,13 @@
 import {
   asNumber,
+  blockEntityOf,
   type DataObject,
   type DataValue,
   isObject,
   type Usage,
   withoutDefaultNamespace,
 } from '#patch-api';
-import { blockEntityOf, DYE_COLORS } from './identifiers.ts';
+import { DYE_COLORS } from './identifiers.ts';
 import { toInteger } from './snbt.ts';
 
 /** Block entities whose item form stores its content in the `container` component. */

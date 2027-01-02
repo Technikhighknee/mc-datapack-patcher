@@ -7,11 +7,13 @@ import {
   isObject,
   isSameId,
   type PatchContext,
+  parseSelector,
   reference,
   type,
   updateCommands,
   updateJson,
   updateObjects,
+  withoutDefaultNamespace,
 } from '#patch-api';
 import { ATTRIBUTE_IDS } from './attribute-ids.ts';
 import { BOAT_CHANGES } from './boats.ts';
@@ -46,9 +48,21 @@ export default definePatch({
     'Containers can only be locked with the exact text component of the key. Keys whose name has a color or another format no longer open them.',
     'Features that were placed with `carving_mask` appear in random blocks of caves instead of all of them.',
     'Overrides of the vanilla sheep loot tables are not adapted to the new dispatch through `entities/sheep`.',
-    'Leash knots, fishing bobbers and lightning bolts can no longer be ridden with `/ride`. These commands are not detected.',
   ],
   operations: [
+    updateCommands({
+      title: 'Report vehicles that nobody can ride anymore',
+      commands: 'ride',
+      update: ({ args }, { report }) => {
+        const vehicle = args[1] === 'mount' ? parseSelector(args[2] ?? '') : undefined;
+        const type = vehicle?.options.find(({ name, isNegated }) => name === 'type' && !isNegated);
+        const id = withoutDefaultNamespace(type?.value.trim() ?? '');
+        if (!/^(?:leash_knot|fishing_bobber|lightning_bolt)$/.test(id)) return;
+        report.unsupported(
+          `Entities can no longer ride \`${id}\` with \`/ride\`. Let them ride an invisible entity such as an \`item_display\` at the same position instead.`,
+        );
+      },
+    }),
     updateJson({ title: 'Simplify recipe ingredients', in: 'recipe', update: convertRecipe }),
     customOperation(
       'Remove special recipes that the game replaced with ordinary ones',

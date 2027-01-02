@@ -1,11 +1,15 @@
 import {
   applyChanges,
+  blockEntityOf,
+  component,
   components,
   definePatch,
   isObject,
+  isSameId,
   reference,
   reportRemovedFeatureFlag,
   type,
+  withoutDefaultNamespace,
 } from '#patch-api';
 import { convertComparedName } from './names.ts';
 
@@ -29,7 +33,6 @@ export default definePatch({
   limitations: [
     'The `trail` particle used to have a random duration of 10 to 49 ticks. It now always takes 30 ticks.',
     'Resource packs are not migrated. Items with custom model data need the new item model definitions in the accompanying resource pack.',
-    'Block entity data on items is now ignored if its `id` does not match the block. This is not checked.',
   ],
   operations: [
     applyChanges([
@@ -54,6 +57,24 @@ export default definePatch({
           lootFunction.floats = { values: [value], mode: 'replace_all' };
         },
         mentions: ['set_custom_model_data'],
+      },
+      {
+        title: 'Block entity data of items names the block entity that the item places',
+        at: component('block_entity_data'),
+        update: (data, { parents, report }) => {
+          // Loot functions do not contain their item, which the entry of the table names.
+          const holder = parents.findLast(({ types, value }) =>
+            types.includes('SetComponents') ? false : isSameId(value.type, 'item') || value.id,
+          )?.value;
+          const item = isSameId(holder?.type, 'item') ? holder?.name : holder?.id;
+          const placed =
+            typeof item === 'string' ? blockEntityOf(withoutDefaultNamespace(item)) : undefined;
+          if (!placed || typeof data.id !== 'string' || isSameId(data.id, placed)) return;
+          report.repaired(
+            `The data of this item was for \`${data.id}\`, but the item places \`${placed}\`. The game ignores such data now, so its \`id\` was corrected.`,
+          );
+          data.id = placed;
+        },
       },
       {
         title: 'The component `equippable` has an `asset_id` instead of a `model`',

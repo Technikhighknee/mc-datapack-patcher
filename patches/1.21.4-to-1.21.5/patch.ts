@@ -36,10 +36,8 @@ export default definePatch({
     'Commands that place a container without data now clear it with `{}`, which also resets its name and lock if the same block already exists.',
     'Entities that are summoned without equipment now drop equipment that they get later with a chance of 8.5 %, which was 0 % before.',
     'Zombie villagers that are summoned without `VillagerData` no longer have a random profession.',
-    'The entity predicate `stepping_on` now requires that the entity is on the ground. This is not reported.',
     'Fields that `/data remove` could not remove before, such as `CustomName`, `LootTable` or `Owner`, are now removed.',
     'Text components in `/bossbar`, `/scoreboard` and `/team` now resolve selectors, scores and data immediately.',
-    'Block states in entity data that are an empty object are now invalid and not detected.',
     'Resource packs are not migrated. Textures of advancement backgrounds and wolf variants keep their location.',
   ],
   operations: [

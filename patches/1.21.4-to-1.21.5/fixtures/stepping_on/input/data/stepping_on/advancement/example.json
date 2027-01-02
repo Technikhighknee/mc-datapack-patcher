@@ -1,0 +1,13 @@
+{
+  "criteria": {
+    "anywhere": { "trigger": "minecraft:location", "conditions": { "player": { "stepping_on": {} } } },
+    "landing": {
+      "trigger": "minecraft:location",
+      "conditions": { "player": { "stepping_on": { "block": { "blocks": ["minecraft:water", "minecraft:hay_block"] } } } }
+    },
+    "hurt": {
+      "trigger": "minecraft:entity_hurt_player",
+      "conditions": { "damage": { "source_entity": { "stepping_on": { "fluid": { "fluids": "minecraft:lava" } } } } }
+    }
+  }
+}

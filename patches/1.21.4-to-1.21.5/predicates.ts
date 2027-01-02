@@ -8,6 +8,7 @@ import {
   type,
   withoutDefaultNamespace,
 } from '#patch-api';
+import { convertSteppingOn, separateSteppingOn } from './stepping-on.ts';
 
 /** Entity sub-predicates that were replaced by a component, with the component of the variant. */
 const VARIANT_COMPONENTS: Record<string, string> = {
@@ -47,22 +48,37 @@ export const PREDICATE_CHANGES: Change[] = [
     mentions: ['type_specific'],
   },
   {
-    title: 'Conditions for one of several variants have one term per variant',
+    title: 'The predicate `stepping_on` also described entities that are not on the ground',
+    at: type('OldEntityPredicate'),
+    update: (predicate, { parents, report }) => {
+      const hasConditions = parents.some(({ types }) =>
+        types.some((name) => /^(?:EntityProperties|AdvancementEntityPredicate)$/.test(name)),
+      );
+      const isConverted = convertSteppingOn(predicate);
+      if (isConverted || (hasConditions && separateSteppingOn(predicate))) return;
+      report.warning(
+        '`stepping_on` only accepts entities on the ground now. If this condition is also about entities that fly, swim or fall, test their `location` as well.',
+      );
+    },
+    mentions: ['stepping_on'],
+  },
+  {
+    title: 'Conditions that need several predicates now have one term for each',
     at: type('EntityProperties'),
     update: (condition) => {
       if (!isObject(condition.predicate)) return;
-      const alternatives = separateVariants(condition.predicate);
+      const alternatives = separateAlternatives(condition.predicate);
       if (!alternatives) return;
       const terms = alternatives.map((predicate) => ({ ...condition, predicate }));
       replaceProperties(condition, Object.entries({ condition: 'minecraft:any_of', terms }));
     },
-    mentions: ['type_specific'],
+    mentions: ['type_specific', 'stepping_on'],
   },
   {
-    title: 'Criteria for one of several variants have one term per variant',
+    title: 'Criteria that need several predicates now have one term for each',
     at: type('AdvancementEntityPredicate'),
     replace: (predicate) => {
-      const alternatives = isObject(predicate) ? separateVariants(predicate) : undefined;
+      const alternatives = isObject(predicate) ? separateAlternatives(predicate) : undefined;
       if (!alternatives) return predicate;
       const terms = alternatives.map((alternative) => ({
         condition: 'minecraft:entity_properties',
@@ -71,7 +87,7 @@ export const PREDICATE_CHANGES: Change[] = [
       }));
       return [{ condition: 'minecraft:any_of', terms }];
     },
-    mentions: ['type_specific'],
+    mentions: ['type_specific', 'stepping_on'],
   },
   {
     title: 'The slot `horse.saddle` is called `saddle` in predicates',
@@ -112,8 +128,8 @@ function readVariants(specific: DataObject) {
   };
 }
 
-/** One predicate per variant if the predicate or one inside it accepts several variants. */
-function separateVariants(predicate: DataObject): DataObject[] | undefined {
+/** Several predicates if the predicate or one inside it accepts what a single one no longer can. */
+function separateAlternatives(predicate: DataObject): DataObject[] | undefined {
   const specific = predicate.type_specific;
   const own = isObject(specific) ? readVariants(specific)?.value : undefined;
   if (isObject(specific) && Array.isArray(own)) {
@@ -122,15 +138,17 @@ function separateVariants(predicate: DataObject): DataObject[] | undefined {
       const copied = copy.type_specific as DataObject;
       copied[readVariants(copied)!.property] = variant;
       convertVariant(copy, copied);
-      return separateVariants(copy) ?? [copy];
+      return separateAlternatives(copy) ?? [copy];
     });
   }
+  const places = separateSteppingOn(predicate);
+  if (places) return places.flatMap((place) => separateAlternatives(place) ?? [place]);
   for (const [key, child] of Object.entries(predicate)) {
-    const alternatives = isObject(child) ? separateVariants(child) : undefined;
+    const alternatives = isObject(child) ? separateAlternatives(child) : undefined;
     if (alternatives) {
       return alternatives.flatMap((alternative) => {
         const copy = { ...predicate, [key]: alternative };
-        return separateVariants(copy) ?? [copy];
+        return separateAlternatives(copy) ?? [copy];
       });
     }
   }
