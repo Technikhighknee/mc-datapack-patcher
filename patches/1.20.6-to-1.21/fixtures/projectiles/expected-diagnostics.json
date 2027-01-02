@@ -1,0 +1,38 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/projectiles/function/main.mcfunction",
+    "line": 2,
+    "message": "Projectiles only accelerate in the direction of `Motion` now, so a generated function turns this one to the direction of its former `power` and keeps its speed. If it moved in another direction, it turns at once and no longer gradually."
+  },
+  {
+    "severity": "warning",
+    "file": "data/projectiles/function/main.mcfunction",
+    "line": 7,
+    "message": "Projectiles only accelerate in the direction of `Motion` now, so a generated function turns this one to the direction of its former `power` and keeps its speed. If it moved in another direction, it turns at once and no longer gradually."
+  },
+  {
+    "severity": "warning",
+    "file": "data/projectiles/function/main.mcfunction",
+    "line": 10,
+    "message": "Projectiles only accelerate in the direction of `Motion` now, so a generated function turns this one to the direction of its former `power` and keeps its speed. If it moved in another direction, it turns at once and no longer gradually."
+  },
+  {
+    "severity": "warning",
+    "file": "data/projectiles/function/main.mcfunction",
+    "line": 15,
+    "message": "Projectiles only accelerate in the direction of `Motion` now, so a generated function turns this one to the direction of its former `power` and keeps its speed. If it moved in another direction, it turns at once and no longer gradually."
+  },
+  {
+    "severity": "warning",
+    "file": "data/projectiles/function/main.mcfunction",
+    "line": 16,
+    "message": "Projectiles only accelerate in the direction of `Motion` now, so a generated function turns this one to the direction of its former `power` and keeps its speed. If it moved in another direction, it turns at once and no longer gradually."
+  },
+  {
+    "severity": "warning",
+    "file": "data/projectiles/function/main.mcfunction",
+    "line": 17,
+    "message": "Projectiles only accelerate in the direction of `Motion` now, so a generated function turns this one to the direction of its former `power` and keeps its speed. If it moved in another direction, it turns at once and no longer gradually."
+  }
+]

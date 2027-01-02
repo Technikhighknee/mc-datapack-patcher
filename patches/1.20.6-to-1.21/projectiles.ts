@@ -40,8 +40,9 @@ function convertPower(projectile: DataObject, { report, isPattern, isPartial }: 
   const length = power && Math.hypot(...power);
   const motion = projectile.Motion === undefined ? [0, 0, 0] : toVector(projectile.Motion);
   const isMoving = motion === undefined || motion.some((part) => part !== 0);
-  // Existing projectiles already have a motion, which these commands do not tell.
-  if (length === undefined || isPattern || (isPartial && length > 0)) {
+  // Existing projectiles already have a motion, which the command may not tell.
+  const isUnknown = isPartial && projectile.Motion === undefined;
+  if (length === undefined || isPattern || (isUnknown && length > 0)) {
     report.unsupported(POWER_ADVICE);
     return;
   }

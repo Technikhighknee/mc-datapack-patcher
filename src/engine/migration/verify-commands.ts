@@ -156,7 +156,6 @@ export function disableCommandsThatBecameInvalid(
     );
     return isDisabled ? `# ${line.trimStart()}` : undefined;
   });
-  isolated.removeMovedLines(workspace);
 }
 
 interface VerifiedCommand {

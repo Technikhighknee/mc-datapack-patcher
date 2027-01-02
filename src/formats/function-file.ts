@@ -7,7 +7,7 @@ export interface FunctionCommand {
 
 /**
  * Rewrites the commands of a function file. Comments, blank lines and untouched commands keep
- * their exact text.
+ * their exact text. If nothing is left of a command, its line disappears.
  *
  * @param joinsLines Whether `\` at the end of a line continues the command in the next line.
  */
@@ -29,6 +29,7 @@ export function mapFunctionCommands(
     const original = parts.slice(start, index + 1).join('');
     const isCommand = text.trim() !== '' && !text.trimStart().startsWith('#');
     const result = isCommand ? transform({ text, line: start / 2 + 1 }) : text;
+    if (isCommand && result === '') continue;
     output += (result === text ? original : result) + (parts[index + 1] ?? '');
   }
   return output;

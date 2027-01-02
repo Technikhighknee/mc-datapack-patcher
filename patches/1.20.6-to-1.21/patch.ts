@@ -1,5 +1,6 @@
 import {
   applyChanges,
+  customOperation,
   type DataValue,
   definePatch,
   isObject,
@@ -12,6 +13,7 @@ import {
 } from '#patch-api';
 import { ATTRIBUTE_CHANGES, convertAttributeCommand } from './attributes.ts';
 import { LOOT_CHANGES } from './loot.ts';
+import { convertPowerCommands } from './projectile-power.ts';
 import { PROJECTILE_CHANGES } from './projectiles.ts';
 
 export default definePatch({
@@ -32,7 +34,7 @@ export default definePatch({
   limitations: [
     'The new `campfire` damage type was split from `in_fire`. Damage type tags are adapted. Datapacks that detect campfire damage in another way are not.',
     'Attribute modifier UUIDs that contain function macros are used as identifiers as they are. Another notation of the same UUID no longer refers to the same modifier.',
-    'Projectiles now accelerate in the direction in which they move. Commands that change the `power` of existing projectiles are reported.',
+    'Projectiles now accelerate in the direction in which they move. Commands that change `power` turn them at once and no longer gradually. Commands that read `power` or only change one of its numbers are reported.',
   ],
   operations: [
     renameDirectories({
@@ -56,6 +58,10 @@ export default definePatch({
       commands: 'attribute',
       update: convertAttributeCommand,
     }),
+    customOperation(
+      'Give existing projectiles the length and the direction of their former `power`',
+      convertPowerCommands,
+    ),
     applyChanges([
       {
         title: 'The sounds of ominous trial spawners have new names',

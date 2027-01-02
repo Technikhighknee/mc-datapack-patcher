@@ -1,7 +1,7 @@
-import { applyChanges, definePatch, reference } from '#patch-api';
+import { applyChanges, customOperation, definePatch, reference } from '#patch-api';
 import { migrateBiomes } from './biomes.ts';
 import { migrateDimensionTypes } from './dimension-types.ts';
-import { ENTITY_ANGER } from './entity-anger.ts';
+import { convertAngerCommands, ENTITY_ANGER } from './entity-anger.ts';
 import { migrateGameRuleCommands, migrateGameRuleEnvironments } from './game-rules.ts';
 import { convertWorldBorderTimes, copySwordTag, ITEM_CHANGES } from './item-changes.ts';
 
@@ -45,6 +45,7 @@ export default definePatch({
     migrateDimensionTypes,
 
     copySwordTag,
+    customOperation('Calculate when the anger of existing mobs ends', convertAngerCommands),
     applyChanges([
       ...ITEM_CHANGES,
       ...ENTITY_ANGER,

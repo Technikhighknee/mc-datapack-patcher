@@ -1,6 +1,5 @@
 import { compareVersions } from '../../minecraft/versions.ts';
 import type { CommandLocation } from '../../patch-api/operations/commands.ts';
-import type { PatchContext } from '../../patch-api/patch-context.ts';
 import type { MissingEntry } from './command-verifier.ts';
 
 /** Commands that follow each other and only work if the same thing exists. */
@@ -8,9 +7,6 @@ interface Group {
   cause: string;
   lines: string[];
 }
-
-/** Marks a line that is part of another function now. No file contains this character. */
-const MOVED = '\0';
 
 /**
  * Keeps functions working that name something missing. Older versions only noticed it when such a
@@ -23,7 +19,6 @@ export class IsolatedCommands {
   private readonly groups = new Map<string, Group>();
   /** The group of the previous command of a file. */
   private current: { path: string; group: Group } | undefined;
-  private readonly changed = new Set<string>();
 
   constructor(version: string) {
     this.version = version;
@@ -51,27 +46,19 @@ export class IsolatedCommands {
     this.groups.set(`${file.path}#${line}`, group);
   }
 
-  /** Returns what to write instead of the line. */
+  /** Returns what to write instead of the line, or nothing if the command moved. */
   replace(line: string, body: string, missing: MissingEntry, location: CommandLocation): string {
     const { file } = location;
     const group = this.groups.get(`${file.path}#${location.line}`);
     const canMove = missing.reason !== 'missing' && !/\breturn\b|\$\(/.test(body);
-    if (canMove && !group) return MOVED;
+    if (canMove && !group) return '';
     if (!group || group.lines.length === 1) {
       return isolateCommand(line, body, missing, location, this.version);
     }
-    this.changed.add(file.path);
     location.report.repaired(
       `${describeReason(missing)} Since ${this.version}, the game does not load a function with such a command, so this command and the ${group.lines.length - 1} after it are in a function of their own now. As before, only they fail if something is not available. The log of the game then mentions the new function.`,
     );
     return `function ${location.createFunction(group.lines)}`;
-  }
-
-  removeMovedLines(context: PatchContext): void {
-    for (const path of this.changed) {
-      const text = context.readText(path);
-      context.writeText(path, text.replace(/\0(?:\r\n|\r|\n|$)/g, ''));
-    }
   }
 }
 

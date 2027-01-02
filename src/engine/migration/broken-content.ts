@@ -215,6 +215,10 @@ function disableInvalidFiles(
     const { registry, id } = found[0]!.file;
     const isOverride = registriesOf(step.to)?.has(registry, id) === true;
     workspace.move(path, `${path}.disabled`);
+    // The file of an overlay hid these. They must not become active now.
+    for (const hidden of workspace.resources(registry)) {
+      if (hidden.id === id) workspace.move(hidden.path, `${hidden.path}.disabled`);
+    }
     // Either the file of the game or an empty loot table can take its place.
     const isReplaced = isOverride && (!wasIgnored || registry === 'loot_table');
     if (!isReplaced) disabled.set(referenceTo({ registry, id }), path);

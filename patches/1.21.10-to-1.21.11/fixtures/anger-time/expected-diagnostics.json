@@ -1,18 +1,6 @@
 [
   {
     "severity": "unsupported",
-    "file": "data/anger/function/main.mcfunction",
-    "line": 1,
-    "message": "Use `anger_end_time`"
-  },
-  {
-    "severity": "unsupported",
-    "file": "data/anger/function/main.mcfunction",
-    "line": 2,
-    "message": "Use `anger_end_time`"
-  },
-  {
-    "severity": "unsupported",
     "file": "data/anger/predicate/angry.json",
     "message": "Use `anger_end_time`"
   }

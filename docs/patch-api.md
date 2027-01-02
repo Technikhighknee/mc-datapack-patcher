@@ -148,6 +148,7 @@ Use these operations for everything that is not a change of data or identifiers.
 | A command changed its syntax | `updateCommands` |
 | Entity or block data in commands changed | `updateCommandData` |
 | An item component changed | `updateItemComponent` |
+| A property of entities now has to be calculated | `redirectEntityWrites` |
 | Identifiers of a registry were renamed | `renameIdentifiers` |
 | A vanilla tag was removed | Nothing. If the datapack still uses it after the patch, it gets a file that defines it with its last entries |
 | A feature flag was removed | `reportRemovedFeatureFlag` |
@@ -299,6 +300,19 @@ Use a custom operation for transformations across several files. To find command
 customOperation('Create a tag for all example items', (context) => {
   const items = context.resources('recipe').map((file) => file.id);
   context.writeJson('data/example/tags/item/crafted.json', { values: items });
+});
+```
+
+Sometimes the new value of a property depends on something that only the running game knows. In this case, `redirectEntityWrites` makes all commands that change the property of existing entities write to a storage, and then calls a function that calculates the new data for `@s`:
+
+```ts
+customOperation('Calculate when the anger of existing mobs ends', (context) => {
+  const isUsed = redirectEntityWrites(context, {
+    property: 'AngerTime',
+    storage: 'datapack_patcher:anger',
+    handler: 'datapack_patcher:anger/start',
+  });
+  if (isUsed) context.writeText('data/datapack_patcher/function/anger/start.mcfunction', START);
 });
 ```
 
