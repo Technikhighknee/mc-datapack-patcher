@@ -40,7 +40,7 @@ export function loadFixtures(patch: Pick<Patch, 'id' | 'packFormat'>): Fixture[]
 }
 
 /** Fixtures may omit `pack.mcmeta` unless it matters for what they demonstrate. */
-function withMetadata(
+export function withMetadata(
   files: Map<string, Uint8Array>,
   format: Patch['packFormat']['from'],
 ): Map<string, Uint8Array> {

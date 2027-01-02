@@ -10,3 +10,4 @@ setblock ~ ~ ~ chest destroy
 setblock ~ ~ ~ chest keep
 setblock ~ ~ ~ oak_sign
 setblock ~ ~ ~ chest{Items:[]}
+data modify storage syntax:a large set value {float:-3.4028235E38f,double:1.7976931348623157E308d,normal:3.4028235E38f}

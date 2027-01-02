@@ -1,0 +1,7 @@
+{
+  "description": "Predicate files that test enchantments of any level and undamaged items",
+  "from": "1.20.4",
+  "via": [
+    "1.20.5"
+  ]
+}

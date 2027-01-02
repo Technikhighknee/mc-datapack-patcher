@@ -5,6 +5,7 @@ const NUMBER_LIKE = /(?<=[:,[]\s*)[0-9.+-][A-Za-z0-9_.+-]*(?=\s*[,}\]])/g;
 const INTEGER = /^([+-]?(?:0|[1-9]\d*))([bsl]?)$/i;
 const DECIMAL = /^[+-]?(?:\d+\.\d*|\.\d+)(?:e[+-]?\d+)?[fd]?$|^[+-]?\d+(?:e[+-]?\d+)?[fd]$/i;
 const INTEGER_BITS: Record<string, bigint> = { b: 8n, s: 16n, '': 32n, l: 64n };
+const LARGEST_FLOAT = 3.4028235e38;
 const QUOTED = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/;
 
 /**
@@ -39,7 +40,16 @@ function quoteInSelector(selector: string): string {
 }
 
 function quoteUnlessNumber(text: string): string {
+  if (DECIMAL.test(text)) return limitDecimal(text);
   return !/^[0-9.+-][A-Za-z0-9_.+-]*$/.test(text) || isNumber(text) ? text : `"${text}"`;
+}
+
+/** Numbers that are too large became infinite. Now the game rejects them, so use the largest one. */
+function limitDecimal(text: string): string {
+  const isFloat = /f$/i.test(text);
+  const largest = isFloat ? LARGEST_FLOAT : Number.MAX_VALUE;
+  if (Math.abs(Number.parseFloat(text)) <= largest) return text;
+  return `${text.startsWith('-') ? '-' : ''}${isFloat ? '3.4028235E38f' : '1.7976931348623157E308d'}`;
 }
 
 /** Whether the old parser read the text as a number. Numbers out of range became strings. */

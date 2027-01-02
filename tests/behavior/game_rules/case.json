@@ -1,0 +1,7 @@
+{
+  "description": "Macros and results of game rules whose meaning was inverted",
+  "from": "1.21.10",
+  "via": [
+    "1.21.11"
+  ]
+}

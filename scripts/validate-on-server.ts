@@ -13,12 +13,12 @@
  * states that you accept https://aka.ms/MinecraftEULA.
  */
 import { appendFileSync } from 'node:fs';
-import { type AddressInfo, createServer } from 'node:net';
 import { type DatapackFiles, type MigrationReport, migrateDatapack } from '../src/engine/index.ts';
 import { loadChains } from './lib/chains.ts';
 import { loadFixtures } from './lib/fixtures.ts';
 import { loadPatches } from './lib/load-patches.ts';
 import { runServer } from './lib/minecraft-server.ts';
+import { requireEula } from './lib/require-eula.ts';
 import {
   isAccepted,
   type ServerOutcome,
@@ -28,12 +28,7 @@ import {
 
 const CONCURRENCY = 3;
 
-if (process.env.MINECRAFT_EULA !== 'true') {
-  console.error(
-    'Running Minecraft servers requires accepting https://aka.ms/MinecraftEULA. Set MINECRAFT_EULA=true to accept it.',
-  );
-  process.exit(1);
-}
+requireEula();
 
 const patches = await loadPatches();
 const selected = process.argv[2];
@@ -93,20 +88,9 @@ if (!selected) {
 const queue = [...datapacksByVersion].map(([version, datapacks]) => ({ version, datapacks }));
 const outcomes: ServerOutcome[] = [];
 
-function findFreePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address() as AddressInfo;
-      server.close(() => resolve(port));
-    });
-  });
-}
-
 async function work(): Promise<void> {
   for (let run = queue.shift(); run; run = queue.shift()) {
-    const result = await runServer({ ...run, port: await findFreePort() });
+    const result = await runServer(run);
     const outcome = { version: run.version, datapacks: [...run.datapacks.keys()], ...result };
     outcomes.push(outcome);
     console.log(

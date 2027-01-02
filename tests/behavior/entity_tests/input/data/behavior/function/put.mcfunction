@@ -1,0 +1,9 @@
+summon zombie 3 100 3 {HandItems:[{id:"bow",count:1},{}],NoAI:1b,NoGravity:1b,Tags:["e1"]}
+summon zombie 3 100 3 {HandItems:[{},{id:"bow",count:1}],Silent:1b,NoAI:1b,NoGravity:1b,Tags:["e2"]}
+summon zombie 3 100 3 {HandItems:[{id:"stick",count:1},{id:"bow",count:1}],NoAI:1b,NoGravity:1b,Tags:["e3"]}
+summon armor_stand 3 100 3 {ArmorItems:[{},{},{},{id:"gold_block",count:1,components:{"minecraft:custom_data":{g:3}}}],NoGravity:1b,Tags:["e4"]}
+summon armor_stand 3 100 3 {ArmorItems:[{},{id:"stone",count:1,components:{"minecraft:custom_data":{g:3}}},{},{id:"gold_block",count:1}],NoGravity:1b,Tags:["e5"]}
+summon pig 3 100 3 {NoAI:1b,NoGravity:1b,Tags:["e6"]}
+summon pig 3 100 3 {Saddle:1b,NoAI:1b,NoGravity:1b,Tags:["e7"]}
+summon strider 3 100 3 {NoAI:1b,NoGravity:1b,Tags:["e8"]}
+summon cow 3 100 3 {NoAI:1b,NoGravity:1b,Tags:["e9"]}

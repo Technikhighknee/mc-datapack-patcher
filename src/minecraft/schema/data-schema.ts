@@ -1,4 +1,5 @@
 import { type DataObject, type DataValue, isObject, Literal } from '../../formats/data.ts';
+import { parseSnbt } from '../../formats/snbt.ts';
 import type {
   NumberSize,
   SchemaData,
@@ -7,6 +8,15 @@ import type {
   SchemaType,
   StringContent,
 } from './schema-types.ts';
+
+function isSnbt(text: string): boolean {
+  try {
+    parseSnbt(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** What the schema knows about a value and everything inside it. */
 export interface TypedValue {
@@ -573,6 +583,15 @@ export class DataSchema {
         return accept(value, names, true);
       case 'string':
         if (typeof value === 'string') {
+          const isBroken =
+            inherited.holds?.format === 'snbt' && !value.includes('$(') && !isSnbt(value);
+          if (isBroken) {
+            return {
+              ...acceptAs(),
+              problems: [{ path: [], message: 'must be valid SNBT' }],
+              cost: WRONG_LITERAL,
+            };
+          }
           return { ...acceptAs(), isPlain: !inherited.holds && looksLikeContent(value) };
         }
         return this.isLenient && isScalar(value)

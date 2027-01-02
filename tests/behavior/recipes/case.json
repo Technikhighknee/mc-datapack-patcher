@@ -1,0 +1,7 @@
+{
+  "description": "A crafter uses recipes whose ingredients and results changed their format",
+  "from": "1.21.1",
+  "via": [
+    "1.21.2"
+  ]
+}

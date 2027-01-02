@@ -78,8 +78,20 @@ The version in which the game became strict is part of each repair and was measu
 | Complete datapacks across several versions | `tests/chains`, run by `tests/chains.test.ts` |
 | Engine, formats, patch API and scripts | `tests/` |
 | Loading in the official servers | `npm run patch:server-test` |
+| Behavior before and after a migration | `npm run behavior:test` |
+| Datapacks of other authors | `npm run corpus:test` |
 
 The server test loads all fixtures before and after their migration with the matching Minecraft versions. It fails if the game reports a problem, does not enable a datapack or does not know a function. Fixtures that document unsupported constructs are not loaded. The summary of each workflow run lists them with the reason, and any other case that is not migrated completely is a failure. This proves that the files are valid, not that the datapack behaves the same.
+
+The behavior test runs the datapacks in `tests/behavior` on both servers. Each one writes what it observes into the storage `behavior:result`, for example which items a loot table or a recipe returned, and the results have to be the same. To add a case, create a directory with a `case.json` and the original datapack in `input`. Every result should depend on something that a patch changes.
+
+The corpus test migrates real datapacks. `tests/corpus/datapacks.json` only contains links, licenses and checksums: the datapacks are downloaded from their authors, stay in `.cache` and must not be committed. A problem after the migration counts if the original does not have it and the report does not mention it.
+
+What these tests do not show:
+
+- Nobody plays on the servers. What only players cause, such as most advancements, interfaces, movement and the view of a resource pack, is not observed.
+- The corpus is a selection of openly licensed datapacks. That they load does not prove that they behave as before, and says little about other datapacks.
+- Flat worlds are used. Generated terrain is only checked for errors while the data is loaded.
 
 ## Automation
 
@@ -89,4 +101,5 @@ The server test loads all fixtures before and after their migration with the mat
 | `checks.yml` | The checks shared by pull requests and deployments |
 | `deploy.yml` | Builds and publishes the website from the default branch |
 | `minecraft-releases.yml` | Creates issues for missing transitions every day and closes resolved ones |
-| `server-validation.yml` | Runs the server test if the repository variable `MINECRAFT_EULA` is `true` |
+| `server-validation.yml` | Runs the server test and the behavior test if the repository variable `MINECRAFT_EULA` is `true` |
+| `real-datapacks.yml` | Runs the corpus test every month and on demand, under the same condition |

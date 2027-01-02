@@ -1,0 +1,7 @@
+{
+  "description": "Predicate files that test the dimension of an entity",
+  "from": "1.15.2",
+  "via": [
+    "1.16"
+  ]
+}

@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { type AddressInfo, createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { type DatapackFiles, writeArchive } from '../../src/engine/index.ts';
 import { downloadServer } from './official-versions.ts';
@@ -9,7 +10,6 @@ export interface ServerRun {
   version: string;
   /** Datapacks by name. */
   datapacks: Map<string, DatapackFiles>;
-  port: number;
 }
 
 export interface ServerResult {
@@ -27,8 +27,72 @@ const STACK_TRACE = /^\s*(?:at |\.\.\. \d+ (?:more|common frames))/;
 const MAX_DETAILS = 40;
 
 /** Starts an official server with the datapacks in a new world and collects what it complains about. */
-export async function runServer({ version, datapacks, port }: ServerRun): Promise<ServerResult> {
+export async function runServer({ version, datapacks }: ServerRun): Promise<ServerResult> {
+  const { jar, directory } = await prepareServer(version, datapacks);
+  const functions = listFunctions(datapacks);
+  const commands = ['datapack list enabled', ...functions.map((id) => probeFunction(version, id))];
+  let { log, hasStarted, failure } = await startServer(jar, directory, commands);
+  // Some versions ignore the dimensions of datapacks while they create a new world.
+  if (hasStarted && hasDimensions(datapacks)) {
+    ({ log, hasStarted, failure } = await startServer(jar, directory, commands));
+  }
+  finishRun(directory, log);
+  return {
+    hasStarted,
+    problems: [
+      ...(failure ? [failure] : []),
+      ...findProblems(log),
+      ...findMissingPacks(log, datapacks),
+      ...(hasStarted ? findMissingFunctions(log, functions) : []),
+    ],
+  };
+}
+
+/**
+ * Lets a datapack run for some seconds and returns what it then wrote into a command storage, or
+ * undefined if there is nothing.
+ */
+export async function observeStorage(
+  { version, datapacks }: ServerRun,
+  storage: string,
+  seconds: number,
+): Promise<{ content: string | undefined; problems: string[] }> {
+  const { jar, directory } = await prepareServer(version, datapacks);
+  const { log, failure } = await startServer(
+    jar,
+    directory,
+    ['datapack list enabled', `data get storage ${storage}`],
+    seconds * 1000,
+  );
+  finishRun(directory, log);
+  return {
+    content: new RegExp(`Storage ${storage} has the following contents: (.*)`).exec(log)?.[1],
+    problems: [
+      ...(failure ? [failure] : []),
+      ...findProblems(log),
+      ...findMissingPacks(log, datapacks),
+    ],
+  };
+}
+
+function findFreePort(): Promise<number> {
+  return new Promise((done, fail) => {
+    const server = createServer();
+    server.once('error', fail);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as AddressInfo;
+      server.close(() => done(port));
+    });
+  });
+}
+
+/** Creates the directory of a server with a new world that contains the datapacks. */
+async function prepareServer(
+  version: string,
+  datapacks: Map<string, DatapackFiles>,
+): Promise<{ jar: string; directory: string }> {
   const jar = resolve(await downloadServer(version));
+  const port = await findFreePort();
   const directory = join(CACHE_DIRECTORY, 'runs', `${version}-${port}`);
   rmSync(directory, { recursive: true, force: true });
   mkdirSync(join(directory, 'world', 'datapacks'), { recursive: true });
@@ -48,31 +112,22 @@ export async function runServer({ version, datapacks, port }: ServerRun): Promis
   for (const [name, files] of datapacks) {
     writeFileSync(join(directory, 'world', 'datapacks', `${name}.zip`), writeArchive(files));
   }
-
-  const functions = listFunctions(datapacks);
-  const commands = ['datapack list enabled', ...functions.map((id) => probeFunction(version, id))];
-  let { log, hasStarted, failure } = await startServer(jar, directory, commands);
-  // Some versions ignore the dimensions of datapacks while they create a new world.
-  if (hasStarted && hasDimensions(datapacks)) {
-    ({ log, hasStarted, failure } = await startServer(jar, directory, commands));
-  }
-  writeFileSync(join(directory, 'output.log'), log);
-  return {
-    hasStarted,
-    problems: [
-      ...(failure ? [failure] : []),
-      ...findProblems(log),
-      ...findMissingPacks(log, datapacks),
-      ...(hasStarted ? findMissingFunctions(log, functions) : []),
-    ],
-  };
+  return { jar, directory };
 }
 
-/** Starts the server, runs the commands as soon as the world is ready, and stops it. */
+/** Keeps the log. Everything else of a run takes about 100 MB. */
+function finishRun(directory: string, log: string): void {
+  rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(join(directory, 'output.log'), log);
+}
+
+/** Starts the server, runs the commands when the world is ready, and stops it. */
 async function startServer(
   jar: string,
   directory: string,
   commands: string[],
+  delay = 0,
 ): Promise<{ log: string; hasStarted: boolean; failure: string | undefined }> {
   const java = process.env.JAVA ?? 'java';
   const server = spawn(java, ['-Xmx1G', '-jar', jar, 'nogui'], { cwd: directory });
@@ -82,9 +137,11 @@ async function startServer(
     log += chunk;
     if (!hasStarted && /Done \([\d.,]+s\)!/.test(log)) {
       hasStarted = true;
-      server.stdin.write([...commands, 'stop', ''].join('\n'));
+      setTimeout(() => server.stdin.write([...commands, 'stop', ''].join('\n')), delay);
     }
   };
+  // The server can end before it gets the commands.
+  server.stdin.on('error', () => {});
   server.stdout.on('data', onOutput);
   server.stderr.on('data', onOutput);
   let isTooSlow = false;

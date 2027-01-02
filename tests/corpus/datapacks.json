@@ -1,0 +1,338 @@
+[
+  {
+    "name": "1-hit",
+    "version": "1.20.6",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/qGQhWhF0/versions/9Rqs2QLS/1%20Hit%201.0V.zip",
+    "sha512": "aa1f97c5ec4b28ae1a060dd59ef14cc03ed166ccfc8d5b296b8e5a42f7120c085e8ceeb840a78bff93c9e42ca4fee14b0b57e5c01310726eb07ce457ce323985"
+  },
+  {
+    "name": "better-trees",
+    "version": "1.18.2",
+    "license": "Apache-2.0",
+    "url": "https://cdn.modrinth.com/data/cfXIpi12/versions/UTpOTOBY/better-trees-1-5-1-cavesandcliffs.zip",
+    "sha512": "203193fb87eaeb525d3f7522f169731a6913495acc528eb61631250fb8134bd75f56143c7beb77f79f2c477a011553c827c761b5fa2249bc6efada4b15f70aa0"
+  },
+  {
+    "name": "bft",
+    "version": "1.19.2",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/XTJUiumo/versions/lm9s3j5D/BFT_dtpk-1.19-1.19.2.zip",
+    "sha512": "298f19c8737e9484f6c7c0ae5b0247bb36f5a38a484ee8d5e792a74c5e69854bb262f35695cb13ae0d9546737b5101af3704c5505faafaa5bd61b961df596890"
+  },
+  {
+    "name": "bigger-stack-size",
+    "version": "1.21",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/sypq9eA6/versions/82oja3am/BiggerStackSize-%5B1.21%5D-v.1.1.0.zip",
+    "sha512": "008cdfcd62f528fafd32d7d584d10c634a296743d97b7dbb6e69347d91b444b46fe901c15ea3cfbdec7c5fe73c8f719fd139ec32b00a78eb289beeaa66f96c93"
+  },
+  {
+    "name": "border-expands-per-achievement",
+    "version": "1.20.6",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/520TLUSb/versions/UNJrCoy0/Border%20Expands%20Per%20Achievement%201.20.5-1.20.6.zip",
+    "sha512": "b6b8cd3670cf85f7964486993c178a5551632b3a3fb53b47f081a29f3b0cabc8ac0764ff231c8208ad86521b140784e5d22d221fefb0fdc9ba2f9a4ccd9d4813"
+  },
+  {
+    "name": "call-your-happy-ghast",
+    "version": "1.21.8",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/UsjYt3wc/versions/4m6Pfkal/CallYourHappyGhast-%5B1.21.6%2B%5D-v1.0.0.zip",
+    "sha512": "3454e9491390462938dba5b40414dd4d077f08c91ea4e5844debd3f3f229e252707d0853e23798a1b15ec27025862effde03dcd423e571dfeca2f1ed9f356287"
+  },
+  {
+    "name": "call-your-horse",
+    "version": "1.21.1",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/QuDyXDNw/versions/6qbbED2A/CallYourHorse-%5B1.21%5D-v.1.0.0.zip",
+    "sha512": "42d4b6b0a1945f9e6ac10c1e6c798eae556a68385edc49509b10535f7e59ecc0c70b31a3f1e9a3b5d0d31dcf480cb0d16cf6f57533548466b2626f516fd82db2"
+  },
+  {
+    "name": "classic-enchanted-golden-apple-crafting",
+    "version": "1.16.5",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/Ti7URSCn/versions/MLJTGDkj/Classic%20Enchanted%20Golden%20Apple%20Crafting%201.14.1-1.16.5.zip",
+    "sha512": "8ea325327de57b721856cc4bb03f4e3d746db757687130758860b270cc6af4cd547b32cc4e04c96ec226dc142c7d51d29f7ed22db8a47f661dc8ff54212d2404"
+  },
+  {
+    "name": "classic-mechanics",
+    "version": "1.20.4",
+    "license": "CC0-1.0",
+    "url": "https://cdn.modrinth.com/data/WrwwFARZ/versions/2byuYR0C/Classic%20Mechanics%20v1.0.0.zip",
+    "sha512": "4c8bc91993bca57b8e1e5539b9b33e9b5c9e9d2eb32efe926634e9e5156b6f83b95281a3fb5048f3be8c1463523904186d9fc602cbb8fc6abc51d95b2f2995ad"
+  },
+  {
+    "name": "coffdoublejump",
+    "version": "1.20.1",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/hvSJRj1T/versions/y33Oy3Jp/CoffeeGDoubleJump-1.0.2.zip",
+    "sha512": "278dbb69ac265259e97ae058caff0bde7b14c6e0bd568f56eac956478504f636277c9cd1e30583073adefb858ebe5f81bce3546d9b39adf75c2705498d5d3887"
+  },
+  {
+    "name": "coffwallclimb",
+    "version": "1.15.2",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/ie1S9PJr/versions/xbw3Vd8e/CoffeeGWallClimbin-1.0.0.zip",
+    "sha512": "8468c7a24a62c15bddf0a473585aaf0a94f41ef79d0c3c0103ebdff7c52e8848a8d98bbdace1a5c939732fa59fad0b229784b39c4d22698fda226914300df726"
+  },
+  {
+    "name": "craft-sponge",
+    "version": "1.20.4",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/7s7cfCtT/versions/KMFvJqvu/craft-sponge-v1.1.1%2B1.16-1.20.4.zip",
+    "sha512": "668ab41061b5e5d633bebb03b398ea2c39b7f21c6282b38359c5c4cc4d0367e4c86387b66d0a8b07a7edb95c27935c9843417257f4b9e12f49c6aee391fd567e"
+  },
+  {
+    "name": "craftable-name-tag-by-sumbaii999",
+    "version": "1.14.4",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/HHQtkLjg/versions/ohMW7yIY/Craftable%20Nametag%20%281.13-1.14.4%29.zip",
+    "sha512": "7874db74ae676103f515ceac5bdb00b7c652c64d72494cde2d61230453881f48bc69a817cd59589fb8d1b620ab4f2aa23a8545d42ba02addbdd78b97126a17a0"
+  },
+  {
+    "name": "craftablegunpowder",
+    "version": "1.14.4",
+    "license": "CC-BY-4.0",
+    "url": "https://cdn.modrinth.com/data/A2rTbvVd/versions/Ph5gO9Mq/craftable_gunpowder-mc1.13-1.14.4.zip",
+    "sha512": "03cc0cf525e4f19bcf878cd36beff6808d733d4dfe6009c8570778fec2cdc6deff517658582113bf378087416dddf118edbc5be01a32c1946b0b69bbc28d88d8"
+  },
+  {
+    "name": "deeper_dark",
+    "version": "1.19.2",
+    "license": "Apache-2.0",
+    "url": "https://cdn.modrinth.com/data/nHr26oc2/versions/hwossr5e/deeper-dark-pre-1-wild.zip",
+    "sha512": "bef2d0759bc6b7ee2dba4ccfa087164a341cb218aa00a7383d14ea2a49e9f68b57f8383d40b1524ba9fa43e3212b02102fa44055c604d721cc98c0737dc13a87"
+  },
+  {
+    "name": "dragon-movement-fix",
+    "version": "1.21.4",
+    "license": "CC-BY-4.0",
+    "url": "https://cdn.modrinth.com/data/6E5wF2bY/versions/32c0gs38/Dragon-Movement-Fix-v1.1.3.zip",
+    "sha512": "388115c0166efdd92833733071048955fe07f0c8bb7b2552d77de2eb28209b4a503dc273ce0e6e7fb5beb2032775ea1629766c7f4c762a2cb1c398c5e4872260"
+  },
+  {
+    "name": "dynamic-light",
+    "version": "1.20",
+    "license": "CC0-1.0",
+    "url": "https://cdn.modrinth.com/data/DJ1ZClf3/versions/3mY9VXft/Dynamic%20light.zip",
+    "sha512": "fe364c61e4e22e89e30d1fa828d056ead3a6188ed868067c24ba5a1170e3c8613a8e9d108d5d786b1001f04381cc3bd0fc793fc117911061b90765df777705a7"
+  },
+  {
+    "name": "enchant-extraction",
+    "version": "1.17.1",
+    "license": "AGPL-3.0-only",
+    "url": "https://cdn.modrinth.com/data/ZCbedL9b/versions/HtnzbPYs/enchant_extraction_r%281.15-1.17%29.zip",
+    "sha512": "25c75f09bf1f5b52c3f4777f701bab8c359ec8fdfa49f2dd566b822b15112a334c1928bf3fc504a2455451a967f2c6b11f1abe185590f5c48e450be41e250463"
+  },
+  {
+    "name": "guess-the-block-minigame",
+    "version": "1.21.3",
+    "license": "Apache-2.0",
+    "url": "https://cdn.modrinth.com/data/vDSCb28m/versions/LwMuVPmi/Guess%20The%20Block.zip",
+    "sha512": "5c711960fb6a02d513184a3ffb085f5ea60b083e8b36d72da01808f21bb1197e108b0776a2c6de1eb17682a5185e9bb58e293bb8f5e33381db0a3a4f10813254"
+  },
+  {
+    "name": "hopo-better-mineshaft",
+    "version": "1.18.2",
+    "license": "LGPL-3.0-or-later",
+    "url": "https://cdn.modrinth.com/data/9IxCUYAP/versions/jlLpOyJ3/HopoBetterMineshaft-1.18.2-1.1.3c.zip",
+    "sha512": "2b30bfa0e5d468557673299e2ffb56b914e12a21c82811b0142ce0af5aa8dfc4c812aac0ab41e3671f5471eaa9afb6e81ac9ec12bc8f4850e08f4b78472f396a"
+  },
+  {
+    "name": "infinite-infinity",
+    "version": "1.21",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/rZ6z3rgW/versions/3fhBL7hW/Infinite%20Infinity%20v1.zip",
+    "sha512": "cabd08b113327dded53ff345e1c85e44825ffee9e7b6c493c2a42b2a76d1b55bc33c6b6ec078cc238ff7b3810f11bef7040cc353d7e2302c6fbd0f8e96db03c2"
+  },
+  {
+    "name": "infinite-totem",
+    "version": "1.17.1",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/T3niFhcB/versions/lfjrbVmX/totem_of_infinity_1.17-1.17.1.zip",
+    "sha512": "4c2aaa99af7322fd2a7185002c4e51299865f9a12bf61495a64acd4f31a67fbb9aae8a2053904ff188d5025bfa409278c8e1f110841746559066c98f6f2ea1a5"
+  },
+  {
+    "name": "instant-tnt",
+    "version": "1.21.3",
+    "license": "Apache-2.0",
+    "url": "https://cdn.modrinth.com/data/F0929bOd/versions/lpFbs2Xs/Instant%20Tnt.zip",
+    "sha512": "8d4d52b92996c960af6a331a6f7feb6e737c9320d87f714fc50b2c5de9de19bc78325e638b21d8637141f2cd9dc7b126f9896b2fc4c219fc016b18c7da47863a"
+  },
+  {
+    "name": "iwtb",
+    "version": "1.20",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/SfXIxvDu/versions/yDQ6GoHy/iwtb-1.1.zip",
+    "sha512": "2361061cfe3cfde302d7f524d452322e74353784a3afa17da7d31341121a31ea91717204e88a46508d96d656dbe0ceb567b81e0219a82fca8a5869ac9d90e064"
+  },
+  {
+    "name": "keep-some-inventory",
+    "version": "1.19.3",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/VHSdL301/versions/zGs1fgeR/KeepSomeInventory-v1.1.0.zip",
+    "sha512": "4f5fdd26ac57a136d93f327177dff5d8307b5185eab6aec80e398ae5e5ebe49b3d690e51f7e6eab7abb89ecc1bee9a82ffda56b77601ca32ad723fd5c488b266"
+  },
+  {
+    "name": "legacy-mechanics",
+    "version": "1.21.10",
+    "license": "CC-BY-SA-4.0",
+    "url": "https://cdn.modrinth.com/data/sToP3cPO/versions/N7ahwtVJ/Legacy-Mechanics-1.0.0.zip",
+    "sha512": "160c7bc80af8f90bc71b89d40d05e6e0ef107b2ace1e20b1042f7e1c27f7ee088630820a2b4a2438b0c175dfe5c748f9a59981d2433b37655a21a4de4a4c583d"
+  },
+  {
+    "name": "librarians-balance",
+    "version": "1.19.3",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/SoL6FwNo/versions/opKB3cF7/Librarian%27s%20Balance.zip",
+    "sha512": "890a922747b20dafde59a43f8c2cc042122cb5cc6d6fd60dcdb4e7cbc0933678725f89a68047dcf925357d72ea34c0c545e7ec0420f7268c3b59c98f0d6b4e99"
+  },
+  {
+    "name": "ly-fishing-expansion",
+    "version": "1.21.1",
+    "license": "AGPL-3.0-or-later",
+    "url": "https://cdn.modrinth.com/data/83SXQBJK/versions/m4u0BGDT/Fishing%20Expansion%20v1.1.0%20%5B1.21-1.21.4%5D.zip",
+    "sha512": "d45a6e4d3d4c2e05c779fc44ccf653eed82655d3ba43a3ca0378a30be9241b33314500d5277149073e5b53fa97791bbc4e9cdca6a5b96fcccf8e4012d575892d"
+  },
+  {
+    "name": "missiles",
+    "version": "1.14.4",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/78KqCFOJ/versions/C90VKj6X/missiles_0.1_1.13-1.14.4.zip",
+    "sha512": "059c264152a5193c3bb5e0878ba08030548700b2482962d97fdcc02c73d1c69b184afc66a88a1a2c0dad40013721a8adddb20d0c014c2f83b28a1450d393dd77"
+  },
+  {
+    "name": "name-tag-backport",
+    "version": "1.21.11",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/N6aOGJRT/versions/5JleF0nh/Name-Tag-Crafting-Backport-1.0.zip",
+    "sha512": "22aba049d1e1bdce55ded007489a16cce68f5a83f71539c7f2fe9b37f51544629a16ecda384e0a5625d0ae3cfa2a6e5c4066b14603aac1e498bf70bfe4f48cbc"
+  },
+  {
+    "name": "no-build-limit",
+    "version": "1.20.1",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/MGG6LgeB/versions/WRrapffk/NoBuildLimit-%5B1.20.5%5D-v.1.0.0.zip",
+    "sha512": "14c996f22431589c4ba2476f5138285ffe07db8c0f6144f2366e3974585fc50c646d7f8c6323e1c0afbf904f7afe3cf9a857b0d4d7812b8e9823eccd42d346e4"
+  },
+  {
+    "name": "nonetherite",
+    "version": "1.19.4",
+    "license": "GPL-3.0-only",
+    "url": "https://cdn.modrinth.com/data/a83uLGIW/versions/aFRE1AIn/NoNetherite-v2.zip",
+    "sha512": "2b9b543998da55f7552a6a03484db6be327718e1de13f10bf24f9acd63408ba6d91cd4afb9036bc54f63302838dad4087aebc7d9baf062cc4f306965aa76e013"
+  },
+  {
+    "name": "one-block-game",
+    "version": "1.18.1",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/dZqwwVck/versions/pPkoC09u/OneBlock_1.18-1.18.1.zip",
+    "sha512": "78a4691cb7c3e188246880ebd74f18e6e440f83e51f432582a872756d55b3d902da4f64a646377f19e94b256ce3a55b11090ed5304b81ceab068b2c7eee3ea65"
+  },
+  {
+    "name": "playerprogress",
+    "version": "1.16.1",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/VIyfWZUN/versions/ZDZx4xR8/PlayerProgress.zip",
+    "sha512": "7a6c91444cd8d908b5fca762295565142a238725072b564dce8e4004fea081d3f1c8cae842c42f40b2652a92952c086443bc147d06794119b3fbdc5128ad4b29"
+  },
+  {
+    "name": "random-block-drop",
+    "version": "1.16.5",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/sw0jkdJc/versions/X0VQsH0t/random_block_drops_1_16x.zip",
+    "sha512": "2f589ce4ce0ce712b52f0599362759d6551c2b1133e948ee004e04574bde473aa462944da0f76c4e08cb5486db31a9ee669b0785b8a374e682a73d50df87788a"
+  },
+  {
+    "name": "randomdirtdrops",
+    "version": "1.18.1",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/Ih5pZFpA/versions/6cUtWTEp/RandomDirtDrops.zip",
+    "sha512": "21f150819918cec9d2c63f893fd818be118187944a1714d4010d91075aaa609ef2a689c824a6852d0fb0d3176413131ffe2dbfe010953f9bcb239efab71d4053"
+  },
+  {
+    "name": "remove-terralith-intro-message",
+    "version": "1.21.11",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/sk4iFZGy/versions/z1kU2VAr/Remove_SDL_Intro_v1.2.zip",
+    "sha512": "c528ccf23487d01c99dee63258e47f60a68ace8ac6df7f2705839cedf1ef1ad0c712f7a579b588db33fdca7726b816bd558a4728e5fe112c8fc0651d2dcf93a8"
+  },
+  {
+    "name": "rogue-craft",
+    "version": "1.20.2",
+    "license": "CC-BY-SA-4.0",
+    "url": "https://cdn.modrinth.com/data/HtKjVijx/versions/Pgf84N51/Roguecraft%201.0.2.zip",
+    "sha512": "024acac9e0e3e5218557b0cffdb1c682b2025833384e47b906793b8ccc91cf143f0d023d610b3d2092877979ddf50ebefd6454b1f89c6255934387f7820e04d5"
+  },
+  {
+    "name": "saddle-crafting-backport",
+    "version": "1.21.5",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/NF5MRD2M/versions/ukdk2gL6/Saddle%20Crafting%20Backport%201.0.zip",
+    "sha512": "11e734213c9860d47bd06c8e23f9cc346740fa3b99e96aeecedeeb2dfab9d2c8d3b99e4900105bc0cf6e1cf28aac77a9872906c220b7cbd1a953d963e131b3db"
+  },
+  {
+    "name": "structure-advancements",
+    "version": "1.16.1",
+    "license": "Apache-2.0",
+    "url": "https://cdn.modrinth.com/data/Bt5XBfVF/versions/fZUm4W3v/structureAdvancements-1.14-1.15.2.zip",
+    "sha512": "31073ada303b74cdd930626e78659c6c501142a71ce14a43edd3f29dd8b2eef008f81c26dd44d1c3b3cab237139f01c23d45f44f411abe4d877f77e940205c51"
+  },
+  {
+    "name": "timo",
+    "version": "1.13.2",
+    "license": "BSD-3-Clause",
+    "url": "https://cdn.modrinth.com/data/Th80Dayj/versions/jyktFf7t/Timo%207.0pre8-1.13.x.zip",
+    "sha512": "fa8bcb96bb5cadea5ef19a91177390d10b8e5c94648c291a2daf70224d4d5baba3223b58792864eadba85dc1d813c6862b83c806721b7b7fe7a79fe0472363a0"
+  },
+  {
+    "name": "trims-overhaul",
+    "version": "1.20.2",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/lBHH38D3/versions/h1Ub2SEl/Trims%20Overhaul%20v2.3.zip",
+    "sha512": "bd0b6c26bb7b948d1bef411752f01ff37b617b92575c75a4a34b6f251e35ba2f680f4e7f8c83958e3e0ed17e10843679f91b738cf55569a9fdcb06f8971c5e5e"
+  },
+  {
+    "name": "unstable-smp-death-sounds",
+    "version": "1.16.1",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/TIAa04oS/versions/iCLZIHA3/Unstable_SMP_Death_Sound_1.15-1.16.1_v1.1.zip",
+    "sha512": "c2d17158d6242f20c13c2fcd3307b8d697a0a05f872ee2d9e50e1797d65a839cb831a106a59bb830f253766b167105d23187fe18d243f6a2ae974bc7027a83b4"
+  },
+  {
+    "name": "veinminer",
+    "version": "1.19.4",
+    "license": "AGPL-3.0-only",
+    "url": "https://cdn.modrinth.com/data/OhduvhIc/versions/v1Jzhmu1/Veinminer.zip",
+    "sha512": "c1e323129fd49f95aff1522e6a7d9ac3da3189abcf7d387432e78a395ea07b79e2a3e71c6a741b4fa640a3fd33ef6122edc52a07f7faa22ad646640831cfaba5"
+  },
+  {
+    "name": "version-detector",
+    "version": "1.21.4",
+    "license": "CC-BY-4.0",
+    "url": "https://cdn.modrinth.com/data/4eWTQJSV/versions/C5E5bZCa/VersionDetector.zip",
+    "sha512": "8d55736af3f881d5976663bd8ee9761c05d0d7f0aa997aabef46aab46df75a9950b91a1a7fd8af41a12efeba18cbe4b3bb0983e67e53584550f7120bef162974"
+  },
+  {
+    "name": "wilos-overly-realistic",
+    "version": "1.21.8",
+    "license": "CC0-1.0",
+    "url": "https://cdn.modrinth.com/data/fs7SuSCA/versions/aIgnC7B3/overly_realistic_v1.0.0.zip",
+    "sha512": "69019c2abec0795dc4ff80fef6ef379915f3539ee9d93ee17937a8c181f2622c9f8893a5610b4dc7ad75ca8d6f6b6ec70e96d3859e3cd4495781a7ec261c5071"
+  },
+  {
+    "name": "wind_boost_enchant",
+    "version": "1.21.10",
+    "license": "MIT",
+    "url": "https://cdn.modrinth.com/data/geljgW9V/versions/NawFy68H/Wind%20Boost%20Enchant.zip",
+    "sha512": "9324b27ed6ad121cc0ab9e9458b9bb3b77d515140a480d6a73d0c582cdbf90915fb97ade78b44616a92b109c0371bb5cb66c1fdedf0d755fa72506bf08e84ecd"
+  },
+  {
+    "name": "zombie-horsemen",
+    "version": "1.21.5",
+    "license": "CC0-1.0",
+    "url": "https://cdn.modrinth.com/data/5IpunicI/versions/RQhtY5sO/Zombie-Horsemen.zip",
+    "sha512": "a467dcc553ae756cb7a81e2543a176e44b5a2d9f23aa50d2d83c47a859cf5c76bf645eb5a6749ac7d7b3394b6459a11d85334a54355f9b8eedca398c0233b19a"
+  }
+]

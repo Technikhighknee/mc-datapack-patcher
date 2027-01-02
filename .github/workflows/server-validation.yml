@@ -5,7 +5,7 @@ name: Server validation
 on:
   push:
     branches: [main]
-    paths: ["patches/**", "src/**", "scripts/**", "tests/chains/**"]
+    paths: ["patches/**", "src/**", "scripts/**", "tests/chains/**", "tests/behavior/**"]
   workflow_dispatch:
 
 permissions:
@@ -35,5 +35,9 @@ jobs:
           java-version: 25
       - run: npm ci
       - run: npm run patch:server-test
+        env:
+          MINECRAFT_EULA: ${{ vars.MINECRAFT_EULA }}
+      - run: npm run behavior:test
+        if: ${{ !cancelled() }}
         env:
           MINECRAFT_EULA: ${{ vars.MINECRAFT_EULA }}

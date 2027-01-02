@@ -97,6 +97,16 @@ test('numbers of older versions are converted', () => {
   expect(json(path)).toEqual(placed(range));
 });
 
+test('data in files that cannot be read is reported', () => {
+  const predicate = {
+    condition: 'minecraft:entity_properties',
+    entity: 'this',
+    predicate: { nbt: '{HandItems:[{tag:{a:1}' },
+  };
+  const { messages } = migrateFiles('1.20.4', '1.20.5', { 'data/a/predicates/x.json': predicate });
+  expect(messages).toEqual([expect.stringContaining('`predicate.nbt`: must be valid SNBT')]);
+});
+
 describe('text', () => {
   const migrate = (from: string, to: string, command: string) => {
     const path = 'data/a/functions/x.mcfunction';

@@ -1,0 +1,1 @@
+$gamerule disableElytraMovementCheck $(v)
