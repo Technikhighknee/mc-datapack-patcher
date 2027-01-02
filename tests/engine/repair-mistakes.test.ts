@@ -73,6 +73,30 @@ test('item stacks that still use `item` get an `id`', () => {
   expect(messages).toEqual([expect.stringContaining('repaired: The item `minecraft:stick`')]);
 });
 
+describe('tags with text instead of booleans', () => {
+  const path = 'data/a/tags/items/x.json';
+  const tag = { replace: 'true', values: ['stone', { id: 'b:c', required: 'false' }] };
+
+  test('keep the meaning that the original version gave them', () => {
+    const migrate = (from: string, to: string) =>
+      migrateFiles(from, to, { [path]: tag }).json(path);
+    const values = ['stone', { id: 'b:c', required: false }];
+    expect(migrate('1.17.1', '1.18')).toEqual({ replace: true, values });
+    expect(migrate('1.20.4', '1.20.5')).toEqual({ values });
+  });
+});
+
+test('numbers of older versions are converted', () => {
+  const path = 'data/a/worldgen/placed_feature/x.json';
+  const placed = (count: object) => ({
+    feature: 'minecraft:ore_iron',
+    placement: [{ type: 'minecraft:count', count: { type: 'minecraft:uniform', ...count } }],
+  });
+  const range = { min_inclusive: 1, max_inclusive: 3 };
+  const { json } = migrateFiles('1.20.6', '1.21', { [path]: placed({ value: range }) });
+  expect(json(path)).toEqual(placed(range));
+});
+
 describe('text', () => {
   const migrate = (from: string, to: string, command: string) => {
     const path = 'data/a/functions/x.mcfunction';

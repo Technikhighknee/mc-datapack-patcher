@@ -7,6 +7,7 @@ import {
   isSameId,
   reference,
   type,
+  unwrapNumberProvider,
   updateJson,
   updateObjects,
 } from '#patch-api';
@@ -23,7 +24,6 @@ import { convertParticleJson } from './particles.ts';
 import { convertRecipe } from './recipes.ts';
 import { toJson } from './snbt.ts';
 import { convertStrongEffects } from './strong-effects.ts';
-import { unwrapNumberProvider } from './worldgen.ts';
 
 const flatten = (list: DataValue[]): DataValue[] =>
   list.flatMap((item) => (Array.isArray(item) ? flatten(item) : [item]));

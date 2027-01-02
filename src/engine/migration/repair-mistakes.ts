@@ -4,8 +4,10 @@ import {
   type DataValue,
   isObject,
   replaceProperties,
+  visitObjects,
 } from '../../formats/data.ts';
 import { parseJson } from '../../formats/json.ts';
+import { unwrapNumberProvider } from '../../minecraft/number-providers.ts';
 import { currentDirectoryName } from '../../minecraft/registries.ts';
 import type { TypedValue } from '../../minecraft/schema/data-schema.ts';
 import { schemaOf } from '../../minecraft/schema/official-schema.ts';
@@ -56,6 +58,25 @@ const STYLES = ['bold', 'italic', 'underlined', 'strikethrough', 'obfuscated'];
 /** Icons and results of recipes named their item in `item` before. */
 const FIRST_VERSION_WITH_ITEM_ID = '1.20.5';
 
+/** Files for newer versions sometimes still contain the numbers of 1.20.4. */
+function unwrapNumbers(context: PatchContext, version: string): void {
+  for (const { path, registry } of context.resources()) {
+    const isAffected = registry === 'dimension_type' || registry.startsWith('worldgen/');
+    if (!isAffected || !path.endsWith('.json')) continue;
+    const json = context.readJson(path);
+    if (json === undefined) continue;
+    const before = JSON.stringify(json);
+    const updated = visitObjects(json, unwrapNumberProvider);
+    if (JSON.stringify(updated) === before) continue;
+    context.writeJson(path, updated);
+    context
+      .reportAt(path)
+      .repaired(
+        `This file contains numbers in the format of versions before ${FIRST_VERSION_WITH_ITEM_ID}, so Minecraft ${version} could not load it. They have the new format now, without the object \`value\`.`,
+      );
+  }
+}
+
 /** Corrects mistakes in the original datapack if it is obvious what was meant. */
 export function repairSourceMistakes(context: PatchContext, version: string): void {
   correctTypingErrors(context, version);
@@ -71,6 +92,7 @@ export function repairSourceMistakes(context: PatchContext, version: string): vo
     },
   ]).apply(context);
   if (compareVersions(version, FIRST_VERSION_WITH_ITEM_ID) < 0) return;
+  unwrapNumbers(context, version);
   applyChanges([
     {
       title: 'Item stacks name their item in `id`',
@@ -157,7 +179,14 @@ function removeUnreadableProperties(
     };
     for (let problems = problemsOf(value); problems.length > 0; problems = problemsOf(value)) {
       const repaired = withoutOptional(value, problems[0]!.path, (data) => {
-        return problemsOf(data).length < problems.length;
+        // Without a property that is required, there is another problem instead.
+        const others = problemsOf(data);
+        const isKnown = (other: Problem) =>
+          problems.some(
+            ({ path, message }) =>
+              message === other.message && path.join('.') === other.path.join('.'),
+          );
+        return others.length < problems.length && others.every(isKnown);
       });
       if (!repaired || !allowed.test(repaired.path)) break;
       value = repaired.value;

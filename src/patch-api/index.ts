@@ -19,6 +19,7 @@ export {
 } from '../formats/data.ts';
 export { mapFunctionCommands } from '../formats/function-file.ts';
 export { isSnbt, stringifySnbt } from '../formats/snbt.ts';
+export { unwrapNumberProvider } from '../minecraft/number-providers.ts';
 export {
   isValidSelector,
   parseSelector,

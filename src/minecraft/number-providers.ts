@@ -1,4 +1,5 @@
-import { type DataObject, isObject, withoutDefaultNamespace } from '#patch-api';
+import { type DataObject, isObject } from '../formats/data.ts';
+import { withoutDefaultNamespace } from '../patch-api/identifiers.ts';
 
 const WRAPPED_PROVIDERS = new Set([
   'biased_to_bottom',
@@ -8,7 +9,7 @@ const WRAPPED_PROVIDERS = new Set([
   'uniform',
 ]);
 
-/** `{"type":"uniform","value":{"min_inclusive":0,...}}` no longer has the inner object. */
+/** `{"type":"uniform","value":{"min_inclusive":0,...}}` has no inner object since 1.20.5. */
 export function unwrapNumberProvider(provider: DataObject): void {
   const { type, value } = provider;
   if (typeof type !== 'string' || !isObject(value)) return;

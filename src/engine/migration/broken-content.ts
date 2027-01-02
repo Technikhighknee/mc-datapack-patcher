@@ -19,6 +19,9 @@ import type { Workspace } from './workspace.ts';
  * measured on the official servers.
  */
 const FIRST_VERSION_WITH_OPTIONAL_TAG_ENTRIES = '1.16.2';
+/** Measured with `"required": "false"` and `"replace": "true"`. */
+const FIRST_VERSION_THAT_IGNORES_TEXT_IN_TAGS = '1.19';
+const FIRST_VERSION_THAT_REJECTS_TEXT_IN_TAGS = '1.20.5';
 const FIRST_VERSION_THAT_LOOKS_UP_FILES_IN_COMMANDS = '1.20.5';
 const FIRST_VERSION_THAT_LOOKS_UP_TAGS = '1.21.2';
 const FIRST_VERSION_THAT_REQUIRES_VALID_FILES = '26.3';
@@ -39,6 +42,7 @@ const crosses = ({ from, to }: Step, version: string) =>
  * the missing one becomes optional. This runs before the patch.
  */
 export function repairTags(context: PatchContext, step: Step): void {
+  if (step.isFirst) correctBooleansInTags(context, step);
   const isPossible = compareVersions(step.to, FIRST_VERSION_WITH_OPTIONAL_TAG_ENTRIES) >= 0;
   if (!isPossible || !(step.isFirst || crosses(step, FIRST_VERSION_WITH_OPTIONAL_TAG_ENTRIES))) {
     return;
@@ -65,6 +69,46 @@ export function repairTags(context: PatchContext, step: Step): void {
       .repaired(
         `Minecraft ${step.from} did not load this tag, because ${list(missing)} ${missing.length === 1 ? 'does' : 'do'} not exist. ${missing.length === 1 ? 'This entry is' : 'These entries are'} optional now, so the tag works with its other entries.`,
       );
+  }
+}
+
+/**
+ * Text and numbers instead of `true` and `false`: until 1.18.2, they had the same meaning. Until
+ * 1.20.4, the game used the default instead. Newer versions reject the whole tag.
+ */
+function correctBooleansInTags(context: PatchContext, { from }: Step): void {
+  const isUnderstood = compareVersions(from, FIRST_VERSION_THAT_IGNORES_TEXT_IN_TAGS) < 0;
+  const isRejected = compareVersions(from, FIRST_VERSION_THAT_REJECTS_TEXT_IN_TAGS) >= 0;
+  for (const file of context.resources()) {
+    if (!file.registry.startsWith('tags/') || !file.path.endsWith('.json')) continue;
+    const tag = context.readJson(file.path);
+    if (!isObject(tag)) continue;
+    const entries = Array.isArray(tag.values) ? tag.values.filter(isObject) : [];
+    const report = context.reportAt(file.path);
+    let isChanged = false;
+    for (const [key, object] of [
+      ['replace', tag] as const,
+      ...entries.map((entry) => ['required', entry] as const),
+    ]) {
+      const value = object[key];
+      if (value === undefined || value === null || typeof value === 'boolean') continue;
+      const text = String(value).toLowerCase();
+      const intended = text === 'true' || (isRejected && text === '1');
+      isChanged = true;
+      if (isUnderstood) object[key] = intended;
+      else if (isRejected || (key === 'required' && !intended)) {
+        object[key] = intended;
+        report.repaired(
+          `\`${key}\` was \`${JSON.stringify(value)}\` instead of \`${intended}\`, so Minecraft ${from} ${isRejected ? 'did not load this tag' : 'ignored it'}. It is \`${intended}\` now.`,
+        );
+      } else {
+        delete object[key];
+        report.repaired(
+          `\`${key}\` was \`${JSON.stringify(value)}\`, which is no boolean. Minecraft ${from} ignored it, and newer versions would not load the tag, so it was removed. The tag works as before.`,
+        );
+      }
+    }
+    if (isChanged) context.writeJson(file.path, tag);
   }
 }
 
