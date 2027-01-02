@@ -28,3 +28,5 @@ data modify storage data_paths:main item set from entity @s SelectedItem
 data modify storage data_paths:main wand set from entity @s SelectedItem.components."minecraft:custom_data".wand
 function data_paths:macro with entity @s SelectedItem.components."minecraft:custom_data"
 function data_paths:macro {item:{id:"minecraft:stick",count:1,components:{"minecraft:custom_data":{a:1b}}}}
+# The chest of a mule starts at slot 0.
+execute if data entity @e[type=mule,limit=1] Items[{Slot:3b}] run data remove entity @e[type=mule,limit=1] Items[{Slot:0b}]

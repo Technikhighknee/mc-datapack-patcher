@@ -13,3 +13,4 @@ data get block ~ ~ ~ Patterns[0].Pattern
 data modify storage unsupported:main copy set from entity @s SelectedItem.tag
 $give @s stick{HideFlags:$(flags),a:1b}
 give @s iron_helmet{AttributeModifiers:[]}
+data modify entity @e[type=mule,limit=1] Items append value {Slot:3b,id:"stone",Count:1b}

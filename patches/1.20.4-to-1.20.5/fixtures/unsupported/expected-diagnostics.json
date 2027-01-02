@@ -83,5 +83,11 @@
     "file": "data/unsupported/functions/commands.mcfunction",
     "line": 6,
     "message": "These particles had random colors. Now one command can only create particles of a single color, so they are white. Repeat the command with other values of `color` for more colors."
+  },
+  {
+    "severity": "unsupported",
+    "file": "data/unsupported/functions/commands.mcfunction",
+    "line": 16,
+    "message": "The first slot in the chest of donkeys, mules and llamas is now 0 instead of 2. Subtract 2 from `Slot` in the items that this command writes."
   }
 ]

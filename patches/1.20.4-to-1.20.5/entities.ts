@@ -70,7 +70,7 @@ export const ENTITY_CHANGES: Change[] = [
     title: 'The chest of donkeys, mules and llamas starts at slot 0 instead of 2',
     at: type('ChestedHorse'),
     update: shiftChestSlots,
-    mentions: ['Slot'],
+    mentions: ['Items', 'Slot'],
   },
   {
     title: 'Trades without a second item do not have `buyB`',

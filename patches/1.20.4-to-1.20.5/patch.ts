@@ -6,6 +6,7 @@ import {
   isObject,
   isSameId,
   reference,
+  reportCommands,
   type,
   unwrapNumberProvider,
   updateJson,
@@ -43,7 +44,7 @@ export default definePatch({
     'Command storages have no fixed structure. Items in them are recognized if the datapack copies or writes an item there, or if a path leads through a property that only items have, such as `tag.Enchantments`. Other paths with `tag` or `Count` are reported.',
     'Items and item data that a macro inserts, for example from a score or storage, must use the new format where they are defined.',
     'Tools without damage and items without a repair cost no longer store these values, so `if data` finds them only after a change.',
-    'Paths with the inventory slots of donkeys, mules and llamas are not renumbered. The first chest slot was 2 and is now 0. Checks with `nbt=` are renumbered if the command tells the type of the entity, and reported otherwise.',
+    'The first slot in the chest of donkeys, mules and llamas was 2 and is now 0. Paths and checks are renumbered if the command tells the type of the entity, and reported otherwise. Items that `/data` writes into `Items` have to be renumbered by hand, which is reported.',
     'The loot function `copy_nbt` could write any item data, but its replacement only writes custom data. Commands copy the rest if they use the item modifier, or a loot table with a single item. Otherwise, it is left out and reported.',
     'Tests for an enchantment of any level use a predicate if they tell the slot of the item. Otherwise, selectors and predicates accept the levels 1 to 10, and `if data` is reported.',
     'Several `set_nbt` functions in a row used to merge nested data. Components such as `written_book_content` are now replaced as a whole by the last function.',
@@ -130,6 +131,12 @@ export default definePatch({
       title: 'Rename the options of biome particles',
       in: 'worldgen/biome',
       update: convertParticleJson,
+    }),
+    reportCommands({
+      pattern:
+        /\btype=(?:minecraft:)?(?:donkey|mule|(?:trader_)?llama)\b.* Items (?:set|append|prepend|insert \S+|merge) value .*\bSlot\b/,
+      message:
+        'The first slot in the chest of donkeys, mules and llamas is now 0 instead of 2. Subtract 2 from `Slot` in the items that this command writes.',
     }),
   ],
 });
