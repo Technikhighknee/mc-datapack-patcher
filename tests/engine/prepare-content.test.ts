@@ -127,3 +127,10 @@ test('reports invalid JSON once, no matter how many versions follow', () => {
   expect(text).toBe(source);
   expect(messages).toEqual([expect.stringContaining('because its JSON is invalid')]);
 });
+
+test('limits numbers that are too high for a command', () => {
+  const source = 'worldborder set 60000000 10\nsay 60000000';
+  const { text, messages } = migrate('1.20.1', '1.20.2', FUNCTION, source);
+  expect(text).toBe('worldborder set 59999968 10\nsay 60000000');
+  expect(messages).toEqual([expect.stringContaining('60000000 is too high for this command')]);
+});

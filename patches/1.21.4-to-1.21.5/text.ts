@@ -48,6 +48,14 @@ export const TEXT_CHANGES: Change[] = [
     },
     mentions: ['with'],
   },
+  {
+    title: 'Translated text has no empty list of arguments',
+    at: type('TextBase'),
+    update: (text, { isPattern }) => {
+      if (!isPattern && Array.isArray(text.with) && text.with.length === 0) delete text.with;
+    },
+    mentions: ['with'],
+  },
 ];
 
 function readTextComponent(text: string, { report }: Pick<Usage, 'report'>): DataValue {

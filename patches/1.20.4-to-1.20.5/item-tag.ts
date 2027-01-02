@@ -187,7 +187,13 @@ class TagConverter {
       const value = this.take(key);
       if (value === undefined) continue;
       if (!isDefault(value)) this.set(component, toInteger(value));
-      else if (this.usage.isPattern) reportOmittedDefault(`\`${component}\``, this.usage);
+      else if (this.usage.isPattern && this.item === undefined) {
+        reportOmittedDefault(`\`${component}\``, this.usage);
+      } else if (this.usage.isPattern) {
+        this.usage.report.warning(
+          `The game no longer stores \`${component}\` with its default value 0, so data cannot be compared with it. This test does not look at it anymore and also accepts ${component === 'damage' ? 'damaged items' : 'items that were repaired with an anvil'}.`,
+        );
+      }
     }
     const model = this.take('CustomModelData');
     if (model !== undefined) this.set('custom_model_data', toInteger(model));

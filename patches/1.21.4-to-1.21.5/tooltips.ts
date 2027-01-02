@@ -63,6 +63,16 @@ export const TOOLTIP_CHANGES: Change[] = [
     title: 'The component `tooltip_display` replaces `show_in_tooltip` and the hidden tooltips',
     at: components(),
     updateComponents: moveTooltips,
+    // One component contains all settings, which is enough to show everything again.
+    paths: Object.fromEntries(
+      WITH_TOOLTIP_FLAG.map((id) => [
+        `"minecraft:${id}".show_in_tooltip`,
+        {
+          candidates: () => ['"minecraft:tooltip_display"'],
+          advice: `\`show_in_tooltip\` of the component \`${id}\` was removed. Hide the component with \`tooltip_display={hidden_components:["minecraft:${id}"]}\`.`,
+        },
+      ]),
+    ),
     mentions: ['show_in_tooltip', ...REMOVED],
   },
   {

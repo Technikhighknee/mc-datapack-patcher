@@ -10,5 +10,11 @@
     "file": "data/enchantment_tests/functions/main.mcfunction",
     "line": 10,
     "message": "This test accepted any level of an enchantment. Data can only be compared with exact levels now, so it accepts the levels 1 to 10. Higher ones only exist if commands create them."
+  },
+  {
+    "severity": "warning",
+    "file": "data/enchantment_tests/functions/main.mcfunction",
+    "line": 13,
+    "message": "The game no longer stores `damage` with its default value 0, so data cannot be compared with it. This test does not look at it anymore and also accepts damaged items."
   }
 ]

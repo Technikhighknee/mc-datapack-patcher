@@ -12,7 +12,7 @@ import {
   type Usage,
   withoutDefaultNamespace,
 } from '#patch-api';
-import { testEnchantmentsWithPredicate } from './enchantment-tests.ts';
+import { testItemWithPredicate } from './enchantment-tests.ts';
 import { convertTagTests, type ItemTests, isItemTests } from './item-predicates.ts';
 import { convertItemTag, HIDE_FLAGS, ITEM_SPECIFIC_KEYS } from './item-tag.ts';
 import { convertSetData } from './loot-tables.ts';
@@ -126,7 +126,7 @@ export const ITEM_CHANGES: Change[] = [
 function convertTag(tag: DataObject, usage: Usage): void {
   const holder = usage.parents.at(-1);
   const id = itemOf(usage);
-  testEnchantmentsWithPredicate(tag, usage);
+  testItemWithPredicate(tag, usage);
   const isIn = (name: string) => holder?.types.includes(name) ?? false;
   const converted = isIn('ItemPredicate')
     ? convertTagTests(tag, id, usage)

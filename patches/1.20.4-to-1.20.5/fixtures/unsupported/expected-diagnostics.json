@@ -23,12 +23,6 @@
     "message": "Enchantments are now a map without an order"
   },
   {
-    "severity": "unsupported",
-    "file": "data/unsupported/functions/commands.mcfunction",
-    "line": 9,
-    "message": "The game no longer stores `damage` with its default value, so this check cannot match"
-  },
-  {
     "severity": "warning",
     "file": "data/unsupported/functions/commands.mcfunction",
     "line": 10,

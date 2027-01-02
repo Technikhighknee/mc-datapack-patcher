@@ -8,3 +8,6 @@ execute as @a[nbt={Inventory:[{Slot:3b}]},predicate=datapack_patcher:entity_fbc7
 # No predicate knows the slots of trades and thrown items.
 execute as @e[type=villager,nbt={Offers:{Recipes:[{sell:{}}]}},predicate=datapack_patcher:entity_6ace3e76] run say mending
 execute as @e[type=ender_pearl,nbt={Item:{components:{"minecraft:custom_data":{special:1b}}}},predicate=datapack_patcher:entity_0e951498] run say pearl
+# The game no longer stores that an item is not damaged.
+execute as @a[nbt={SelectedItem:{}},predicate=datapack_patcher:entity_12a5ed9c] run say new tool
+execute if data storage enchantment_tests:main Items[{id:"minecraft:wooden_pickaxe"}] run say pickaxe

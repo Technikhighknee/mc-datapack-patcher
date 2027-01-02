@@ -26,7 +26,7 @@ const EQUIPMENT_SLOTS: Record<number, string> = {
  * Selectors could ask for an enchantment of any level. Levels are values of a map now, so only a
  * predicate can do that. Everything else about the item stays in the `nbt` of the selector.
  */
-export function testEnchantmentsWithPredicate(tag: DataObject, usage: Usage): void {
+export function testItemWithPredicate(tag: DataObject, usage: Usage): void {
   const holder = usage.parents.at(-1)?.value;
   const slot = holder && findSlot(holder, usage);
   if (!usage.isPattern || !usage.checkInstead) return;
@@ -44,6 +44,11 @@ export function testEnchantmentsWithPredicate(tag: DataObject, usage: Usage): vo
       ...(lvl === undefined ? {} : { levels: toInteger(lvl) }),
     }));
     delete tag[property];
+  }
+  // The game does not store the default, but predicates know it. Other items have no damage at all.
+  if (tag.Damage !== undefined && asNumber(tag.Damage) === 0) {
+    predicates['minecraft:damage'] = { damage: 0 };
+    delete tag.Damage;
   }
   if (Object.keys(predicates).length === 0) return;
   usage.checkInstead({

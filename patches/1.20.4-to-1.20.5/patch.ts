@@ -50,6 +50,18 @@ export default definePatch({
     'Structure files are not changed because the game upgrades them when it loads them.',
   ],
   operations: [
+    updateObjects({
+      title: 'The loot function `enchant_randomly` reads `options`, which had no meaning before',
+      in: ['loot_tables', 'item_modifiers'],
+      where: { function: 'minecraft:enchant_randomly' },
+      update: (lootFunction, { report }) => {
+        if (lootFunction.options === undefined) return;
+        delete lootFunction.options;
+        report.repaired(
+          'Until 1.20.4, the game ignored `options` in `enchant_randomly`, so it was removed. The item still gets any enchantment.',
+        );
+      },
+    }),
     updateJson({
       title: 'Write lists of item modifiers without further lists in them',
       in: 'item_modifiers',

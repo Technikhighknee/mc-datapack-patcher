@@ -8,3 +8,6 @@ execute as @a[nbt={Inventory:[{Slot:3b,tag:{StoredEnchantments:[{id:"minecraft:m
 # No predicate knows the slots of trades and thrown items.
 execute as @e[type=villager,nbt={Offers:{Recipes:[{sell:{tag:{StoredEnchantments:[{id:"minecraft:mending"}]}}}]}}] run say mending
 execute as @e[type=ender_pearl,nbt={Item:{tag:{special:1b,Enchantments:[{id:"minecraft:unbreaking"}]}}}] run say pearl
+# The game no longer stores that an item is not damaged.
+execute as @a[nbt={SelectedItem:{tag:{Damage:0}}}] run say new tool
+execute if data storage enchantment_tests:main Items[{id:"minecraft:wooden_pickaxe",tag:{Damage:0}}] run say pickaxe

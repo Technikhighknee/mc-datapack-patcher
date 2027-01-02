@@ -27,6 +27,14 @@ import { convertRecipe } from './recipes.ts';
 import { removeInvalidSelector } from './text.ts';
 import { WORLD_GENERATION_CHANGES } from './world-generation.ts';
 
+const COLORS =
+  'white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black'.split(
+    ' ',
+  );
+const STEW_FLOWERS =
+  'allium azure_bluet blue_orchid cornflower dandelion lily_of_the_valley orange_tulip oxeye_daisy pink_tulip poppy red_tulip torchflower white_tulip wither_rose'.split(
+    ' ',
+  );
 const REPLACED_RECIPES = ['crafting_special_shulkerboxcoloring', 'crafting_special_suspiciousstew'];
 
 export default definePatch({
@@ -71,6 +79,16 @@ export default definePatch({
 
     applyChanges([
       invisibleIconChange,
+      {
+        title: 'Every color of shulker boxes and every suspicious stew has its own recipe',
+        at: reference('recipe'),
+        becomes: {
+          shulker_box_coloring: { ids: COLORS.map((color) => `minecraft:${color}_shulker_box`) },
+          suspicious_stew: {
+            ids: STEW_FLOWERS.map((flower) => `minecraft:suspicious_stew_from_${flower}`),
+          },
+        },
+      },
       {
         title: 'Attributes have no prefix such as `generic.`',
         at: reference('attribute'),

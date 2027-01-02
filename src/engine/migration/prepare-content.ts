@@ -157,6 +157,14 @@ function prepareCommand(
     );
     return `# ${line.trimStart()}`;
   }
+  const limited = error && !error.isIncomplete ? grammar.limitNumber(body) : undefined;
+  if (limited) {
+    report.repaired(
+      `Minecraft ${from} does not load this function, because ${limited.number} is too high for this command. It was replaced with ${limited.limit}, the highest possible number, so the function works now. Delete the function if that is not intended.`,
+    );
+    const { prefix, suffix } = splitLine(line);
+    return prefix + limited.text + suffix;
+  }
   const isCorrected = ignoresCharacterAfterText(from) && !ignoresCharacterAfterText(to);
   return isCorrected ? removeCharacterAfterText(line, grammar, report) : line;
 }

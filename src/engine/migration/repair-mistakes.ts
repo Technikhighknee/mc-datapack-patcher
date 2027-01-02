@@ -228,6 +228,7 @@ export function keepUnknownPlaces(context: PatchContext, step: Step): void {
   if (!becomesStrict(step)) return;
   const references = References.of(context, step.to);
   if (!references) return;
+  correctTagsOfItems(context, step, references);
   const only = { files: (registry: string) => !isWorldData(registry), text: /biomes|structures/ };
   replaceReferences(context, only, (registry, id, { report, parents }) => {
     if (registry !== 'worldgen/biome' && registry !== 'worldgen/structure') return id;
@@ -240,6 +241,38 @@ export function keepUnknownPlaces(context: PatchContext, step: Step): void {
     );
     return tag;
   });
+}
+
+/** `#minecraft:potion` means the item if there is no such tag. Older versions only found nothing. */
+function correctTagsOfItems(
+  context: PatchContext,
+  { from, to }: Step,
+  references: References,
+): void {
+  const correct = (predicate: DataObject, registry: 'item' | 'block', report: Reporter) => {
+    const tag = predicate[`${registry}s`];
+    if (typeof tag !== 'string' || !tag.startsWith('#')) return;
+    const id = tag.slice(1);
+    if (references.exists(registry, tag) !== false || !references.exists(registry, id)) return;
+    predicate[`${registry}s`] = id;
+    report.repaired(
+      `There is no tag \`${tag}\`, so Minecraft ${from} never found anything here, and ${to} would not load the file. The ${registry} \`${id}\` exists, so it is used now. Change it if you meant something else.`,
+    );
+  };
+  applyChanges([
+    {
+      title: 'Predicates use the item if there is no tag with its name',
+      at: type('ItemPredicate'),
+      mentions: ['items'],
+      update: (predicate, { report }) => correct(predicate, 'item', report),
+    },
+    {
+      title: 'Predicates use the block if there is no tag with its name',
+      at: type('BlockPredicate'),
+      mentions: ['blocks'],
+      update: (predicate, { report }) => correct(predicate, 'block', report),
+    },
+  ]).apply(context);
 }
 
 function keepUnknownSurfaceBiomes(context: PatchContext): void {

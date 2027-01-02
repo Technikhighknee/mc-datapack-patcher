@@ -45,6 +45,21 @@ describe('typing errors', () => {
   });
 });
 
+test('predicates use the item if there is no tag with its name', () => {
+  const path = 'data/a/predicates/x.json';
+  const predicate = (tag: string) => ({
+    condition: 'minecraft:match_tool',
+    predicate: { tag },
+  });
+  const migrate = (tag: string) => migrateFiles('1.20.4', '1.20.5', { [path]: predicate(tag) });
+  expect(migrate('minecraft:potion').json(path)).toMatchObject({
+    predicate: { items: 'minecraft:potion' },
+  });
+  expect(migrate('minecraft:planks').json(path)).toMatchObject({
+    predicate: { items: '#minecraft:planks' },
+  });
+});
+
 describe('text', () => {
   const migrate = (from: string, to: string, command: string) => {
     const path = 'data/a/functions/x.mcfunction';

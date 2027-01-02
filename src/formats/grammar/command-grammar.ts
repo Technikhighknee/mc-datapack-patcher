@@ -78,6 +78,7 @@ export class CommandGrammar {
   private readonly root: number;
   private readonly isBeforeComponents: boolean;
   private readonly textRules: TextRules;
+  private limits: readonly number[] | undefined;
   private readonly cache = new Map<string, ParsedCommand[] | CommandSyntaxError>();
 
   constructor(nodes: readonly GrammarNode[], root: number, textRules: TextRules) {
@@ -108,6 +109,31 @@ export class CommandGrammar {
   findError(text: string): CommandSyntaxError | undefined {
     const result = this.parseCached(text);
     return result instanceof CommandSyntaxError ? result : undefined;
+  }
+
+  /**
+   * Replaces a number above the limit of its argument with the limit. Returns undefined if that is
+   * not the reason why the game rejects the command.
+   */
+  limitNumber(text: string): { text: string; number: string; limit: number } | undefined {
+    const position = this.findError(text)?.position;
+    const number =
+      position === undefined ? undefined : /^\d+(?:\.\d+)?(?=\s|$)/.exec(text.slice(position))?.[0];
+    if (position === undefined || number === undefined) return undefined;
+    this.limits ??= [
+      ...new Set(
+        this.nodes.flatMap(([, , properties]) =>
+          properties !== 0 && typeof properties.max === 'number' ? [properties.max] : [],
+        ),
+      ),
+    ].sort((left, right) => right - left);
+    // The highest accepted one is the limit of the argument, because it rejects higher ones.
+    for (const limit of this.limits) {
+      if (limit >= Number(number) || limit <= 0) continue;
+      const limited = text.slice(0, position) + limit + text.slice(position + number.length);
+      if (!this.findError(limited)) return { text: limited, number, limit };
+    }
+    return undefined;
   }
 
   private parseCached(text: string): ParsedCommand[] | CommandSyntaxError {
