@@ -1,0 +1,8 @@
+[
+  {
+    "function": "minecraft:copy_nbt",
+    "source": { "type": "minecraft:storage", "source": "copied_item_data:item" },
+    "ops": [{ "source": "tool.tag", "target": "{}", "op": "merge" }]
+  },
+  { "function": "minecraft:set_lore", "lore": [{ "text": "example" }] }
+]

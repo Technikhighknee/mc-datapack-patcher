@@ -40,6 +40,7 @@ export default definePatch({
           custom_model_data: {
             convert: (value) => (isObject(value) ? value : { floats: [value] }),
             path: 'floats[0]',
+            numberType: 'float',
           },
         },
       },

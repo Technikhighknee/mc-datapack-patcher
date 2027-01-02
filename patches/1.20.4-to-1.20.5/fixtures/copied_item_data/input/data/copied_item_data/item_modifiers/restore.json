@@ -1,0 +1,11 @@
+[
+  {
+    "function": "minecraft:copy_nbt",
+    "source": { "type": "minecraft:storage", "source": "copied_item_data:item" },
+    "ops": [
+      { "source": "Damage", "target": "Damage", "op": "replace" },
+      { "source": "Enchantments", "target": "Enchantments", "op": "replace" },
+      { "source": "example", "target": "example", "op": "replace" }
+    ]
+  }
+]

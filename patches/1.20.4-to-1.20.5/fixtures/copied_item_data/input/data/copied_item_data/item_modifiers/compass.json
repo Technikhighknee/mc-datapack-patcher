@@ -1,0 +1,10 @@
+{
+  "function": "minecraft:copy_nbt",
+  "source": { "type": "minecraft:storage", "source": "copied_item_data:item" },
+  "ops": [
+    { "source": "X", "target": "LodestonePos.X", "op": "replace" },
+    { "source": "Y", "target": "LodestonePos.Y", "op": "replace" },
+    { "source": "Z", "target": "LodestonePos.Z", "op": "replace" },
+    { "source": "Dimension", "target": "LodestoneDimension", "op": "replace" }
+  ]
+}

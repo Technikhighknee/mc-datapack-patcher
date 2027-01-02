@@ -55,7 +55,7 @@ The first change is applied to `summon`, `data`, selectors, passengers, spawn eg
 | `narrowed` | Tags that lost entries, with their previous content, which is what the datapack means. One `#tag` of the game replaces the reference, several entries get a new tag |
 | `difference` | What is different although an identifier was renamed, if the new one is only the closest replacement |
 | `removed` | Identifiers without a replacement, with advice for the author |
-| `values` | Properties whose values changed, such as numbers that became identifiers. `convert` is also used for `data modify ... set value`. Commands that read the value are reported with `advice`. With `path`, they read the value there instead, e.g. in `floats[0]`. With `isStructure`, paths into the value follow as well |
+| `values` | Properties whose values changed, such as numbers that became identifiers. `convert` is also used for `data modify ... set value`. Commands that read the value are reported with `advice`. With `path`, they read the value there instead, e.g. in `floats[0]`. If it is in a list, `numberType` tells which numbers the list contains. With `isStructure`, paths into the value follow as well |
 | `update` | Changes an object in any other way. `isPattern` tells that it is only compared, as in `@e[nbt={...}]`, `isPartial` that it is merged into existing data, and `parents` what surrounds it |
 | `replace` | Returns what replaces a value of the type. It also gets lists, numbers and text, and can return them. Undefined removes the property. It runs last, and paths into the value do not follow |
 | `updateComponents` | Like `update` for `components()`, for changes that move data from one component to another |

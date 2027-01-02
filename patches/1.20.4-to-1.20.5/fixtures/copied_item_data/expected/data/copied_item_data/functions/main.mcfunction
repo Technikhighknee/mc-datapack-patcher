@@ -1,0 +1,9 @@
+data modify storage copied_item_data:item Enchantments set from entity @s SelectedItem.components."minecraft:enchantments".levels
+function datapack_patcher:copied_item_data/main_3
+execute as @a run function datapack_patcher:copied_item_data/main_6
+function datapack_patcher:copied_item_data/main_8
+function datapack_patcher:copied_item_data/main_14
+function datapack_patcher:copied_item_data/main_11
+function datapack_patcher:copied_item_data/main_17
+function datapack_patcher:copied_item_data/main_20
+function datapack_patcher:copied_item_data/main_23

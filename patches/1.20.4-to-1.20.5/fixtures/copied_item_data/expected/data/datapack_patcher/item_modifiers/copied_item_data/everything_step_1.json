@@ -1,0 +1,11 @@
+[
+  {
+    "function": "minecraft:set_lore",
+    "lore": [
+      {
+        "text": "example"
+      }
+    ],
+    "mode": "append"
+  }
+]

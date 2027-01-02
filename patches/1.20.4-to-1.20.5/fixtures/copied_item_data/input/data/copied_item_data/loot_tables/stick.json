@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:generic",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "functions": [
+            {
+              "function": "minecraft:copy_nbt",
+              "source": "this",
+              "ops": [{ "source": "SelectedItem.tag.CustomModelData", "target": "CustomModelData", "op": "replace" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

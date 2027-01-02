@@ -1,0 +1,56 @@
+[
+  {
+    "severity": "info",
+    "file": "data/copied_item_data/functions/main.mcfunction",
+    "line": 2,
+    "message": "Loot functions can only copy custom data to items now, so a function copies the other data with commands."
+  },
+  {
+    "severity": "info",
+    "file": "data/copied_item_data/functions/main.mcfunction",
+    "line": 3,
+    "message": "Loot functions can only copy custom data to items now, so a function copies the other data with commands."
+  },
+  {
+    "severity": "info",
+    "file": "data/copied_item_data/functions/main.mcfunction",
+    "line": 4,
+    "message": "Loot functions can only copy custom data to items now, so a function copies the other data with commands."
+  },
+  {
+    "severity": "info",
+    "file": "data/copied_item_data/functions/main.mcfunction",
+    "line": 6,
+    "message": "Loot functions can only copy custom data to items now, so a function copies the other data with commands."
+  },
+  {
+    "severity": "info",
+    "file": "data/copied_item_data/functions/main.mcfunction",
+    "line": 5,
+    "message": "Loot functions can only copy custom data to items now, so a function copies the other data with commands."
+  },
+  {
+    "severity": "info",
+    "file": "data/copied_item_data/functions/main.mcfunction",
+    "line": 7,
+    "message": "Loot functions can only copy custom data to items now, so a function copies the other data with commands."
+  },
+  {
+    "severity": "info",
+    "file": "data/copied_item_data/functions/main.mcfunction",
+    "line": 8,
+    "message": "Loot functions can only copy custom data to items now, so a function copies the other data with commands."
+  },
+  {
+    "severity": "info",
+    "file": "data/copied_item_data/functions/main.mcfunction",
+    "line": 9,
+    "message": "Loot functions can only copy custom data to items now, so a function copies the other data with commands."
+  },
+  {
+    "severity": "warning",
+    "file": "data/datapack_patcher/functions/copied_item_data/main_11.mcfunction",
+    "line": 2,
+    "message": "If this storage contains an item, replace `tag` with `components` and custom data with `components.\"minecraft:custom_data\"`."
+  }
+]

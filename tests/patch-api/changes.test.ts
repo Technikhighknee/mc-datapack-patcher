@@ -617,6 +617,42 @@ test('values of components tell where commands read them', () => {
   );
 });
 
+test('commands can write a number that is in a list now', () => {
+  const change: Omit<Change, 'title'> = {
+    at: components(),
+    values: {
+      custom_model_data: {
+        convert: (value) => ({ floats: [value] }),
+        path: 'floats[0]',
+        numberType: 'float',
+      },
+    },
+  };
+  const path = 'SelectedItem.components."minecraft:custom_model_data"';
+  const migrateLine = (command: string) => {
+    const file = 'data/a/function/x.mcfunction';
+    const { text } = migrate(change, { [file]: command }, ['1.20.5', '1.20.6']);
+    return [
+      text(file),
+      ...text('data/datapack_patcher/functions/a/x_1.mcfunction').trim().split('\n'),
+    ];
+  };
+  expect(migrateLine(`data modify entity @s ${path} set from storage a:b c`)).toEqual([
+    'function datapack_patcher:a/x_1',
+    `execute if data storage a:b c run data modify entity @s ${path}.floats set value []`,
+    `data modify entity @s ${path}.floats append from storage a:b c`,
+  ]);
+  expect(
+    migrateLine(
+      `execute as @a store result entity @s ${path} int 1 run scoreboard players get a b`,
+    ),
+  ).toEqual([
+    'execute as @a run function datapack_patcher:a/x_1',
+    `execute unless data entity @s ${path}.floats[0] run data modify entity @s ${path}.floats set value [0.0f]`,
+    `execute store result entity @s ${path}.floats[0] float 1 run scoreboard players get a b`,
+  ]);
+});
+
 test('datapacks define a removed tag only if they use it', () => {
   const change: Omit<Change, 'title'> = {
     at: reference('tags/item'),

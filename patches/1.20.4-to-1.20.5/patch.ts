@@ -10,6 +10,7 @@ import {
 } from '#patch-api';
 import { ADVANCEMENT_CHANGES } from './advancements.ts';
 import { convertCommands } from './commands.ts';
+import { copyItemDataWithCommands } from './copied-item-data.ts';
 import { ENTITY_CHANGES } from './entities.ts';
 import { RENAMED_ITEM_TAGS, RENAMED_ITEMS } from './identifiers.ts';
 import { moveItemTags } from './item-tags.ts';
@@ -41,7 +42,7 @@ export default definePatch({
     'Items and item data that a macro inserts, for example from a score or storage, must use the new format where they are defined.',
     'Tools without damage and items without a repair cost no longer store these values, so `if data` finds them only after a change.',
     'Paths with the inventory slots of donkeys, mules and llamas are not renumbered. The first chest slot was 2 and is now 0. Checks with `nbt=` are renumbered if the command tells the type of the entity, and reported otherwise.',
-    'The loot function `copy_nbt` could write any item data, but its replacement only writes custom data. Everything else is left out and reported.',
+    'The loot function `copy_nbt` could write any item data, but its replacement only writes custom data. Commands copy the rest if they use the item modifier, or a loot table with a single item. Otherwise, it is left out and reported.',
     'Llama spit now has the damage type `spit` instead of `mob_projectile`. Predicates and tags for damage types are not changed.',
     'Checks that test whether an item has at least a certain enchantment, regardless of the level, cannot be expressed with `nbt=` and are reported.',
     'Several `set_nbt` functions in a row used to merge nested data. Components such as `written_book_content` are now replaced as a whole by the last function.',
@@ -55,6 +56,10 @@ export default definePatch({
       update: (json) => (Array.isArray(json) ? flatten(json) : json),
     }),
     moveItemTags,
+    customOperation(
+      'Commands copy item data that `copy_nbt` can no longer copy',
+      copyItemDataWithCommands,
+    ),
     applyChanges([
       {
         title: 'The item `scute` is called `turtle_scute`',

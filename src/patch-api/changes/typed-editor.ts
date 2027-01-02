@@ -110,6 +110,8 @@ export interface ValueChange {
   convert(value: DataValue, usage: Usage): DataValue | undefined;
   /** Where the old value is inside of the new one, e.g. `floats[0]`. Commands then read it there. */
   path?: string;
+  /** The type of the numbers in this list. Lists of a single type ignore all others. */
+  numberType?: 'float' | 'int';
   /** What to do with commands that read the value, if they have to change and there is no `path`. */
   advice?: string;
   /** Whether paths into the value change as well, e.g. from `{X:1}` to `[I;1]`. */
@@ -1060,8 +1062,18 @@ export class TypedEditor {
       let result = '';
       let position = 0;
       for (const command of commands) {
-        result += body.slice(position, command[0]!.start) + editor.edit(command, usage);
+        result += body.slice(position, command[0]!.start);
+        const start = result.length;
+        result += editor.edit(command, usage);
         position = command.at(-1)!.end;
+        if (editor.preparation?.command === command) editor.preparation.start += start;
+      }
+      if (editor.preparation) {
+        const { start, commands } = editor.preparation;
+        const storing = `execute ${result.slice(start)}${body.slice(position)}`;
+        const call = `function ${usage.createFunction([...commands, storing])}`;
+        const before = result.slice(0, start);
+        return prefix + (before === 'execute ' ? call : `${before}run ${call}`) + suffix;
       }
       return prefix + result + body.slice(position) + suffix;
     }
@@ -1558,6 +1570,10 @@ class ChainEditor {
   private sourceEntries: readonly string[] | undefined;
   /** The commands that replace the last one, given its target. */
   private instead: ((target: string) => string[]) | undefined;
+  /** The new type of the number that `execute store` writes. */
+  private storedType: { index: number; name: string } | undefined;
+  /** What has to happen before the `store` at this position of the edited command. */
+  preparation: { command: ParsedCommand; start: number; commands: string[] } | undefined;
   private readonly commands: readonly ParsedCommand[];
 
   constructor(
@@ -1576,13 +1592,24 @@ class ChainEditor {
   edit(command: ParsedCommand, usage: Usage): string {
     this.arguments = [];
     for (const index of command.keys()) {
-      this.arguments[index] = this.editPart(command, index, usage);
+      this.arguments[index] =
+        this.storedType?.index === index
+          ? this.storedType.name
+          : this.editPart(command, index, usage);
+    }
+    this.storedType = undefined;
+    // The position of `store` is only known now, because the arguments before it can change.
+    if (this.preparation?.command === command) {
+      const rest = command[this.preparation.start]!.start;
+      const before = this.render(command.slice(0, this.preparation.start));
+      const gap = this.body.slice(command[this.preparation.start - 1]!.end, rest);
+      this.preparation.start = before.length + gap.length;
     }
     return command === this.commands.at(-1) ? this.finish(command, usage) : this.render(command);
   }
 
   private render(command: ParsedCommand, target?: string): string {
-    return this.arguments.reduce<string>((text, argument, index) => {
+    return this.arguments.slice(0, command.length).reduce<string>((text, argument, index) => {
       if (argument === undefined) return text;
       const gap =
         index === 0 ? '' : this.body.slice(command[index - 1]!.end, command[index]!.start);
@@ -1731,7 +1758,12 @@ class ChainEditor {
         const readsValue = valueChange !== undefined && !isSet && !isRemoved(command);
         if (readsValue && valueChange.path !== undefined) {
           // The game creates missing objects on the way, but no entries of lists.
-          if (writesPath(command, index) && valueChange.path.includes('[')) {
+          const isFilled =
+            !writesPath(command, index) ||
+            !valueChange.path.includes('[') ||
+            this.replaceList(command, index, `${path}.${valueChange.path}`, valueChange) ||
+            this.storeInList(command, index, `${path}.${valueChange.path}`, valueChange);
+          if (!isFilled) {
             usage.report.warning(
               `The value of \`${path}\` is now in \`${valueChange.path}\`. This command only works if something is already there.`,
             );
@@ -1798,6 +1830,66 @@ class ChainEditor {
       return summoned.id;
     }
     return editor.editId(registry, text, usage);
+  }
+
+  /** A copied value that is now in a list replaces the whole list, which may not exist yet. */
+  private replaceList(
+    command: ParsedCommand,
+    index: number,
+    path: string,
+    { path: inside }: ValueChange,
+  ): boolean {
+    const isCopy =
+      command[0]?.name === 'data' &&
+      index === 4 &&
+      command[5]?.name === 'set' &&
+      command[6]?.name === 'from' &&
+      command.length === 10;
+    if (!isCopy || !inside?.endsWith('[0]') || !this.canBecomeSeveral(command)) return false;
+    const list = path.slice(0, -'[0]'.length);
+    this.instead = (target) => {
+      const source = this.arguments.slice(7).join(' ');
+      const modify = `data modify ${this.arguments[2]} ${target} ${list}`;
+      return [
+        `execute if data ${source} run ${modify} set value []`,
+        `${modify} append from ${source}`,
+      ];
+    };
+    return true;
+  }
+
+  /** `execute store` can only replace an entry of a list if there is one, and of the same type. */
+  private storeInList(
+    command: ParsedCommand,
+    index: number,
+    path: string,
+    { path: inside, numberType }: ValueChange,
+  ): boolean {
+    const start = command.findIndex(({ parser, name }) => !parser && name === 'store');
+    const keywords = (parts: ParsedCommand) =>
+      parts.flatMap(({ parser, name }) => (parser ? [] : [name]));
+    const canPrepare =
+      numberType !== undefined &&
+      command[0]?.name === 'execute' &&
+      start !== -1 &&
+      index > start &&
+      inside?.endsWith('[0]') &&
+      !this.preparation &&
+      !this.body.includes('$(') &&
+      !this.commands.some((part) => keywords(part).includes('return')) &&
+      !keywords(command.slice(start)).some((name) => /^(?:as|at|on|positioned|in)$/.test(name));
+    if (!canPrepare) return false;
+    const place = `${this.textOf(command[index - 2])} ${this.arguments[index - 1]}`;
+    const empty = numberType === 'float' ? '[0.0f]' : '[0]';
+    this.storedType = { index: index + 1, name: numberType };
+    this.preparation = {
+      command,
+      start,
+      commands: [
+        `execute unless data ${place} ${path} run data modify ${place} ${path.slice(0, -'[0]'.length)} set value ${empty}`,
+      ],
+    };
+    return true;
   }
 
   /** `execute summon` has no place for data, so the entity gets it from a command. */
