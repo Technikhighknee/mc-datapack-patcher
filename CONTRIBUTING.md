@@ -50,31 +50,34 @@ Only changes that can break or alter an existing datapack are relevant. New opti
 This is a complete patch:
 
 ```ts
-import { definePatch, renameDirectories, updateItemComponent } from '#patch-api';
+import { applyChanges, components, definePatch, renameDirectories } from '#patch-api';
 
 export default definePatch({
   summary: 'Renames the recipe directory and the fire resistance component.',
   packFormat: { from: 41, to: 48 },
   compatibility: 'partial',
   sources: [{ title: 'Patch notes (Mojang)', url: 'https://www.minecraft.net/...' }],
-  limitations: ['Commands stored in text components are not migrated.'],
+  limitations: ['Resource packs are not migrated.'],
   operations: [
     renameDirectories({ recipes: 'recipe' }),
-    updateItemComponent({
-      title: 'Rename `fire_resistant` to `damage_resistant`',
-      component: 'fire_resistant',
-      update: (components) => {
-        components.set('fire_resistant', { types: '#minecraft:is_fire' });
-        components.rename('fire_resistant', 'damage_resistant');
+    applyChanges([
+      {
+        title: 'Rename `fire_resistant` to `damage_resistant`',
+        at: components(),
+        updateComponents: (components) => {
+          if (!components.has('fire_resistant')) return;
+          components.set('fire_resistant', { types: '#minecraft:is_fire' });
+          components.rename('fire_resistant', 'damage_resistant');
+        },
       },
-    }),
+    ]),
   ],
 });
 ```
 
 `pack.mcmeta` is updated automatically. Operations run in the given order, so rename directories first and use the new names afterwards.
 
-The [patch API](docs/patch-api.md) has operations for directories, JSON, commands, item components and identifiers. If none of them fits, write a custom operation. You can split a large patch into several files in its directory.
+The [patch API](docs/patch-api.md) describes changes of data, item components and identifiers, and has operations for directories, JSON and commands. If none of them fits, write a custom operation. You can split a large patch into several files in its directory.
 
 **Never lose information silently.** If something cannot be converted safely, leave it unchanged and report it with `report.unsupported(...)`. Tell the user what to do instead.
 

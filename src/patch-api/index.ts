@@ -73,12 +73,10 @@ export {
   withoutDefaultNamespace,
 } from './identifiers.ts';
 export { ItemComponents } from './item-components.ts';
-export { type CommandLocation, updateCommandData, updateCommands } from './operations/commands.ts';
+export { type CommandLocation, updateCommands } from './operations/commands.ts';
 export { customOperation } from './operations/custom.ts';
 export { type EntityWrites, redirectEntityWrites } from './operations/entity-writes.ts';
-export { renameIdentifiers } from './operations/identifiers.ts';
 export { moveInlineContent } from './operations/inline-content.ts';
-export { updateItemComponent } from './operations/item-components.ts';
 export { renameProperty, updateJson, updateObjects } from './operations/json.ts';
 export {
   reportCommands,

@@ -3,11 +3,8 @@ import { migrateDatapack } from '../../src/engine/index.ts';
 import {
   moveResources,
   type Operation,
-  renameIdentifiers,
   renameProperty,
-  updateCommandData,
   updateCommands,
-  updateItemComponent,
   updateObjects,
 } from '../../src/patch-api/index.ts';
 import { createPack, singlePatch, textOf } from '../helpers.ts';
@@ -30,85 +27,6 @@ function applyToCommand(command: string, ...operations: Operation[]) {
   const { files, messages } = apply({ 'data/x/function/f.mcfunction': command }, ...operations);
   return { command: textOf(files, 'data/x/function/f.mcfunction'), messages };
 }
-
-describe('updateItemComponent', () => {
-  const rename = updateItemComponent({
-    title: 'Rename',
-    component: 'old',
-    update: (components) => components.rename('old', 'new'),
-  });
-
-  test.each([
-    ['give @s stick[old=1]', 'give @s stick[minecraft:new=1]'],
-    [
-      'give @s stick[a=1,minecraft:old={x:[1b, 2b]},b="]"] 2',
-      'give @s stick[a=1,minecraft:new={x:[1b, 2b]},b="]"] 2',
-    ],
-    ['give @s stick[!old]', 'give @s stick[!minecraft:new]'],
-    [
-      'data merge entity @s {Item:{id:"a",components:{old:1b}}}',
-      'data merge entity @s {Item:{id:"a",components:{"minecraft:new":1b}}}',
-    ],
-    [
-      'clear @s *[old=1,damage~{durability:1}]',
-      'clear @s *[minecraft:new=1,damage~{durability:1}]',
-    ],
-  ])('%s', (input, expected) => {
-    expect(applyToCommand(input, rename)).toEqual({ command: expected, messages: [] });
-  });
-
-  test.each([
-    'setblock ~ ~ ~ furnace[facing=north]{Items: []}',
-    'kill @e[type=pig, tag=old]',
-    'say stick[old=1]',
-    'scoreboard players set old old 1',
-    'give @s stick[old~{}]',
-  ])('leaves %s alone', (input) => {
-    expect(applyToCommand(input, rename)).toEqual({ command: input, messages: [] });
-  });
-
-  test('reports data paths', () => {
-    const { messages } = applyToCommand(
-      'data get entity @s Item.components."minecraft:old"',
-      rename,
-    );
-    expect(messages[0]).toMatch(/refers to the `old` component/);
-  });
-});
-
-test('renameIdentifiers keeps the namespace style and reports other mentions', () => {
-  const operation = renameIdentifiers({
-    registry: 'thing',
-    ids: { 'old.name': 'name' },
-    properties: ['thing'],
-    commandArguments: { use: 0 },
-  });
-  expect(
-    applyToCommand('use old.name {thing:"minecraft:old.name",text:"old.name"}', operation),
-  ).toEqual({
-    command: 'use name {thing:"minecraft:name",text:"old.name"}',
-    messages: [expect.stringContaining('"old.name" may refer to the thing')],
-  });
-  expect(applyToCommand('use old.name.longer', operation).messages).toEqual([]);
-  expect(applyToCommand('other mypack:old.name', operation).messages).toEqual([]);
-  expect(applyToCommand('other minecraft:old.name', operation).messages).toHaveLength(1);
-});
-
-test('updateCommandData visits every kind of embedded data', () => {
-  const operation = updateCommandData({
-    title: 'Mark',
-    update: (compound) => {
-      compound.x = 1;
-    },
-  });
-  const { command } = applyToCommand(
-    'execute if entity @e[nbt={a:1b},nbt=!{b:2}] run summon pig ~ ~ ~ {c:[{}]}',
-    operation,
-  );
-  expect(command).toBe(
-    'execute if entity @e[nbt={a:1b,x:1},nbt=!{b:2,x:1}] run summon pig ~ ~ ~ {c:[{x:1}],x:1}',
-  );
-});
 
 test('updateObjects and renameProperty match identifiers with or without namespace', () => {
   const { files } = apply(

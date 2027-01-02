@@ -7,8 +7,6 @@ Patches import everything from `#patch-api`. They must not import the engine or 
 - [Files](#files)
 - [JSON](#json)
 - [Commands](#commands)
-- [Item components](#item-components)
-- [Identifiers](#identifiers)
 - [Report what cannot be migrated](#report-what-cannot-be-migrated)
 - [Custom operations](#custom-operations)
 - [Values](#values)
@@ -144,7 +142,7 @@ The content of command storages is known if it was copied: after `data modify st
 
 ## Choose an operation
 
-Use these operations for everything that is not a change of data or identifiers.
+Use these operations for everything that is not a change of data, item components or identifiers. They do not know what a property means: `{id:"minecraft:stick"}` can be an item or something that the author invented. So there is no operation that changes data in commands by its names.
 
 
 | Change in Minecraft | Operation |
@@ -156,10 +154,7 @@ Use these operations for everything that is not a change of data or identifiers.
 | JSON objects of a certain type changed | `updateObjects` |
 | A whole JSON file changed its structure | `updateJson` |
 | A command changed its syntax | `updateCommands` |
-| Entity or block data in commands changed | `updateCommandData` |
-| An item component changed | `updateItemComponent` |
 | A property of entities now has to be calculated | `redirectEntityWrites` |
-| Identifiers of a registry were renamed | `renameIdentifiers` |
 | A vanilla tag was removed | Nothing. If the datapack still uses it after the patch, it gets a file that defines it with its last entries |
 | A feature flag was removed | `reportRemovedFeatureFlag` |
 | Something has no equivalent | `reportCommands`, `reportObjects` |
@@ -223,55 +218,11 @@ updateCommands({
 });
 ```
 
-`updateCommandData` visits every compound in commands: entity data, block data, item data and `nbt=` in selectors.
-
-```ts
-updateCommandData({
-  title: 'Rename `Lock` to `lock`',
-  commands: ['setblock', 'data'],
-  update: (compound) => void renameKey(compound, 'Lock', 'lock'),
-});
-```
-
 For arguments such as `stick[damage=1]` or `@e[type=pig]`, use `parseStructuredArgument` and `renderStructuredArgument`. `mapEmbeddedData` transforms the data inside a single argument.
 
 The third parameter of `update` is the command that `execute ... run` executes, if there is one.
 
 Chat messages, for example after `say`, are never interpreted.
-
-## Item components
-
-`updateItemComponent` finds a component everywhere: in recipes, loot tables and other JSON files, in arguments such as `stick[food={...}]`, and in item data such as `{id:"stick",components:{...}}`.
-
-```ts
-updateItemComponent({
-  title: 'Convert `custom_model_data` to lists',
-  component: 'custom_model_data',
-  update: (components, report) => {
-    const value = components.get('custom_model_data');
-    if (value !== undefined && !isObject(value)) {
-      components.set('custom_model_data', { floats: [value] });
-    }
-  },
-});
-```
-
-`components` has the methods `has`, `get`, `set`, `delete`, `rename` and `markRemoved`. The callback also runs for removed components (`!food`), so check with `has` first. Mentions that cannot be understood, such as data paths, are reported automatically.
-
-## Identifiers
-
-The same word can mean different things, so state where these identifiers occur:
-
-```ts
-renameIdentifiers({
-  registry: 'attribute',
-  ids: { 'generic.max_health': 'max_health' },
-  properties: ['attribute', 'type', 'id'], // in JSON and command data
-  commandArguments: { attribute: 1 }, // attribute <target> <attribute>
-});
-```
-
-Other mentions in commands are reported as warnings. Identifiers keep their style with or without `minecraft:`.
 
 ## Report what cannot be migrated
 

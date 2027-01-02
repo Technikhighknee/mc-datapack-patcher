@@ -1,5 +1,4 @@
 import { type Command, parseCommandLine, renderCommandLine } from '../../formats/command.ts';
-import { type DataObject, type DataValue, visitObjects } from '../../formats/data.ts';
 import { mapFunctionCommands } from '../../formats/function-file.ts';
 import type { CommandGrammar } from '../../formats/grammar/command-grammar.ts';
 import { mapEmbeddedData } from '../command-argument.ts';
@@ -71,34 +70,6 @@ export function updateCommands(options: {
       );
     },
   };
-}
-
-/**
- * Transforms every compound (`{...}`) written in commands: entity data, block data, item data,
- * and data inside target selectors.
- */
-export function updateCommandData(options: {
-  title: string;
-  commands?: string | string[];
-  // biome-ignore lint/suspicious/noConfusingVoidType: transformations that only mutate return nothing
-  update: (compound: DataObject, location: CommandLocation) => DataValue | void;
-}): Operation {
-  return updateCommands({
-    title: options.title,
-    commands: options.commands,
-    update: (command, location) =>
-      mapCommandData(command, (value) =>
-        visitObjects(value, (compound) => options.update(compound, location)),
-      ),
-  });
-}
-
-/** Applies a transformation to all JSON and SNBT in the arguments of a command. */
-export function mapCommandData(command: Command, transform: (value: DataValue) => DataValue): void {
-  const end = command.freeTextStart;
-  command.args = command.args.map((argument, index) =>
-    index < end ? mapEmbeddedData(argument, transform) : argument,
-  );
 }
 
 /**

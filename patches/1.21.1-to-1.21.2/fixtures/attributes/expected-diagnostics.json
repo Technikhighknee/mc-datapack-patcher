@@ -4,5 +4,17 @@
     "file": "data/attributes/function/main.mcfunction",
     "line": 6,
     "message": "\"generic.armor\" may refer to the attribute that is now called \"armor\". Check how the datapack uses this text."
+  },
+  {
+    "severity": "warning",
+    "file": "data/attributes/function/main.mcfunction",
+    "line": 8,
+    "message": "\"minecraft:generic.max_health\" may refer to the attribute that is now called \"max_health\". Check how the datapack uses this text."
+  },
+  {
+    "severity": "warning",
+    "file": "data/attributes/function/main.mcfunction",
+    "line": 9,
+    "message": "\"minecraft:generic.armor\" may refer to the attribute that is now called \"armor\". Check how the datapack uses this text."
   }
 ]
