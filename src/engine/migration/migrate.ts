@@ -28,7 +28,7 @@ import { activeRoots, disableInactiveContent } from './inactive-files.ts';
 import { prepareContent } from './prepare-content.ts';
 import { References } from './references.ts';
 import { defineRemovedTags } from './removed-tags.ts';
-import { correctTypingErrors, keepUnknownPlaces, repairWorldData } from './repair-mistakes.ts';
+import { keepUnknownPlaces, repairSourceMistakes, repairWorldData } from './repair-mistakes.ts';
 import {
   KnownProblems,
   reportExistingProblems,
@@ -210,7 +210,7 @@ function applyPatch(
     }
     const step = { from: patch.from, to: patch.to, isFirst: before === undefined };
     if (step.isFirst)
-      correctTypingErrors(workspace.asVersion(patch.from, source ? [source] : []), patch.from);
+      repairSourceMistakes(workspace.asVersion(patch.from, source ? [source] : []), patch.from);
     repairTags(workspace, step);
     repairWorldData(workspace, step);
     const known = new KnownProblems(

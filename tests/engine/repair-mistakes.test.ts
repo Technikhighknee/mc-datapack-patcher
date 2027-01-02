@@ -45,6 +45,29 @@ describe('typing errors', () => {
   });
 });
 
+describe('text', () => {
+  const migrate = (from: string, to: string, command: string) => {
+    const path = 'data/a/functions/x.mcfunction';
+    const { text, messages } = migrateFiles(from, to, { [path]: command });
+    return { command: text(path), messages };
+  };
+
+  test('styles in quotes are corrected since they make the text invalid', () => {
+    const { command, messages } = migrate(
+      '1.20.4',
+      '1.20.5',
+      'tellraw @a {"text":"a","italic":"false","bold":"true"}',
+    );
+    expect(command).toBe('tellraw @a {"text":"a","italic":false,"bold":true}');
+    expect(messages.filter((message) => message.includes('The text style'))).toHaveLength(2);
+  });
+
+  test('tests are not changed', () => {
+    const test = 'execute if data storage a:b {text:{text:"a",italic:"false"}} run say hi';
+    expect(migrate('1.20.4', '1.20.5', test)).toEqual({ command: test, messages: [] });
+  });
+});
+
 describe('world data', () => {
   const structureSet = (placement: object) => ({
     structures: [{ structure: 'minecraft:village_plains', weight: 1 }],

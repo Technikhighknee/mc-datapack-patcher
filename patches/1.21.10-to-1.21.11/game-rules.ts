@@ -1,6 +1,7 @@
 import {
   asNumber,
   type Command,
+  type CommandLocation,
   customOperation,
   type DataObject,
   type DataValue,
@@ -126,8 +127,39 @@ function parseValue(text: string): RuleValue | undefined {
   return /^-?\d+$/.test(text) ? Number(text) : undefined;
 }
 
+/** Where the generated functions keep the value of a rule. */
+const STORAGE = 'datapack_patcher:game_rules';
+
+/** Returns what the old rule returned, or sets the new rule to what the macro wants. */
+function runFunctionInstead(
+  command: Command,
+  name: string,
+  values: { true: RuleValue; false: RuleValue },
+  { createFunction }: CommandLocation,
+): void {
+  const [rule, text] = command.args;
+  const lines =
+    text === undefined
+      ? [
+          `# Returns what \`gamerule ${rule}\` returned until 1.21.10.`,
+          `execute store result storage ${STORAGE} value int 1 run gamerule ${name}`,
+          `execute if data storage ${STORAGE} {value:${Number(values.false)}} run return 0`,
+          'return 1',
+        ]
+      : [
+          `# Does what \`gamerule ${rule}\` did until 1.21.10.`,
+          `data modify storage ${STORAGE} value set value ${text}`,
+          `execute if data storage ${STORAGE} {value:true} run return run gamerule ${name} ${values.true}`,
+          `execute if data storage ${STORAGE} {value:false} run return run gamerule ${name} ${values.false}`,
+        ];
+  command.name = 'function';
+  command.args = createFunction(lines).split(' ');
+}
+
 /** `gamerule <rule> [<value>]` */
-function convertCommand({ args }: Command, report: Reporter): void {
+function convertCommand(command: Command, location: CommandLocation): void {
+  const { args } = command;
+  const { report } = location;
   const [rule, text] = args;
   if (rule === undefined) return;
   if (rule.includes('$(')) {
@@ -142,24 +174,16 @@ function convertCommand({ args }: Command, report: Reporter): void {
     if (converted) args.splice(0, 2, converted.name, String(converted.value));
     return;
   }
-  if (FIRE_RULES[rule]) {
-    report.unsupported(
-      `The game rule \`${rule}\` was replaced with the number \`${FIRE_RADIUS}\`: 0 disables fire spread, 128 is the default, and -1 allows it without players nearby. Rewrite this command.`,
-    );
+  const fire = FIRE_RULES[rule];
+  if (fire) {
+    runFunctionInstead(command, FIRE_RADIUS, fire, location);
     return;
   }
   const name = RENAMED_RULES[rule];
   if (!name) return;
   if (INVERTED_RULES.includes(rule)) {
-    if (text !== undefined) {
-      report.unsupported(
-        `The game rule \`${rule}\` was replaced with \`${name}\`, which has the opposite meaning. Rename it and invert the value of the macro.`,
-      );
-      return;
-    }
-    report.warning(
-      `The game rule \`${rule}\` was replaced with \`${name}\`, which has the opposite meaning. Invert the use of its result.`,
-    );
+    runFunctionInstead(command, name, { true: false, false: true }, location);
+    return;
   }
   args[0] = name;
 }
@@ -180,13 +204,13 @@ export const migrateGameRuleCommands = customOperation(
     updateCommands({
       title: 'Convert the rules',
       commands: 'gamerule',
-      update: (command, { report }) => {
+      update: (command, location) => {
         if (usesBothFireRules && FIRE_RULES[command.args[0] ?? '']) {
-          report.warning(
+          location.report.warning(
             `The game rules \`doFireTick\` and \`allowFireTicksAwayFromPlayer\` were merged into \`${FIRE_RADIUS}\`. This datapack uses both, so check that the last value that is set is the one you want.`,
           );
         }
-        convertCommand(command, report);
+        convertCommand(command, location);
       },
     }).apply(context);
   },

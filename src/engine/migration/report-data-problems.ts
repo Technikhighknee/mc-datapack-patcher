@@ -81,6 +81,14 @@ export function reportNewProblems(
       workspace.reportAt(path).warning(describeExternal(problems));
       continue;
     }
+    if (found.every(({ kind, isFatal }) => kind === 'structure' && !isFatal)) {
+      workspace
+        .reportAt(path)
+        .warning(
+          `Minecraft ${version} loads this file, but probably ignores a part of it: ${describeProblems(found)}. Check whether the game did the same before.`,
+        );
+      continue;
+    }
     workspace
       .reportAt(path)
       .unsupported(

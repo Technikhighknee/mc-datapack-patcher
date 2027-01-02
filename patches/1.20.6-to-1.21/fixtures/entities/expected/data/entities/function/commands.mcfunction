@@ -7,3 +7,5 @@ data merge entity @e[type=fireball,limit=1] {acceleration_power:0d}
 execute if entity @e[type=arrow,nbt={weapon:{id:"minecraft:crossbow"}}] run say a
 summon arrow ~ ~ ~ {weapon:{id:"minecraft:crossbow",count:1}}
 playsound block.trial_spawner.ominous_activate master @s
+
+kill @e[type=arrow,predicate=!datapack_patcher:all_74c7d56f]

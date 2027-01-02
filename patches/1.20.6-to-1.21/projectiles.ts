@@ -73,7 +73,10 @@ function isParallel(left: number[], right: number[]): boolean {
 
 const round = (value: number) => Number(value.toPrecision(7));
 
-function convertCrossbow(arrow: DataObject, { isPattern, report }: Usage): void {
+/** Entities that stored whether a crossbow shot them. */
+const ARROWS = ['minecraft:arrow', 'minecraft:spectral_arrow', 'minecraft:trident'];
+
+function convertCrossbow(arrow: DataObject, { isPattern, checkInstead, report }: Usage): void {
   const value = arrow.ShotFromCrossbow;
   if (value === undefined) return;
   const isShot = isTrue(value);
@@ -81,8 +84,27 @@ function convertCrossbow(arrow: DataObject, { isPattern, report }: Usage): void 
     report.unsupported(CROSSBOW_ADVICE);
     return;
   }
-  // Arrows without a weapon cannot be told apart from others by comparing data.
   if (isPattern && !isShot) {
+    // Comparing data cannot tell that something is missing, but a predicate can.
+    if (checkInstead) {
+      delete arrow.ShotFromCrossbow;
+      const isArrow = (predicate: DataObject) => ({
+        condition: 'minecraft:entity_properties',
+        entity: 'this',
+        predicate: { type: ARROWS, ...predicate },
+      });
+      checkInstead({
+        condition: 'minecraft:all_of',
+        terms: [
+          isArrow({}),
+          {
+            condition: 'minecraft:inverted',
+            term: isArrow({ nbt: '{weapon:{id:"minecraft:crossbow"}}' }),
+          },
+        ],
+      });
+      return;
+    }
     report.unsupported(CROSSBOW_ADVICE);
     return;
   }

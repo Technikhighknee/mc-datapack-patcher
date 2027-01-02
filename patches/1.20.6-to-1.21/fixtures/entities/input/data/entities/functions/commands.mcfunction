@@ -7,3 +7,5 @@ data merge entity @e[type=fireball,limit=1] {power:[0.0,0.0,0.0]}
 execute if entity @e[type=arrow,nbt={ShotFromCrossbow:1b}] run say a
 summon arrow ~ ~ ~ {ShotFromCrossbow:1b}
 playsound block.trial_spawner.charge_activate master @s
+
+kill @e[type=arrow,nbt=!{ShotFromCrossbow:0b,inGround:1b}]

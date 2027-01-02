@@ -17,3 +17,7 @@ advancement grant @s only minecraft:nether/use_lodestone
 data get storage entities:temp HandItems[0]
 function entities:summon with entity @s HandItems[0].components."minecraft:custom_data"
 scoreboard players set FallDistance fall 1
+
+# The slot is unknown, and nothing tells that a saddle is missing.
+execute as @e[type=armor_stand,nbt=!{ArmorItems:[{components:{"minecraft:custom_data":{level:3}}}]}] run say other level
+execute as @e[type=pig,nbt={Saddle:0b}] run say no saddle

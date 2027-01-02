@@ -1,8 +1,0 @@
-[
-  {
-    "severity": "warning",
-    "file": "data/entities/function/data.mcfunction",
-    "line": 10,
-    "message": "exact hand"
-  }
-]

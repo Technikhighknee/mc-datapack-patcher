@@ -8,6 +8,7 @@ import {
   Literal,
   type MovedEntry,
   replaceProperties,
+  stringifySnbt,
   type,
   type Usage,
 } from '#patch-api';
@@ -144,6 +145,7 @@ function combineLists(
     return;
   }
   if (Array.isArray(items)) {
+    if (testAnySlot(entity, itemsField, items, slots, usage)) return;
     const slotOf = (index: number) =>
       usage.isPattern && !usage.isExample ? matchedSlot(items, index, slots) : slots[index];
     if (items.some((item, index) => !isEmpty(item) && slotOf(index) === undefined)) {
@@ -171,6 +173,39 @@ function combineLists(
     }
   }
 }
+
+/**
+ * Tests accepted an item at any position of the old lists. Now every slot has its own property, so
+ * only a predicate can ask for all of them. The item itself often tells its slot, though.
+ */
+function testAnySlot(
+  entity: DataObject,
+  field: string,
+  items: DataValue[],
+  slots: string[],
+  { isPattern, checkInstead }: Usage,
+): boolean {
+  if (!isPattern || !checkInstead) return false;
+  const tested = items.filter((item) => !isEmpty(item));
+  const needsSlot = tested.some(
+    (item) => matchedSlot(items, items.indexOf(item), slots) === undefined,
+  );
+  if (slots !== HAND_SLOTS && !needsSlot) return false;
+  delete entity[field];
+  for (const item of tested) {
+    checkInstead({
+      condition: 'minecraft:any_of',
+      terms: slots.map((slot) => hasData({ equipment: { [slot]: item } })),
+    });
+  }
+  return true;
+}
+
+const hasData = (data: DataObject): DataObject => ({
+  condition: 'minecraft:entity_properties',
+  entity: 'this',
+  predicate: { nbt: stringifySnbt(data) },
+});
 
 /** The old lists replaced all of their slots, while `equipment` keeps what is not mentioned. */
 function clearSlots(field: string, items: DataValue[], slots: string[], usage: Usage): boolean {
@@ -213,6 +248,24 @@ function combineSaddle(entity: DataObject, usage: Usage, equipment: DataObject):
   if (Saddle === undefined) return;
   const isPlaceholder = Saddle instanceof Literal && Saddle.text.startsWith('$(');
   const hasSaddle = isTrue(Saddle);
+  if (usage.isPattern && !isPlaceholder && !hasSaddle && usage.checkInstead) {
+    delete entity.Saddle;
+    usage.checkInstead({
+      condition: 'minecraft:all_of',
+      terms: [
+        {
+          condition: 'minecraft:entity_properties',
+          entity: 'this',
+          predicate: { type: ['minecraft:pig', 'minecraft:strider'] },
+        },
+        {
+          condition: 'minecraft:inverted',
+          term: hasData({ equipment: { saddle: { id: 'minecraft:saddle' } } }),
+        },
+      ],
+    });
+    return;
+  }
   const canRemove = () =>
     !usage.isPartial || usage.runFirst?.('data remove entity @s equipment.saddle');
   if (isPlaceholder || (!hasSaddle && (usage.isPattern || !canRemove()))) {

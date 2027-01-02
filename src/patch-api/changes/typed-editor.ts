@@ -1132,7 +1132,10 @@ export class TypedEditor {
       const result = this.editEntity(typed?.value.trim(), value, place, {
         ...usage,
         isPattern: true,
-        checkInstead: (condition) => checks.push(usage.createPredicate('entity', condition)),
+        // Predicates cannot contain the values of macros.
+        checkInstead: value.includes('$(')
+          ? undefined
+          : (condition) => checks.push(usage.createPredicate('entity', condition)),
       });
       const isRenamed =
         typed && result.id === this.editId('entity_type', typed.value.trim(), usage);

@@ -186,7 +186,10 @@ function forEachVerifiedCommand(
     counts.set(origin, index + 1);
     if (location.isCompared) return line;
     const position = `${origin}#${index}`;
-    return visit({ line, body: commandBody(line), position, origin, location }) ?? line;
+    const body = commandBody(line);
+    // Clicking a text with an empty command does nothing, and no version rejects it.
+    if (body.trim() === '') return line;
+    return visit({ line, body, position, origin, location }) ?? line;
   });
 }
 

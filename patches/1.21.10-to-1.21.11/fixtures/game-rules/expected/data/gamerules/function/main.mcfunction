@@ -13,5 +13,7 @@ $gamerule keep_inventory $(keep)
 say gamerule keepInventory true
 scoreboard players set keepInventory settings 1
 tag @s add doFireTick
-execute store result score #raids settings run gamerule raids
+execute store result score #raids settings run function datapack_patcher:gamerules/main_1
 gamerule random_tick_speed 0
+execute store result score #fire settings run function datapack_patcher:gamerules/main_2
+$function datapack_patcher:gamerules/main_3 {raids:"$(raids)"}

@@ -7,7 +7,7 @@ execute if data entity @s equipment.offhand{id:"minecraft:shield"}.components ru
 execute if data entity @s Inventory[{Slot:1b}] run say slot
 execute as @a[nbt={Inventory:[{Slot:0b}],equipment:{chest:{id:"minecraft:elytra"}}}] run say elytra
 execute as @e[type=zombie,nbt={equipment:{head:{id:"minecraft:iron_helmet"}}}] run say helmet
-execute as @e[nbt={equipment:{mainhand:{id:"minecraft:bow"}}}] run say bow
+execute as @e[predicate=datapack_patcher:entity_b6232bb2] run say bow
 execute as @e[type=!#datapack_patcher:potion,nbt=!{equipment:{saddle:{id:"minecraft:saddle"}}}] run say none
 function datapack_patcher:entities/data_1
 item replace entity @s saddle with saddle
@@ -17,3 +17,7 @@ advancement grant @s only minecraft:adventure/use_lodestone
 data get storage entities:temp HandItems[0]
 function entities:summon with entity @s equipment.mainhand.components."minecraft:custom_data"
 scoreboard players set FallDistance fall 1
+
+# The slot is unknown, and nothing tells that a saddle is missing.
+execute as @e[type=armor_stand,predicate=!datapack_patcher:entity_c4cb7728] run say other level
+execute as @e[type=pig,predicate=datapack_patcher:entity_47d5d3d5] run say no saddle

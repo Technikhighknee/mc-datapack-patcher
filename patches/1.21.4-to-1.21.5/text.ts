@@ -139,7 +139,7 @@ function convertClickEvent(
     case 'suggest_command': {
       // The game removed these characters when the player clicked. Now they are an error.
       const command = removeDisallowedCharacters(escapeInStrings(text));
-      if (action === 'run_command' && !isSign && !/^[/$]/.test(text)) {
+      if (action === 'run_command' && !isSign && text !== '' && !/^[/$]/.test(text)) {
         report.warning(
           `The click event "${text}" has no leading slash. It was not run as a command before, but now it is.`,
         );

@@ -1,4 +1,4 @@
-import { cloneData, type DataValue, isObject } from '../../formats/data.ts';
+import { cloneData, type DataObject, type DataValue, isObject } from '../../formats/data.ts';
 import { parseJson } from '../../formats/json.ts';
 import { currentDirectoryName } from '../../minecraft/registries.ts';
 import type { TypedValue } from '../../minecraft/schema/data-schema.ts';
@@ -8,7 +8,7 @@ import { applyChanges, type } from '../../patch-api/changes/change.ts';
 import { replaceReferences } from '../../patch-api/changes/typed-editor.ts';
 import { checksum, createOptionalTag } from '../../patch-api/generated-tags.ts';
 import { withNamespace } from '../../patch-api/identifiers.ts';
-import type { PatchContext } from '../../patch-api/patch-context.ts';
+import type { PatchContext, Reporter } from '../../patch-api/patch-context.ts';
 import { References } from './references.ts';
 import { FIRST_VERSION_THAT_LOOKS_UP_SURFACE_BIOMES } from './verify-data.ts';
 
@@ -40,8 +40,48 @@ const crosses = ({ from, to }: Step, version: string) =>
   compareVersions(from, version) < 0 && compareVersions(version, to) <= 0;
 const becomesStrict = (step: Step) => crosses(step, FIRST_STRICT_VERSION);
 
+/**
+ * Since 1.20.3, the game rejects a whole text if one of its properties has the wrong type. Before,
+ * it understood them, which the patch to that version takes care of.
+ */
+const FIRST_VERSION_WITH_STRICT_TEXT = '1.20.3';
+const STYLES = ['bold', 'italic', 'underlined', 'strikethrough', 'obfuscated'];
+
+/** Corrects mistakes in the original datapack if it is obvious what was meant. */
+export function repairSourceMistakes(context: PatchContext, version: string): void {
+  correctTypingErrors(context, version);
+  if (compareVersions(version, FIRST_VERSION_WITH_STRICT_TEXT) < 0) return;
+  applyChanges([
+    {
+      title: 'Styles of text are true or false',
+      at: type('TextObject'),
+      mentions: STYLES,
+      update: (text, { report, isPattern }) => {
+        if (!isPattern) correctStyles(text, version, report);
+      },
+    },
+  ]).apply(withoutUnreadable(context));
+}
+
+/** Unreadable files are reported by the patches, once is enough. */
+function withoutUnreadable(context: PatchContext): PatchContext {
+  const files = context.resources().filter(({ path }) => isReadable(context, path));
+  return Object.assign(Object.create(context), { resources: () => files });
+}
+
+function correctStyles(text: DataObject, version: string, report: Reporter): void {
+  for (const style of STYLES) {
+    const value = text[style];
+    if (value !== 'true' && value !== 'false') continue;
+    text[style] = value === 'true';
+    report.repaired(
+      `The text style \`${style}\` was the string \`"${value}"\`, so Minecraft ${version} rejected the whole text. It is \`${value}\` without quotes now, so the text appears.`,
+    );
+  }
+}
+
 /** Corrects identifiers that do not exist if it is obvious what was meant. */
-export function correctTypingErrors(context: PatchContext, version: string): void {
+function correctTypingErrors(context: PatchContext, version: string): void {
   const references = References.of(context, version);
   if (!references) return;
   const corrections = new Map<string, string | undefined>();
