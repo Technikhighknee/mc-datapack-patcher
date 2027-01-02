@@ -107,6 +107,8 @@ export class Examples {
         return { value: converted, warnings: attempt.warnings };
       }
       problem ??= attempt.problem;
+      // The value has a place of its own, so it is not incomplete.
+      if (!isPattern && this.relocate(steps, value, start, usage)) break;
     }
     return { problem };
   }

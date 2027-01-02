@@ -24,7 +24,7 @@ const ENCHANTMENTS_ADVICE =
   'Enchantments are now a map without an order. Access a level with `components."minecraft:enchantments".levels."minecraft:sharpness"`.';
 
 const FIRST_ENCHANTMENT =
-  'Enchantments no longer have an order. This works as before for items with a single enchantment. If there are several, it can be the level of another one than before.';
+  'Enchantments no longer have an order. This works as before for items with a single enchantment. If there are several, it can be another one than before.';
 
 const DECORATIONS =
   'The decorations of a map are no longer a list. This now reads the one named `+`, which explorer maps have. If you gave the decoration another `id`, use that name.';
@@ -66,6 +66,18 @@ export const ITEM_CHANGES: Change[] = [
       },
       'StoredEnchantments[0].lvl': {
         candidates: () => pathsToLevels('stored_enchantments'),
+        difference: FIRST_ENCHANTMENT,
+        advice: ENCHANTMENTS_ADVICE,
+      },
+      'Enchantments[0].id': {
+        candidates: () => pathsToLevels('enchantments'),
+        isKey: true,
+        difference: FIRST_ENCHANTMENT,
+        advice: ENCHANTMENTS_ADVICE,
+      },
+      'StoredEnchantments[0].id': {
+        candidates: () => pathsToLevels('stored_enchantments'),
+        isKey: true,
         difference: FIRST_ENCHANTMENT,
         advice: ENCHANTMENTS_ADVICE,
       },

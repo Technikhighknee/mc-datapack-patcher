@@ -15,3 +15,11 @@ execute store result storage behavior:result copied int 1 run data get storage b
 execute store success storage behavior:result lacks_level int 1 unless data entity @e[tag=plain,limit=1] Item.tag.Enchantments[0].lvl
 execute store success storage behavior:result plain_level int 1 if data entity @e[tag=plain,limit=1] Item.tag.Enchantments[0].lvl
 execute store result storage behavior:result not_lacking int 1 unless data entity @e[tag=sword,limit=1] Item.tag.Enchantments[0].lvl
+data modify storage behavior:data books set value ["minecraft:protection"]
+data modify entity @e[tag=book,limit=1] Item.tag.StoredEnchantments[0].id set from storage behavior:data books[0]
+execute store success storage behavior:result is_protection int 1 if data entity @e[tag=book,limit=1] Item.tag.StoredEnchantments[{id:"minecraft:protection",lvl:3s}]
+execute store success storage behavior:result is_sharpness int 1 if data entity @e[tag=book,limit=1] Item.tag.StoredEnchantments[{id:"minecraft:sharpness",lvl:3s}]
+data modify entity @e[tag=sword,limit=1] Item.tag.Enchantments[0].id set value "minecraft:looting"
+data modify storage behavior:result name set from entity @e[tag=sword,limit=1] Item.tag.Enchantments[0].id
+data modify entity @e[tag=plain,limit=1] Item.tag.Enchantments[0].id set value "minecraft:looting"
+data modify entity @e[tag=plain,limit=1] Item.tag.Enchantments set value [{}]

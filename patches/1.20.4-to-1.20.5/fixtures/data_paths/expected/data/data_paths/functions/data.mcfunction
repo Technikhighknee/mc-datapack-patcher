@@ -35,3 +35,6 @@ execute store result score @s data_paths run function datapack_patcher:data_path
 function datapack_patcher:data_paths/data_2
 execute store success score @s data_paths run function datapack_patcher:data_paths/data_3
 data remove block 0 0 0 Items[{components:{"minecraft:enchantments":{levels:{"minecraft:vanishing_curse":1}}}}]
+function datapack_patcher:data_paths/data_6
+function datapack_patcher:data_paths/data_7
+execute as @e[type=donkey] run data modify entity @s Items[2].components."minecraft:enchantment_glint_override" set value true

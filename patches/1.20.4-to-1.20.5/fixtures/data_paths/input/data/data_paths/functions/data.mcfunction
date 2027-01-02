@@ -35,3 +35,6 @@ execute store result score @s data_paths run data get entity @s SelectedItem.tag
 data modify block 0 0 0 Items[0].tag.Enchantments[0].lvl set value 1s
 execute store success score @s data_paths if data entity @s SelectedItem.tag.Enchantments[0].lvl
 data remove block 0 0 0 Items[{tag:{Enchantments:[{id:"minecraft:vanishing_curse"}]}}]
+data modify entity @s SelectedItem.tag.StoredEnchantments[0].id set from storage data_paths:books list[0]
+data modify storage data_paths:books name set from entity @s SelectedItem.tag.Enchantments[0].id
+execute as @e[type=donkey] run data modify entity @s Items[2].tag.Enchantments set value [{}]

@@ -143,6 +143,12 @@ export interface KnownPath {
    * of the path, e.g. `[0]`. Tests use `execute if function`, which exists since 1.20.3.
    */
   candidates?: (rest: string) => readonly string[];
+  /**
+   * Whether the old value is the last key of the new path, because entries such as
+   * `{id:"a",lvl:1}` became properties such as `a:1`. Use it with `candidates`, one for each key.
+   * Commands that write the key then rename the property with a macro, which exists since 1.20.2.
+   */
+  isKey?: boolean;
   /** The new paths of all parts, if an object was split. Commands remove or write all of them. */
   parts?: readonly string[];
   /** What is different although there is a new path. */
@@ -998,21 +1004,25 @@ export class TypedEditor {
 
   /** Edits what follows a key, if the key itself stays the same. */
   private editInside(
-    [step, ...rest]: readonly PathStep[],
+    [step, ...inside]: readonly PathStep[],
     places: readonly DataPlace[],
     next: { places: readonly DataPlace[]; owners: Alternatives },
     usage: Usage,
     parents: readonly Parent[],
     use: PathUse,
   ): EditedPath | undefined {
+    const [entry] = inside;
+    const isEntry = entry?.kind === 'index' && /^-?\d+$/.test(entry.text);
+    const rest = isEntry ? inside.slice(1) : inside;
     if (step?.kind !== 'key' || rest[0]?.kind !== 'key') return undefined;
     const located = this.examples.locate([step], this.schema.anyOf(places)!, { ...usage, parents });
     if ('problem' in located || located.value.text !== step.text) return undefined;
     const attempt = collectReports(usage);
     const inner = { value: {}, types: next.owners.flat() };
+    const start = isEntry ? this.schema.follow(next.places, 0).places : next.places;
     const edited = this.editPath(
       renderSteps(rest),
-      next.places,
+      start,
       { ...attempt.usage, parents: [...parents, inner] },
       use,
     );
@@ -1020,7 +1030,7 @@ export class TypedEditor {
     const isChanged = edited.path !== renderSteps(rest) || edited.entries || edited.several;
     if (!isChanged || edited.isUnsupported || attempt.hasProblem()) return undefined;
     attempt.report();
-    return prefixPaths(edited, `${step.text}.`);
+    return prefixPaths(edited, `${step.text}${isEntry ? `[${entry.text}]` : ''}.`);
   }
 
   private editFilter(text: string, place: DataPlace | undefined, usage: Usage): string {
@@ -1091,7 +1101,7 @@ export class TypedEditor {
     if (known?.isGone && readsNothing) return { path: original };
     const several = canSplit ? severalPaths(known) : undefined;
     if (several && known?.parts) return { path: original, several };
-    if (known?.difference !== undefined) usage.report.warning(known.difference);
+    if (known?.difference !== undefined && !several) usage.report.warning(known.difference);
     if (known?.path !== undefined) {
       const parsed = parseDataPath(known.path)!;
       const keys = parsed.flatMap((step) => (step.kind === 'key' ? [step] : []));
@@ -1937,6 +1947,8 @@ class ChainEditor {
           );
         }
         if (!isConverted) return text;
+        const difference = edited.several?.difference;
+        if (difference !== undefined) usage.report.warning(difference);
         if (edited.several && this.textOf(command[index - 3]) === 'data') return undefined;
         if (this.editMoved(command, index, path, usage)) return undefined;
         this.places = places;
@@ -2154,12 +2166,15 @@ class ChainEditor {
   private useSeveral(
     command: ParsedCommand,
     index: number,
-    { paths, areParts }: SeveralPaths,
+    { paths, areParts, isKey }: SeveralPaths,
     usage: Usage,
   ): boolean {
     const [data, action, kind] = command.map(({ name }) => name);
     if (this.testSeveral(command, index, paths, usage)) return true;
     if (data !== 'data' || command !== this.commands.at(-1)) return false;
+    if (isKey && action !== 'remove') {
+      return this.renameKey(command, index, paths, usage) || this.copyKey(command, index, paths);
+    }
     const renderWith = (path: string, target: string) => {
       this.arguments[index] = path;
       return this.render(command, target);
@@ -2200,6 +2215,69 @@ class ChainEditor {
       return true;
     }
     return areParts && index === 4 && this.writeParts(command, paths, usage);
+  }
+
+  /** Writes the name of the property that exists. */
+  private copyKey(command: ParsedCommand, index: number, paths: readonly string[]): boolean {
+    const isCopy = index === 9 && command[6]?.name === 'from' && command.length === 10;
+    if (!isCopy || !this.canBecomeSeveral(command)) return false;
+    this.instead = (target) => {
+      const [, , kind, , place, operation, , sourceKind, source] = this.arguments;
+      return [
+        ...paths.map((path) => {
+          const last = parseDataPath(path)?.at(-1);
+          const key = JSON.stringify(last?.kind === 'key' ? last.key : path);
+          const write = `data modify ${kind} ${target} ${place} ${operation} value ${key}`;
+          return `execute if data ${sourceKind} ${source} ${path} run return run ${write}`;
+        }),
+        'return fail',
+      ];
+    };
+    return true;
+  }
+
+  /** Gives the property that exists the name that the command writes. */
+  private renameKey(
+    command: ParsedCommand,
+    index: number,
+    paths: readonly string[],
+    usage: Usage,
+  ): boolean {
+    const isSet = command[1]?.name === 'modify' && index === 4 && command[5]?.name === 'set';
+    if (!isSet || !this.canBecomeSeveral(command)) return false;
+    const keys = paths.map((path) => {
+      const last = parseDataPath(path)?.at(-1);
+      return last?.kind === 'key' ? last : undefined;
+    });
+    const [first] = keys;
+    if (!first || keys.includes(undefined)) return false;
+    const map = paths[0]!.slice(0, -`.${first.text}`.length);
+    this.instead = (target) => {
+      const place = `${this.arguments[2]} ${target}`;
+      const [write] = usage
+        .createFunction([
+          `data modify ${place} ${map}."$(text)" set from storage ${COPIED_TEXT} value`,
+        ])
+        .split(' ');
+      const [rename] = usage
+        .createFunction([
+          `data modify storage ${COPIED_TEXT} value set from ${place} ${map}."$(key)"`,
+          `data remove ${place} ${map}."$(key)"`,
+          `function ${write} with storage ${COPIED_TEXT}`,
+        ])
+        .split(' ');
+      return [
+        `data remove storage ${COPIED_TEXT} text`,
+        `data modify storage ${COPIED_TEXT} text set ${this.arguments.slice(6).join(' ')}`,
+        `execute unless data storage ${COPIED_TEXT} text run return fail`,
+        ...paths.map(
+          (path, position) =>
+            `execute if data ${place} ${path} run return run function ${rename} {key:"${keys[position]!.key}"}`,
+        ),
+        'return fail',
+      ];
+    };
+    return true;
   }
 
   /** Converts copied text with a macro, because its content is only known in the game. */
@@ -2502,13 +2580,18 @@ interface SeveralPaths {
   paths: readonly string[];
   /** Whether all of them together replace the old path. Otherwise, only one of them exists. */
   areParts: boolean;
+  /** Whether the old value is the last key of these paths. */
+  isKey?: boolean | undefined;
+  /** What is different if commands can use the paths. */
+  difference?: string | undefined;
   advice: string | undefined;
 }
 
 function severalPaths(known: FoundPath | undefined): SeveralPaths | undefined {
   const paths = known?.parts ?? known?.candidates;
   if (!paths || paths.length === 0) return undefined;
-  return { paths, areParts: known?.parts !== undefined, advice: known?.advice };
+  const { isKey, difference, advice } = known ?? {};
+  return { paths, areParts: known?.parts !== undefined, isKey, difference, advice };
 }
 
 interface EditedPath {
