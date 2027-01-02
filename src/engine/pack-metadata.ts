@@ -90,6 +90,32 @@ export function hideGameFiles(value: DataValue, namespace: string, pathPattern: 
   value.filter = { ...filter, block: [...block, entry] };
 }
 
+/** Tells which files of the game a datapack hides, or undefined if it hides none. */
+export function hiddenGameFiles(
+  value: DataValue | undefined,
+): ((path: string) => boolean) | undefined {
+  const filter = isObject(value) && isObject(value.filter) ? value.filter : {};
+  const block = Array.isArray(filter.block) ? filter.block : [];
+  const patterns = block.flatMap((entry) => {
+    if (!isObject(entry)) return [];
+    const namespace = toPattern(entry.namespace);
+    const path = toPattern(entry.path);
+    return path && namespace?.test('minecraft') ? [path] : [];
+  });
+  if (patterns.length === 0) return undefined;
+  return (path) => patterns.some((pattern) => pattern.test(path));
+}
+
+/** The game searches anywhere in the text, and everything matches if there is no expression. */
+function toPattern(text: DataValue | undefined): RegExp | undefined {
+  if (text === undefined) return /(?:)/;
+  try {
+    return typeof text === 'string' ? new RegExp(text) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Returns the metadata without the overlays in the given directories. */
 export function removeOverlays(metadata: Uint8Array, directories: readonly string[]): Uint8Array {
   const text = new TextDecoder().decode(metadata);

@@ -1,4 +1,5 @@
 import { type DataObject, type DataValue, isObject } from '../../formats/data.ts';
+import { REFERENCED_LOOT_TABLES } from '../../minecraft/loot-table-references.ts';
 import { registriesOf } from '../../minecraft/official-registries.ts';
 import { currentDirectoryName } from '../../minecraft/registries.ts';
 import { compareVersions } from '../../minecraft/versions.ts';
@@ -233,10 +234,52 @@ export function disableInvalidContent(
 ): DataProblem[] {
   const problems = findDataProblems(workspace, step.to);
   if (!crosses(step, FIRST_VERSION_THAT_REQUIRES_VALID_FILES)) return problems;
+  completeFilters(workspace, step);
   const disabled = disableInvalidFiles(workspace, problems, known, step);
   defineMissingTags(result, step, true);
   replaceMissingReferencesInFiles(result, step, disabled);
   return findDataProblems(workspace, step.to);
+}
+
+/**
+ * Datapacks can hide files of the game. Other files of the game that refer to them were loaded
+ * nevertheless, and now they would prevent the world from loading.
+ */
+function completeFilters(workspace: Workspace, step: Step): void {
+  const references = References.of(workspace, step.to);
+  const metadata = workspace.readJson(METADATA_PATH);
+  if (!references || metadata === undefined) return;
+  const hidden = new Set(references.hiddenFiles('recipe').map((id) => id.replace(/^.*\//, '')));
+  const advancements = (registriesOf(step.to)?.names('advancement') ?? []).filter(
+    (name) =>
+      name.startsWith('recipes/') &&
+      hidden.has(name.replace(/^.*\//, '')) &&
+      references.exists('advancement', name),
+  );
+  if (advancements.length > 0) {
+    const names = advancements.map((name) => name.slice('recipes/'.length)).sort();
+    hideGameFiles(metadata, 'minecraft', `^advancement/recipes/(?:${names.join('|')})\\.json$`);
+    workspace.writeJson(METADATA_PATH, metadata);
+    workspace
+      .reportAt(METADATA_PATH)
+      .repaired(
+        `The filter of the datapack hides recipes of the game: ${list(advancements.map((name) => name.replace(/^.*\//, '')))}. Since ${step.to}, the advancements of the game that unlock them would prevent the world from loading, so the filter hides them as well. They had no other purpose.`,
+      );
+  }
+  for (const name of references.hiddenFiles('loot_table')) {
+    const isNeeded = REFERENCED_LOOT_TABLES[name]?.some((path) => {
+      const registry = path.slice(0, path.indexOf('/'));
+      return !references.isHiddenFile(registry, path.slice(registry.length + 1));
+    });
+    if (!isNeeded) continue;
+    const path = resourcePath(workspace, 'loot_table', `minecraft:${name}`);
+    workspace.writeJson(path, neutralContent('loot_table', step.to));
+    workspace
+      .reportAt(path)
+      .repaired(
+        `The filter of the datapack hides the loot table \`minecraft:${name}\`, so it was empty. Since ${step.to}, the world would not load because the game still refers to it, so this file contains an empty loot table now.`,
+      );
+  }
 }
 
 function disableInvalidFiles(

@@ -1,7 +1,12 @@
 import { registriesOf } from '../../minecraft/official-registries.ts';
-import { currentDirectoryName, type Registries } from '../../minecraft/registries.ts';
+import {
+  currentDirectoryName,
+  directoryNames,
+  type Registries,
+} from '../../minecraft/registries.ts';
 import { withNamespace } from '../../patch-api/identifiers.ts';
 import type { PatchContext, ResourceFile } from '../../patch-api/patch-context.ts';
+import { hiddenGameFiles, METADATA_PATH } from '../pack-metadata.ts';
 import { isTypingError } from './typing-errors.ts';
 
 /** Knows what the game and the datapack provide. */
@@ -9,7 +14,7 @@ export class References {
   private readonly registries: Registries;
   private readonly own: ReadonlySet<string>;
   private readonly namespaces: ReadonlySet<string>;
-
+  private readonly isHidden: ((path: string) => boolean) | undefined;
   private readonly missing: ReadonlySet<string>;
 
   /** `missing` are files that do not count, such as `recipe minecraft:bread`. */
@@ -22,6 +27,7 @@ export class References {
     this.missing = missing;
     const files = context.resources();
     this.own = new Set(files.map(referenceTo));
+    this.isHidden = hiddenGameFiles(context.readJson(METADATA_PATH));
     this.namespaces = new Set(files.map(({ id }) => namespaceOf(id)));
   }
 
@@ -46,7 +52,27 @@ export class References {
     const full = plain.includes(':') ? plain : `minecraft:${plain}`;
     if (this.missing.has(`${name} ${full}`)) return false;
     if (this.own.has(`${name} ${full}`)) return true;
-    return this.registries.has(name, full);
+    const isProvided = this.registries.has(name, full);
+    return isProvided && this.isHiddenFile(name, full) ? false : isProvided;
+  }
+
+  /** Whether the datapack hides a file of the game with a filter and does not replace it. */
+  isHiddenFile(registry: string, id: string): boolean {
+    const name = currentDirectoryName(registry);
+    const full = withNamespace(id);
+    const { isHidden } = this;
+    if (!isHidden || !full.startsWith('minecraft:') || !this.isExtensible(name)) return false;
+    if (this.own.has(`${name} ${full}`)) return false;
+    const path = `${full.slice('minecraft:'.length)}.json`;
+    return directoryNames(name).some(
+      (directory) => this.registries.readsDirectory(directory) && isHidden(`${directory}/${path}`),
+    );
+  }
+
+  /** The files of the game in a registry that the datapack hides and does not replace. */
+  hiddenFiles(registry: string): string[] {
+    if (!this.isHidden) return [];
+    return this.registries.names(registry).filter((name) => this.isHiddenFile(registry, name));
   }
 
   /** Whether the game provides the entry in any version. */

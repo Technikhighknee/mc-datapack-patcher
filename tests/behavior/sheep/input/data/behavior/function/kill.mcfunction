@@ -1,0 +1,10 @@
+$summon sheep 3 100 3 {NoGravity:1b,Tags:["target"],$(data)}
+kill @e[type=sheep,tag=target]
+$execute store result storage behavior:result $(id).white_wool int 1 if entity @e[type=item,nbt={Item:{id:"minecraft:white_wool"}}]
+$execute store result storage behavior:result $(id).red_wool int 1 if entity @e[type=item,nbt={Item:{id:"minecraft:red_wool"}}]
+$execute store result storage behavior:result $(id).blue_wool int 1 if entity @e[type=item,nbt={Item:{id:"minecraft:blue_wool"}}]
+$execute store result storage behavior:result $(id).mutton int 1 if entity @e[type=item,nbt={Item:{id:"minecraft:mutton"}}]
+$execute store result storage behavior:result $(id).bone int 1 if entity @e[type=item,nbt={Item:{id:"minecraft:bone"}}]
+$execute store result storage behavior:result $(id).gold_nugget int 1 if entity @e[type=item,nbt={Item:{id:"minecraft:gold_nugget"}}]
+$execute store result storage behavior:result $(id).diamond int 1 if entity @e[type=item,nbt={Item:{id:"minecraft:diamond"}}]
+kill @e[type=item]

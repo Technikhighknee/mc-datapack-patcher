@@ -1,0 +1,8 @@
+{
+  "description": "Drops of sheep if only the table of one color was replaced",
+  "from": "1.21.1",
+  "via": [
+    "1.21.2",
+    "1.21.5"
+  ]
+}

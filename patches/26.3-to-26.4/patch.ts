@@ -21,7 +21,7 @@ export default definePatch({
   ],
   limitations: [
     'Ores that are discarded because they touch air no longer try the next target. Ore features that depend on this are not detected.',
-    'Numbers that commands convert from decimals to integers are now rounded down and limited to the valid range. Commands that depend on the old conversion are not detected.',
+    'Decimal numbers that `/data` writes to `long` values and to arrays such as `[B; 1b]` are now always rounded down and limited to the valid range. `-1.5f` became `-1L` and is `-2L` now, and `300.7d` became `44b` and is `127b` now. Commands that depend on this are not detected.',
     '`/fillbiome` now changes single blocks instead of cells of four blocks.',
     'Equipment with `replace_disk` effects such as Frost Walker no longer changes blocks when worn by mobs if the game rule `mob_griefing` is off.',
     'Placed features with horizontal offsets from unknown int providers are not checked for positions outside of the neighboring chunks.',

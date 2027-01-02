@@ -24,6 +24,7 @@ import { convertInstrument } from './instruments.ts';
 import { LOCK_CHANGES } from './locks.ts';
 import { replaceEmptyLootTable } from './loot-command.ts';
 import { convertRecipe } from './recipes.ts';
+import { moveSheepToOneTable } from './sheep.ts';
 import { removeInvalidSelector } from './text.ts';
 import { WORLD_GENERATION_CHANGES } from './world-generation.ts';
 
@@ -55,9 +56,9 @@ export default definePatch({
   limitations: [
     'Containers can only be locked with the exact text component of the key. Keys whose name has a color or another format no longer open them.',
     'Features that were placed with `carving_mask` appear in random blocks of caves instead of all of them.',
-    'Overrides of the vanilla sheep loot tables are not adapted to the new dispatch through `entities/sheep`.',
   ],
   operations: [
+    customOperation('All sheep use one loot table that chooses their color', moveSheepToOneTable),
     updateCommands({
       title: 'Report vehicles that nobody can ride anymore',
       commands: 'ride',

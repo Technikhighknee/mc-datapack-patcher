@@ -1,0 +1,348 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:loot_table",
+              "value": "minecraft:entities/sheep/white",
+              "conditions": [
+                {
+                  "condition": "minecraft:entity_properties",
+                  "entity": "this",
+                  "predicate": {
+                    "type_specific": {
+                      "type": "minecraft:sheep",
+                      "color": "white",
+                      "sheared": false
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:loot_table",
+              "value": "minecraft:entities/sheep/red",
+              "conditions": [
+                {
+                  "condition": "minecraft:entity_properties",
+                  "entity": "this",
+                  "predicate": {
+                    "type_specific": {
+                      "type": "minecraft:sheep",
+                      "color": "red",
+                      "sheared": false
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:loot_table",
+              "value": {
+                "type": "minecraft:entity",
+                "pools": [
+                  {
+                    "rolls": 1,
+                    "entries": [
+                      {
+                        "type": "minecraft:loot_table",
+                        "value": "datapack_patcher:entities/sheep"
+                      }
+                    ]
+                  },
+                  {
+                    "rolls": 1,
+                    "entries": [
+                      {
+                        "type": "minecraft:alternatives",
+                        "children": [
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/white",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "white",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/orange",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "orange",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/magenta",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "magenta",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/light_blue",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "light_blue",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/yellow",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "yellow",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/lime",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "lime",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/pink",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "pink",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/gray",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "gray",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/light_gray",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "light_gray",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/cyan",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "cyan",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/purple",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "purple",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/blue",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "blue",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/brown",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "brown",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/green",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "green",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/red",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "red",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "minecraft:loot_table",
+                            "value": "minecraft:entities/sheep/black",
+                            "conditions": [
+                              {
+                                "condition": "minecraft:entity_properties",
+                                "entity": "this",
+                                "predicate": {
+                                  "type_specific": {
+                                    "type": "minecraft:sheep",
+                                    "color": "black",
+                                    "sheared": false
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

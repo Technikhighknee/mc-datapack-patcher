@@ -1,0 +1,8 @@
+{
+  "description": "Drops of sheep whose loot tables for some colors were replaced",
+  "from": "1.21.1",
+  "via": [
+    "1.21.2",
+    "1.21.5"
+  ]
+}

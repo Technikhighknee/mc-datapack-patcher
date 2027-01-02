@@ -30,7 +30,7 @@ export default definePatch({
     'The game now resolves text components and click events of signs only with `allow_op_features`. Signs in structure files are not adapted.',
     'Commands that swing arms no longer reset the attack strength, and the animation of `/swing` no longer depends on the held item.',
     'The slot source `contents` now includes empty slots, which matters if it is limited with `limit_slots`.',
-    'Several commands, such as `/give` with too many items or `/tick step`, now fail instead of returning 0, and `/team join` only counts entities that changed their team. Functions that store these results are not detected.',
+    '`/give` with too many items now fails. Before, it gave nothing either, but counted as successful.',
     'Numbers with type suffixes in `nbt` strings of JSON files are not adapted to the new types of furnace and brewing stand data.',
     'The palettes of custom trim materials must be moved to `textures/palettes/trim` in the resource pack.',
     'Straw beds use the default rules in custom dimensions and biomes, because 26.2 has no setting for them.',
@@ -56,6 +56,18 @@ export default definePatch({
     }),
     moveTagDirectories,
     reportRecursiveReferences,
+    reportCommands({
+      severity: 'warning',
+      pattern: /\b(?:store (?:result|success) .*|return )run team leave\b/,
+      message:
+        'The result of `team leave` no longer counts entities that were in no team, and the command fails if there are no others. Check what the datapack does with the result.',
+    }),
+    reportCommands({
+      severity: 'warning',
+      pattern: /\b(?:store (?:result|success) .*|return )run gamerule \S+ \S/,
+      message:
+        'Setting a game rule to the value that it already has now fails and returns 0. Check what the datapack does with the result.',
+    }),
     reportCommands({
       pattern: /\bschedule clear \S*#/,
       message:

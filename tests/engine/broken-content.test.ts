@@ -81,3 +81,31 @@ test('files that never loaded are disabled before they prevent the world from lo
   const others = messages.filter((message) => !message.startsWith('repaired'));
   expect(others.every((message) => message.includes('already has problems'))).toBe(true);
 });
+
+test('files of the game that refer to hidden ones do not prevent the world from loading', () => {
+  const { json, messages, text } = migrate('26.2', '26.3', {
+    'pack.mcmeta': {
+      pack: { description: '', min_format: [107, 1], max_format: [107, 1] },
+      filter: {
+        block: [
+          { namespace: 'minecraft', path: 'recipe/(bread|cake)\\.json' },
+          { namespace: 'minecraft', path: 'loot_table/gameplay/fishing/(fish|junk)' },
+          { namespace: 'other', path: 'loot_table/.*' },
+        ],
+      },
+    },
+    'data/minecraft/recipe/cake.json': {
+      type: 'minecraft:crafting_shapeless',
+      ingredients: ['minecraft:stone'],
+      result: { id: 'minecraft:cake' },
+    },
+    'data/minecraft/loot_table/gameplay/fishing/junk.json': table(STONE),
+  });
+  expect(json('pack.mcmeta').filter.block.at(-1)).toEqual({
+    namespace: '^minecraft$',
+    path: '^advancement/recipes/(?:food/bread)\\.json$',
+  });
+  expect(json('data/minecraft/loot_table/gameplay/fishing/fish.json')).toEqual({ pools: [] });
+  expect(text('data/minecraft/loot_table/gameplay/fishing/junk.json')).toContain('stone');
+  expect(messages.filter((message) => message.startsWith('repaired'))).toHaveLength(2);
+});
