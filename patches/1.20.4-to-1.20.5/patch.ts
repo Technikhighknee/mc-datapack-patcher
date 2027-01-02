@@ -20,6 +20,7 @@ import { RENAMED_ITEM_TAGS, RENAMED_ITEMS } from './identifiers.ts';
 import { moveItemTags } from './item-tags.ts';
 import { ITEM_CHANGES } from './items.ts';
 import { PREDICATE_CHANGES } from './json-predicates.ts';
+import { testLodestonesInInventory } from './lodestones.ts';
 import { LOOT_CHANGES } from './loot-tables.ts';
 import { convertParticleJson } from './particles.ts';
 import { convertRecipe } from './recipes.ts';
@@ -111,6 +112,7 @@ export default definePatch({
       'Players jump, levitate and dig as before with effect levels above 127',
       convertStrongEffects,
     ),
+    testLodestonesInInventory,
     convertCommands,
     updateJson({
       title: 'Damage type tags with `mob_projectile` also contain the new type `spit`',

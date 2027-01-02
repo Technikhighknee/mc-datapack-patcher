@@ -11,3 +11,6 @@ setblock ~ ~ ~ chest keep
 setblock ~ ~ ~ oak_sign
 setblock ~ ~ ~ chest{Items:[]}
 data modify storage syntax:a large set value {float:-3.4028235E38f,double:1.7976931348623157E308d,normal:3.4028235E38f}
+# The name of a score holder is no data, although it looks like it.
+scoreboard players set offset[1_to_5] syntax 1
+execute if score offset[1_to_5] syntax matches 1 run scoreboard players operation #{1_a} syntax = b[2_a] syntax

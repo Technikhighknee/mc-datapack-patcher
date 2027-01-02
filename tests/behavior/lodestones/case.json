@@ -1,0 +1,5 @@
+{
+  "description": "Selectors for lodestone compasses of a dimension",
+  "from": "1.20.4",
+  "via": ["1.20.5"]
+}

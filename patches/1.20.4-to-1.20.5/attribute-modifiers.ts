@@ -46,6 +46,18 @@ const WEAPON_ATTRIBUTES: Record<string, [damage: number, speed: number]> = {
 const ATTACK_DAMAGE_UUID = '[I;-885041709,1683771192,-1533567981,-1556236849]';
 const ATTACK_SPEED_UUID = '[I;-98353636,1098926181,-1340359474,-1752847197]';
 
+/** Any identifier that is not used by the game. */
+const NO_ARMOR_UUID = '[I;1685352801,1634755955,1952542819,1751478626]';
+/** Prevents that armor gets its default attributes. */
+export const NO_ATTRIBUTES: DataValue[] = [
+  {
+    type: 'minecraft:generic.armor',
+    uuid: new Literal(NO_ARMOR_UUID),
+    name: 'No armor',
+    amount: 0,
+    operation: 'add_value',
+  },
+];
 const ARMOR = /_(?:helmet|chestplate|leggings|boots)$/;
 
 /**
@@ -66,9 +78,8 @@ export function convertAttributeModifiers(
     .filter(hasEffect)
     .map((modifier) => convertAttributeModifier(modifier, usage));
   if (converted.length === 0 && item !== undefined && ARMOR.test(item)) {
-    usage.report.unsupported(
-      'Armor with an empty list of attribute modifiers now has its default attributes. Add a modifier with the amount 0 to remove them.',
-    );
+    // Armor with an empty list has its default attributes now, unlike tools and weapons.
+    return NO_ATTRIBUTES;
   }
   return converted;
 }

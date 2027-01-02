@@ -1,6 +1,7 @@
 import {
   asIntegerList,
   asNumber,
+  cloneData,
   type DataObject,
   type DataValue,
   isObject,
@@ -10,7 +11,7 @@ import {
   type Usage,
   withoutDefaultNamespace,
 } from '#patch-api';
-import { convertAttributeModifiers } from './attribute-modifiers.ts';
+import { convertAttributeModifiers, NO_ATTRIBUTES } from './attribute-modifiers.ts';
 import { convertBlockEntityTag } from './block-entity-tag.ts';
 import { convertCustomData } from './custom-data.ts';
 import { convertPotionContents } from './effects.ts';
@@ -320,7 +321,11 @@ class TagConverter {
       { item: this.item, isHidden: (this.hideFlags & HIDE_FLAGS.attribute_modifiers!) !== 0 },
       this.usage,
     );
-    if (modifiers) this.setWithTooltip('attribute_modifiers', { modifiers });
+    if (modifiers === NO_ATTRIBUTES) {
+      // The tooltip had no heading for attributes before.
+      const value = { modifiers: cloneData(modifiers), show_in_tooltip: false };
+      this.set('attribute_modifiers', value);
+    } else if (modifiers) this.setWithTooltip('attribute_modifiers', { modifiers });
   }
 
   private convertAdventureRules(key: string, component: string): void {

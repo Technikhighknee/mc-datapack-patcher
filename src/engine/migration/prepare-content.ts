@@ -89,6 +89,12 @@ function prepareJson(
     document = parseJson(text, { isTolerant: true });
   } catch (error) {
     if (!(error instanceof DataSyntaxError)) throw error;
+    if (text.trim() === '') {
+      report.warning(
+        `This file is empty, so Minecraft ${from} ignores it, and so do newer versions. Delete it if you do not need it.`,
+      );
+      return text;
+    }
     report.unsupported(
       `Minecraft ${from} does not load this file, because its JSON is invalid: ${error.message}. It was not migrated. Correct it in the original datapack and migrate it again, or delete it if you do not need it.`,
     );

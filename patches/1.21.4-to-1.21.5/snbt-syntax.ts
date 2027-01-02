@@ -20,7 +20,10 @@ export function quoteNumberLikeStrings(command: Command): void {
       return quoteUnlessNumber(argument);
     }
     if (!/[{[]/.test(argument) || /^["']/.test(argument)) return argument;
-    return argument.startsWith('@') ? quoteInSelector(argument) : quoteInData(argument);
+    if (argument.startsWith('@')) return quoteInSelector(argument);
+    // Names such as `offset[1_to_5]` are no data.
+    if (command.parsers?.[index] === 'minecraft:score_holder') return argument;
+    return quoteInData(argument);
   });
 }
 

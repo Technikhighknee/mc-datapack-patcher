@@ -549,6 +549,10 @@ function matches(change: Change, alternatives: Alternatives): 'yes' | 'no' | 'ma
 
 function describeDoubt(change: Change): string {
   const places = placesOf(change, 'type').map(({ description }) => description);
+  // Names such as `ChestedHorse` are from the schema. Authors of datapacks do not know them.
+  if (places.some((place) => place.startsWith('`'))) {
+    return `The command does not tell what this data belongs to. Check if this change applies to it: ${change.title}.`;
+  }
   return `This may be ${places.join(' or ')}, but the command does not tell. If it is, this change applies: ${change.title}.`;
 }
 

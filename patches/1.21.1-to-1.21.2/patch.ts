@@ -15,6 +15,7 @@ import {
   updateObjects,
   withoutDefaultNamespace,
 } from '#patch-api';
+import { armorChange } from './armor.ts';
 import { ATTRIBUTE_IDS } from './attribute-ids.ts';
 import { BOAT_CHANGES } from './boats.ts';
 import { removeLevelsOfZero } from './enchantments.ts';
@@ -104,6 +105,7 @@ export default definePatch({
         updateComponents: convertFood,
         mentions: ['food'],
       },
+      armorChange,
       {
         title: 'Items cannot have enchantments of level 0, and glint with a component instead',
         at: components(),

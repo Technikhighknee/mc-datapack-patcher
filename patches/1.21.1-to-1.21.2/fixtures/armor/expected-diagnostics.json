@@ -1,0 +1,8 @@
+[
+  {
+    "severity": "warning",
+    "file": "data/armor/function/main.mcfunction",
+    "line": 6,
+    "message": "If this item is armor, the empty list of attribute modifiers now removes its protection. Before, such armor kept its default attributes. Write them into the list if it should keep them."
+  }
+]

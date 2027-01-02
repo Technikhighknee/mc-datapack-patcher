@@ -3,5 +3,10 @@
     "severity": "info",
     "file": "data/predicates/predicates/holding.json",
     "message": "Conditions for the `durability` of an item also match unbreakable tools now. They did not before."
+  },
+  {
+    "severity": "info",
+    "file": "data/predicates/advancements/lodestones.json",
+    "message": "Items can only be compared with the exact position of a lodestone now. This criterion tests the inventory of the player for a compass of the dimension instead."
   }
 ]

@@ -709,7 +709,10 @@ describe('lists that became properties', () => {
   test('a list that not all possible entities lost is reported', () => {
     const command = 'data get entity @s HandItems[0]';
     const result = migrateCommand({ ...split, at: type('MobBase') }, command, versions);
-    expect(result).toEqual({ command, messages: [expect.stringContaining('This may be')] });
+    expect(result).toEqual({
+      command,
+      messages: [expect.stringContaining('The command does not tell what this data belongs to')],
+    });
   });
 
   test('commands that cannot handle a list are reported', () => {

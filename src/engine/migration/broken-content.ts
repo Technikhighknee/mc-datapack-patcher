@@ -195,14 +195,13 @@ class MissingFiles {
   }
 }
 
-function defineMissingTags(context: PatchContext, step: Step, onlyExternal = false): void {
+function defineMissingTags(context: PatchContext, step: Step): void {
   const references = References.of(context, step.to);
   if (!references) return;
   const defined = new Set<string>();
   const files = (registry: string) => !registry.startsWith('tags/');
   replaceReferences(context, { files, text: /#/ }, (registry, id, { report }) => {
     if (!registry.startsWith('tags/') || references.exists(registry, id) !== false) return id;
-    if (onlyExternal && !references.isExternal(id)) return id;
     const tag = registry.slice('tags/'.length);
     if (defined.has(`${tag} ${id}`)) return id;
     defined.add(`${tag} ${id}`);
@@ -232,11 +231,14 @@ export function disableInvalidContent(
   known: KnownProblems,
   step: Step,
 ): DataProblem[] {
-  const problems = findDataProblems(workspace, step.to);
-  if (!crosses(step, FIRST_VERSION_THAT_REQUIRES_VALID_FILES)) return problems;
+  if (!crosses(step, FIRST_VERSION_THAT_REQUIRES_VALID_FILES)) {
+    return findDataProblems(workspace, step.to);
+  }
   completeFilters(workspace, step);
+  // An empty tag is enough for most files, so they do not have to be disabled.
+  defineMissingTags(result, step);
+  const problems = findDataProblems(workspace, step.to);
   const disabled = disableInvalidFiles(workspace, problems, known, step);
-  defineMissingTags(result, step, true);
   replaceMissingReferencesInFiles(result, step, disabled);
   return findDataProblems(workspace, step.to);
 }

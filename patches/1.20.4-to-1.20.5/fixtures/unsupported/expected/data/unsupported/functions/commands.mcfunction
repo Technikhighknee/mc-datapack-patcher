@@ -12,5 +12,5 @@ data modify entity @e[type=arrow,limit=1] item.components."minecraft:potion_cont
 data get block ~ ~ ~ patterns[0].pattern
 data modify storage unsupported:main copy set from entity @s SelectedItem.components
 $give @s stick[custom_data={a:1b}]
-give @s iron_helmet[attribute_modifiers={modifiers:[]}]
+give @s iron_helmet[attribute_modifiers={modifiers:[{type:"minecraft:generic.armor",uuid:[I;1685352801,1634755955,1952542819,1751478626],name:"No armor",amount:0,operation:"add_value"}],show_in_tooltip:false}]
 data modify entity @e[type=mule,limit=1] Items append value {Slot:3b,id:"stone",count:1}

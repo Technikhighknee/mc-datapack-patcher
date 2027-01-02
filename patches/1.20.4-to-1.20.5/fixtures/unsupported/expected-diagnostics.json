@@ -42,12 +42,6 @@
   },
   {
     "severity": "unsupported",
-    "file": "data/unsupported/functions/commands.mcfunction",
-    "line": 15,
-    "message": "Armor with an empty list of attribute modifiers now has its default attributes"
-  },
-  {
-    "severity": "unsupported",
     "file": "data/unsupported/loot_tables/copy.json",
     "message": "Banners now store `patterns` with a `pattern` such as `minecraft:rhombus` and a `color` such as `light_blue`."
   },

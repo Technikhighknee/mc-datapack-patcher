@@ -48,6 +48,40 @@ export async function runServer({ version, datapacks }: ServerRun): Promise<Serv
   };
 }
 
+const LISTS = {
+  objectives: ['scoreboard objectives list', /There are \d+ objectives?(?:\(s\))?: (.*)/],
+  'score holders': [
+    'scoreboard players list',
+    /There are \d+ tracked entit(?:ies|y)(?:\/entities)?: (.*)/,
+  ],
+  teams: ['team list', /There are \d+ teams?(?:\(s\))?: (.*)/],
+  'boss bars': ['bossbar list', /There are \d+ custom bossbars?(?:\(s\))? active: (.*)/],
+} as const;
+
+/** Lets datapacks run for some seconds and returns the names of what they created in the world. */
+export async function observeWorld(
+  { version, datapacks }: ServerRun,
+  seconds: number,
+): Promise<Record<string, string[]>> {
+  const { jar, directory } = await prepareServer(version, datapacks);
+  const commands = Object.values(LISTS).map(([command]) => command);
+  const { log } = await startServer(jar, directory, commands, seconds * 1000);
+  finishRun(directory, log);
+  return readLists(log);
+}
+
+/** Reads the names of objectives and others from the answers of the commands. */
+export function readLists(log: string): Record<string, string[]> {
+  return Object.fromEntries(
+    Object.entries(LISTS).map(([name, [, pattern]]) => {
+      const answer = pattern.exec(log)?.[1]?.trim() ?? '';
+      // Names in brackets can contain commas, others cannot.
+      const names = answer.startsWith('[') ? answer.split(/(?<=\]), (?=\[)/) : answer.split(', ');
+      return [name, names.filter(Boolean).sort()];
+    }),
+  );
+}
+
 /**
  * Lets a datapack run for some seconds and returns what it then wrote into a command storage, or
  * undefined if there is nothing.

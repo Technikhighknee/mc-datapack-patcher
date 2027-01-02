@@ -15,6 +15,8 @@ Minecraft Datapack Patcher upgrades datapacks with a chain of independent versio
 | `npm install` | Install dependencies (Node.js 24 or newer) |
 | `npm run patch:new -- <source>` | Create a patch for a missing transition |
 | `npm run patch:test <patch>` | Validate and test one patch |
+| `npm run behavior:test` | Compare the behavior of test datapacks on official servers |
+| `npm run corpus:test` | Migrate real datapacks and load them on official servers |
 | `npm run format` | Format and lint |
 | `npm run check` | Run all checks of a pull request |
 

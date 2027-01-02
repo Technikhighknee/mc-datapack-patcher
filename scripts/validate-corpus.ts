@@ -9,8 +9,9 @@
  *
  * Every datapack is also loaded in its original version. A problem after the migration only counts
  * if the original has none with the same file, and the report does not mention it. So this finds
- * what the migration broke without noticing, and what it did not tell. It does not prove that a
- * datapack behaves as before: see `npm run behavior:test`.
+ * what the migration broke without noticing, and what it did not tell. Both versions also run for a
+ * few seconds and have to create the same objectives, score holders, teams and boss bars. This does
+ * not prove that everything behaves as before: see `npm run behavior:test`.
  *
  * Requires Java 25 or newer (set JAVA to select an executable) and MINECRAFT_EULA=true, which
  * states that you accept https://aka.ms/MinecraftEULA.
@@ -18,14 +19,15 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { migrateDatapack, readArchive } from '../src/engine/index.ts';
+import { type DatapackFiles, migrateDatapack, readArchive } from '../src/engine/index.ts';
 import { explainProblems } from './lib/corpus-problems.ts';
 import { loadPatches } from './lib/load-patches.ts';
-import { runServer } from './lib/minecraft-server.ts';
+import { observeWorld, runServer } from './lib/minecraft-server.ts';
 import { CACHE_DIRECTORY, CORPUS_FILE } from './lib/paths.ts';
 import { requireEula } from './lib/require-eula.ts';
 
 const CONCURRENCY = 3;
+const SECONDS = 5;
 
 interface CorpusEntry {
   name: string;
@@ -65,6 +67,34 @@ async function download({ name, url, sha512 }: CorpusEntry): Promise<Uint8Array>
   return bytes;
 }
 
+/** Tells what only one of both versions created in its world. */
+async function compareWorlds(
+  { version }: CorpusEntry,
+  original: DatapackFiles,
+  migrated: DatapackFiles,
+  hadProblems: boolean,
+): Promise<{ differences: string[]; compared: number }> {
+  const before = await observeWorld({ version, datapacks: new Map([['pack', original]]) }, SECONDS);
+  const after = await observeWorld(
+    { version: to, datapacks: new Map([['pack', migrated]]) },
+    SECONDS,
+  );
+  const differences = Object.entries(before).flatMap(([kind, names]) => {
+    const missing = names.filter((name) => !after[kind]!.includes(name));
+    const added = after[kind]!.filter((name) => !names.includes(name));
+    return [
+      ...(missing.length > 0
+        ? [`${missing.length} of ${names.length} ${kind} are missing: ${missing.join(', ')}`]
+        : []),
+      // Repaired files can create something that was missing in the original.
+      ...(added.length > 0 && !hadProblems
+        ? [`There are ${added.length} new ${kind}: ${added.join(', ')}`]
+        : []),
+    ];
+  });
+  return { differences, compared: Object.values(before).flat().length };
+}
+
 const rows: string[] = [];
 let isSuccessful = true;
 
@@ -82,10 +112,14 @@ async function check(entry: CorpusEntry): Promise<void> {
     const original = await runServer({ version, datapacks: new Map([['pack', files]]) });
     const after = await runServer({ version: to, datapacks: new Map([['pack', migrated]]) });
     const unexplained = explainProblems(after.problems, original.problems, diagnostics);
-    passed = after.hasStarted && unexplained.length === 0;
+    const { differences, compared } = after.hasStarted
+      ? await compareWorlds(entry, files, migrated, original.problems.length > 0)
+      : { differences: [], compared: 0 };
+    passed = after.hasStarted && unexplained.length === 0 && differences.length === 0;
     result = after.hasStarted
-      ? `${original.problems.length} problems before, ${after.problems.length} after, ${unexplained.length} unexplained`
+      ? `${original.problems.length} problems before, ${after.problems.length} after, ${unexplained.length} unexplained, ${compared} names in the world compared`
       : 'the world did not start';
+    for (const difference of differences) console.log(`  ${name}: ${difference.slice(0, 600)}`);
     for (const problem of unexplained) console.log(`  ${name}: ${problem.slice(0, 600)}`);
   }
   isSuccessful &&= passed;

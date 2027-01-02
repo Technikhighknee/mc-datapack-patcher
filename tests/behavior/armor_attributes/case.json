@@ -1,0 +1,5 @@
+{
+  "description": "Armor values of items with hidden and without attributes",
+  "from": "1.20.4",
+  "via": ["1.20.5", "1.21.1", "1.21.2", "1.21.5"]
+}

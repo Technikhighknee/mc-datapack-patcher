@@ -130,7 +130,9 @@ function addTest(tests: ItemTests, component: string, value: DataValue, usage: U
   } else if (component === 'potion_contents' && isObject(value) && isOnlyPotion(value)) {
     tests.partial[id] = value.potion;
   } else {
-    if (!SIMPLE_COMPONENTS.has(component)) {
+    // Without a position, this is converted for inventories and reported as invalid elsewhere.
+    const isIncomplete = component === 'lodestone_tracker' && !hasPosition(value);
+    if (!SIMPLE_COMPONENTS.has(component) && !isIncomplete) {
       report.warning(
         `The \`${component}\` of an item can only be compared completely. This check used to ignore other values and now fails if the item has more than these.`,
       );
@@ -138,6 +140,9 @@ function addTest(tests: ItemTests, component: string, value: DataValue, usage: U
     tests.exact[id] = value;
   }
 }
+
+const hasPosition = (tracker: DataValue) =>
+  isObject(tracker) && isObject(tracker.target) && tracker.target.pos !== undefined;
 
 /** Predicates for components with items or explosions, of which an item only needs some. */
 function convertContents(

@@ -85,7 +85,7 @@ The server test loads all fixtures before and after their migration with the mat
 
 The behavior test runs the datapacks in `tests/behavior` on both servers. Each one writes what it observes into the storage `behavior:result`, for example which items a loot table or a recipe returned, and the results have to be the same. To add a case, create a directory with a `case.json` and the original datapack in `input`. Every result should depend on something that a patch changes.
 
-The corpus test migrates real datapacks. `tests/corpus/datapacks.json` only contains links, licenses and checksums: the datapacks are downloaded from their authors, stay in `.cache` and must not be committed. A problem after the migration counts if the original does not have it and the report does not mention it.
+The corpus test migrates real datapacks. `tests/corpus/datapacks.json` only contains links, licenses and checksums: the datapacks are downloaded from their authors, stay in `.cache` and must not be committed. A problem after the migration counts if the original does not have it and the report does not mention it. Both versions also run for a few seconds and have to create the same objectives, score holders, teams and boss bars.
 
 What these tests do not show:
 

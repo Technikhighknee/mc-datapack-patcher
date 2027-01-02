@@ -1,0 +1,11 @@
+{
+  "criteria": {
+    "overworld": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "player": { "flags": { "is_sneaking": true } },
+        "items": [{ "items": ["minecraft:compass"], "nbt": "{LodestoneDimension:\"minecraft:overworld\"}" }]
+      }
+    }
+  }
+}
